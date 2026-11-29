@@ -90,13 +90,22 @@ function cropToPixels(crop: Rect | null | undefined, w: number, h: number): Pixe
 
 /** RGBA → luminance (Rec.601), optionally restricted to a normalized crop rect. */
 export function toGray(rgba: Uint8ClampedArray, w: number, h: number, t: Seconds, crop?: Rect | null): GrayFrame {
+  return toGrayInto(rgba, w, h, t, crop);
+}
+
+/**
+ * Same as toGray, but writes into `buffer` when it is large enough (the returned frame's data is then a
+ * view of it). Lets a decode loop alternate between two buffers instead of allocating per frame.
+ */
+export function toGrayInto(rgba: Uint8ClampedArray, w: number, h: number, t: Seconds, crop?: Rect | null, buffer?: Uint8Array): GrayFrame {
   const fw = Number.isFinite(w) && w > 0 ? Math.floor(w) : 0;
   // Never read past the buffer, whatever `h` claims.
   const fh = fw > 0 && Number.isFinite(h) && h > 0 ? Math.min(Math.floor(h), Math.floor(rgba.length / (4 * fw))) : 0;
   if (fw === 0 || fh === 0) return { t, w: 0, h: 0, data: new Uint8Array(0) };
 
   const r = cropToPixels(crop, fw, fh);
-  const out = new Uint8Array(r.w * r.h);
+  const size = r.w * r.h;
+  const out = buffer && buffer.length >= size ? buffer.subarray(0, size) : new Uint8Array(size);
   let o = 0;
   for (let y = 0; y < r.h; y++) {
     let p = ((r.y + y) * fw + r.x) * 4;

@@ -8,6 +8,58 @@ export const FONT_STACK = 'Inter, "Inter Variable", system-ui, -apple-system, "S
 
 const fontMemo = new Map<number, string>();
 
+// ---------------------------------------------------------------------------
+// Web font readiness
+// ---------------------------------------------------------------------------
+
+/** The FontFaceSet of this realm: document.fonts on the main thread, self.fonts in workers. */
+function fontFaceSet(): FontFaceSet | null {
+  try {
+    const g = globalThis as { document?: { fonts?: FontFaceSet }; fonts?: FontFaceSet };
+    return g.document?.fonts ?? g.fonts ?? null;
+  } catch {
+    return null;
+  }
+}
+
+let epoch = 0;
+let watching = false;
+
+/**
+ * Increments every time web fonts finish loading. Text sprites and measurements cached before
+ * Inter arrived (rendered with the fallback font) compare against it and re-render.
+ */
+export function fontEpoch(): number {
+  if (!watching) {
+    watching = true;
+    const set = fontFaceSet();
+    try {
+      set?.addEventListener?.('loadingdone', () => {
+        epoch++;
+      });
+    } catch {
+      /* no FontFaceSet events on this platform */
+    }
+  }
+  return epoch;
+}
+
+/** Weights the compositor draws with (chrome titles, overlays, watermark). */
+const RENDER_WEIGHTS = [500, 600, 700];
+
+/**
+ * Ask the FontFaceSet to load Inter in every weight the compositor uses. Exporters should await
+ * this before rendering the first frame so the first frames don't use the fallback font. Resolves
+ * (never rejects) when done, unavailable, or after `timeoutMs`.
+ */
+export async function preloadRenderFonts(timeoutMs = 3000): Promise<void> {
+  const set = fontFaceSet();
+  if (!set || typeof set.load !== 'function') return;
+  const loads = Promise.all(RENDER_WEIGHTS.map((w) => set.load(`${w} 16px Inter`).catch(() => []))).then(() => undefined);
+  const timeout = new Promise<void>((resolve) => setTimeout(resolve, timeoutMs));
+  await Promise.race([loads, timeout]);
+}
+
 /** `600 24.5px Inter, …` — memoised by (weight, px rounded to 1/100) so the hot path doesn't allocate. */
 export function fontString(weight: number, px: number): string {
   const size = Math.max(1, Math.round((Number.isFinite(px) ? px : 12) * 100)) / 100;
@@ -27,13 +79,14 @@ export interface FitResult {
 }
 
 interface FitSlot extends FitResult {
+  epoch: number;
   font: string;
   source: string;
   maxW: number;
 }
 
 /** Round-robin memo: per-frame calls with the same inputs are pure comparisons. */
-const SLOTS: FitSlot[] = Array.from({ length: 8 }, () => ({ font: '', source: '', maxW: -1, text: '', width: 0 }));
+const SLOTS: FitSlot[] = Array.from({ length: 8 }, () => ({ epoch: -1, font: '', source: '', maxW: -1, text: '', width: 0 }));
 let nextSlot = 0;
 
 const ELLIPSIS = '…';
@@ -45,11 +98,13 @@ const ELLIPSIS = '…';
 export function fitText(ctx: Ctx2D, text: string, maxW: number): FitResult {
   const font = ctx.font;
   const mw = Math.floor(maxW);
+  const ep = fontEpoch();
   for (const s of SLOTS) {
-    if (s.maxW === mw && s.source === text && s.font === font) return s;
+    if (s.maxW === mw && s.source === text && s.font === font && s.epoch === ep) return s;
   }
   const slot = SLOTS[nextSlot];
   nextSlot = (nextSlot + 1) % SLOTS.length;
+  slot.epoch = ep;
   slot.font = font;
   slot.source = text;
   slot.maxW = mw;

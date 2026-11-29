@@ -148,18 +148,30 @@ function drawLock(ctx: Ctx2D, x: number, cy: number, u: number, color: string): 
 /**
  * Draw a chrome bar across the top `h` px of `card` (layout coordinates, current transform).
  * `radius` is the card corner radius (to keep the traffic lights inside the corner).
+ * `overlap` (layout px, ≈ one device pixel) extends the bar over the content's first row: the bar
+ * bottom and the content top sit on the same fractional y, and two anti-aliased edges meeting
+ * there would let the background bleed through as a hairline.
  */
-export function drawChromeBar(ctx: Ctx2D, chrome: WindowChrome, title: string | undefined, card: Rect, h: number, radius: number): void {
+export function drawChromeBar(
+  ctx: Ctx2D,
+  chrome: WindowChrome,
+  title: string | undefined,
+  card: Rect,
+  h: number,
+  radius: number,
+  overlap = 0,
+): void {
   if (chrome === 'none' || !(h > 0) || !(card.w > 0)) return;
   const pal = chromePalette(chrome);
   const { x, y, w } = card;
   const cy = y + h / 2;
   const hair = Math.max(0.5, h * 0.016);
 
+  const ov = Math.max(0, overlap);
   ctx.fillStyle = pal.bar;
-  ctx.fillRect(x, y, w, h);
+  ctx.fillRect(x, y, w, h + ov);
   ctx.fillStyle = pal.separator;
-  ctx.fillRect(x, y + h - hair, w, hair);
+  ctx.fillRect(x, y + h - hair, w, hair + ov);
   if (pal.highlight) {
     ctx.fillStyle = pal.highlight;
     ctx.fillRect(x, y, w, hair);

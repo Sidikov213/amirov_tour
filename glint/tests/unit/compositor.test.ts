@@ -433,3 +433,32 @@ describe('Compositor.render (fake context smoke test)', () => {
     ).not.toThrow();
   });
 });
+
+describe('integration with core/camera.ts', async () => {
+  const { cameraAt, viewportRect } = await import('../../src/core/camera');
+  const s = settings({ aspect: '16:9' }, { chrome: 'browser-dark' });
+  const layout = computeLayout(s, SCREEN, { w: 1920, h: 1080 });
+  const zooms = [
+    { id: 'a', start: 1, end: 4, scale: 2, focus: { x: 0.78, y: 0.25 }, mode: 'fixed' as const },
+    { id: 'b', start: 6, end: 9, scale: 2.5, focus: { x: 0.22, y: 0.75 }, mode: 'fixed' as const },
+  ];
+
+  it('maps camera.viewportRect exactly onto layout.content at every instant', () => {
+    for (let t = 0; t <= 10; t += 0.05) {
+      const c = cameraAt(zooms, t, s.camera);
+      const v = viewportRect(c);
+      const r = cameraContentRect(layout, c);
+      expect(r.x + v.x * r.w).toBeCloseTo(layout.content.x, 6);
+      expect(r.y + v.y * r.h).toBeCloseTo(layout.content.y, 6);
+      expect(v.w * r.w).toBeCloseTo(layout.content.w, 6);
+      expect(v.h * r.h).toBeCloseTo(layout.content.h, 6);
+    }
+  });
+
+  it('the webcam bubble shrinks with zoomAmount and is back to full size at rest', () => {
+    const full = webcamRect(s, layout, cameraAt(zooms, 0, s.camera), true)!;
+    const held = webcamRect(s, layout, cameraAt(zooms, 2.5, s.camera), true)!;
+    expect(held.w).toBeCloseTo(full.w * 0.65, 6);
+    expect(webcamRect(s, layout, cameraAt(zooms, 5, s.camera), true)!.w).toBeCloseTo(full.w, 6);
+  });
+});

@@ -64,6 +64,8 @@ export interface ShadowShape {
 const STRIP = 4;
 /** Punch-out inset in sprite px (see header). */
 const PUNCH_INSET = 1.5;
+/** Depth (sprite px) into the card that edge slices keep: the punch inset + its anti-aliasing. */
+const EDGE_KEEP = PUNCH_INSET + 1.5;
 
 function shapePath(ctx: Ctx2D, x: number, y: number, w: number, h: number, shape: ShadowShape, r: number): void {
   if (shape.circle) {
@@ -116,12 +118,16 @@ export class ShadowSprite {
    * derives it from its inputs); it is stored for isCurrent().
    */
   rebuild(sig: ArrayLike<number>, n: number, shape: ShadowShape, layers: ShadowLayer[], tint: RGBA, slice: boolean, scale: number): boolean {
+    this.version++;
     this.sig.length = n;
     for (let i = 0; i < n; i++) this.sig[i] = sig[i];
     const ok = this.build(shape, layers, tint, slice, scale);
     if (!ok) this.sig.length = 0;
     return ok;
   }
+
+  /** Incremented on every rebuild (lets composite caches depend on the sprite). */
+  version = 0;
 
   /** Whether a sprite is available to draw. */
   get ready(): boolean {
@@ -234,15 +240,20 @@ export class ShadowSprite {
     const sy1 = this.ay;
     const sy2 = this.by;
     const sy3 = this.SH;
-    // Top row, middle row (no centre: it is punched out), bottom row.
+    // Corners.
     this.piece(ctx, src, sx0, sy0, sx1, sy1, x0, y0, x1, y1, outW, outH);
-    this.piece(ctx, src, sx1, sy0, sx2, sy1, x1, y0, x2, y1, outW, outH);
     this.piece(ctx, src, sx2, sy0, sx3, sy1, x2, y0, x3, y1, outW, outH);
-    this.piece(ctx, src, sx0, sy1, sx1, sy2, x0, y1, x1, y2, outW, outH);
-    this.piece(ctx, src, sx2, sy1, sx3, sy2, x2, y1, x3, y2, outW, outH);
     this.piece(ctx, src, sx0, sy2, sx1, sy3, x0, y2, x1, y3, outW, outH);
-    this.piece(ctx, src, sx1, sy2, sx2, sy3, x1, y2, x2, y3, outW, outH);
     this.piece(ctx, src, sx2, sy2, sx3, sy3, x2, y2, x3, y3, outW, outH);
+    // Stretched edges. Away from the corners everything deeper than the punch inset is fully
+    // transparent, so only the band outside the card (+ the inset) is drawn: this halves the
+    // pixels touched, which is what costs on software rasterizers. The centre is skipped too.
+    const t = EDGE_KEEP;
+    const ti = Math.round(t * f);
+    this.piece(ctx, src, sx1, sy0, sx2, ms + t, x1, y0, x2, Math.round(Y) + ti, outW, outH);
+    this.piece(ctx, src, sx1, this.ms + this.sh - t, sx2, sy3, x1, Math.round(Y + H) - ti, x2, y3, outW, outH);
+    this.piece(ctx, src, sx0, sy1, ms + t, sy2, x0, y1, Math.round(X) + ti, y2, outW, outH);
+    this.piece(ctx, src, this.ms + this.sw - t, sy1, sx3, sy2, Math.round(X + W) - ti, y1, x3, y2, outW, outH);
   }
 
   private piece(

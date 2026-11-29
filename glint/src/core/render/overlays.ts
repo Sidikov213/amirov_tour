@@ -9,7 +9,7 @@
 import type { ActiveOverlay, OverlayStyle, Size, TextOverlay } from '../types';
 import { createCanvas, ensureSize, get2d, releaseCanvas, supportsLetterSpacing, type Ctx2D, type Surface } from './canvas';
 import { roundRectPath } from './shapes';
-import { capHeight, fontString, wrapText } from './text';
+import { capHeight, fontEpoch, fontString, wrapText } from './text';
 
 interface StyleSpec {
   weight: number;
@@ -64,6 +64,7 @@ interface Entry {
   background: string;
   outW: number;
   outH: number;
+  fontEpoch: number;
   surface: Surface | null;
   prep: Prepared;
   lastUsed: number;
@@ -185,8 +186,10 @@ export class OverlayRenderer {
 
   private entry(o: TextOverlay, out: Size, ctx: Ctx2D): Entry {
     let e = this.cache.get(o);
+    const ep = fontEpoch();
     if (
       e &&
+      e.fontEpoch === ep &&
       e.text === o.text &&
       e.size === o.size &&
       e.style === o.style &&
@@ -216,6 +219,7 @@ export class OverlayRenderer {
       background: o.background,
       outW: out.w,
       outH: out.h,
+      fontEpoch: ep,
       surface: surface && sctx ? surface : null,
       prep,
       lastUsed: this.frame,

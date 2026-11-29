@@ -197,10 +197,14 @@ function backgroundKey(bg: Background, W: number, H: number): string {
   }
 }
 
+/** Backgrounds that are painted once into an off-screen surface (vs. a plain fill/clear). */
+const isCachedKind = (bg: Background): boolean => bg.type === 'gradient' || bg.type === 'mesh' || bg.type === 'image';
+
 /**
  * Cached background layer. The hot path is a reference + size comparison (no allocation);
  * a string key is only computed when the Background object identity changes, so a re-created but
  * equal background (e.g. after undo) does not trigger a repaint either.
+ * `version` changes whenever the painted result changes, so composite caches can depend on it.
  */
 export class BackgroundLayer {
   private surface: Surface | null = null;
@@ -209,31 +213,51 @@ export class BackgroundLayer {
   private key = '';
   private w = 0;
   private h = 0;
+  private ver = 0;
 
-  /** Draw the background covering the whole output. */
+  /**
+   * Make sure the cache matches (bg, size, image) and return its version. Cheap when nothing
+   * changed. Solid / transparent backgrounds are not cached but still get a version.
+   */
+  prepare(bg: Background, W: number, H: number, image: FrameImage | null | undefined, imageSize: Size | undefined): number {
+    const img = bg?.type === 'image' && image && imageSize && imageSize.w > 0 && imageSize.h > 0 ? image : null;
+    if (this.isFresh(bg, W, H, img)) return this.ver;
+    this.ver++;
+    this.ref = bg;
+    this.image = img;
+    this.key = bg ? backgroundKey(bg, W, H) : '';
+    this.w = W;
+    this.h = H;
+    if (bg && isCachedKind(bg)) this.rebuild(bg, W, H, img, imageSize);
+    return this.ver;
+  }
+
+  /** Whether this background fully covers the canvas (false for 'transparent'). */
+  static isOpaque(bg: Background): boolean {
+    return !!bg && bg.type !== 'transparent';
+  }
+
+  /** Draw the background covering the whole output (identity transform expected). */
   draw(ctx: Ctx2D, bg: Background, W: number, H: number, image: FrameImage | null | undefined, imageSize: Size | undefined): void {
+    this.prepare(bg, W, H, image, imageSize);
     if (!bg || bg.type === 'transparent') {
       ctx.clearRect(0, 0, W, H);
-      return;
-    }
-    if (bg.type === 'solid') {
+    } else if (bg.type === 'solid') {
       ctx.fillStyle = '#000';
       ctx.fillStyle = bg.color;
       ctx.fillRect(0, 0, W, H);
-      return;
-    }
-    const img = bg.type === 'image' && image && imageSize && imageSize.w > 0 && imageSize.h > 0 ? image : null;
-    if (!this.isFresh(bg, W, H, img)) this.rebuild(bg, W, H, img, imageSize);
-    if (this.surface) {
+    } else if (this.surface) {
       ctx.drawImage(this.surface, 0, 0);
     } else {
-      this.paint(ctx, bg, W, H, img, imageSize); // no off-screen surface available: paint directly
+      this.paint(ctx, bg, W, H, this.image, imageSize); // no off-screen surface available: paint directly
     }
   }
 
   private isFresh(bg: Background, W: number, H: number, img: FrameImage | null): boolean {
-    if (!this.surface || this.w !== W || this.h !== H || this.image !== img) return false;
+    if (this.ver === 0 || this.w !== W || this.h !== H || this.image !== img) return false;
+    if (bg && isCachedKind(bg) && !this.surface && createCanvasPossible()) return false;
     if (this.ref === bg) return true;
+    if (!bg) return false;
     const key = backgroundKey(bg, W, H);
     if (key !== this.key) return false;
     this.ref = bg;
@@ -251,11 +275,6 @@ export class BackgroundLayer {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, W, H);
     this.paint(ctx, bg, W, H, img, imageSize);
-    this.ref = bg;
-    this.image = img;
-    this.key = backgroundKey(bg, W, H);
-    this.w = W;
-    this.h = H;
   }
 
   private paint(ctx: Ctx2D, bg: Background, W: number, H: number, img: FrameImage | null, imageSize: Size | undefined): void {
@@ -280,5 +299,13 @@ export class BackgroundLayer {
     this.ref = null;
     this.image = null;
     this.key = '';
+    this.ver++;
   }
+}
+
+/** Off-screen surfaces exist on this platform (false in Node). */
+let canCreate: boolean | undefined;
+function createCanvasPossible(): boolean {
+  if (canCreate === undefined) canCreate = typeof OffscreenCanvas !== 'undefined' || typeof document !== 'undefined';
+  return canCreate;
 }

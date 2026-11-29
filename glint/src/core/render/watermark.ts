@@ -5,7 +5,7 @@
 import type { Rect, Size } from '../types';
 import { createCanvas, ensureSize, get2d, releaseCanvas, type Ctx2D, type Surface } from './canvas';
 import { roundRectPath, sparklePath } from './shapes';
-import { fontString } from './text';
+import { fontEpoch, fontString } from './text';
 
 /** Badge height as a fraction of the output's shorter side. */
 const HEIGHT = 0.036;
@@ -85,6 +85,7 @@ const intersects = (a: Rect, b: Rect, pad: number): boolean =>
 export class WatermarkRenderer {
   private surface: Surface | null = null;
   private h = 0;
+  private epoch = -1;
   private geom: BadgeGeom = { w: 0, h: 0, pad: 0 };
   private prefixW = 0;
   private readonly box: Rect = { x: 0, y: 0, w: 0, h: 0 };
@@ -114,8 +115,10 @@ export class WatermarkRenderer {
   }
 
   private ensure(h: number, fallbackCtx: Ctx2D): void {
-    if (h === this.h && (this.surface || this.geom.w > 0)) return;
+    const ep = fontEpoch();
+    if (h === this.h && ep === this.epoch && (this.surface || this.geom.w > 0)) return;
     this.h = h;
+    this.epoch = ep;
     const pad = Math.ceil(h * 0.5);
     if (!this.surface) this.surface = createCanvas(4, 4);
     const sctx = get2d(this.surface);

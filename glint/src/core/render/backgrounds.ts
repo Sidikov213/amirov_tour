@@ -32,17 +32,17 @@ const m = (id: string, colors: string[]): Background => ({ type: 'mesh', presetI
  */
 export const BACKGROUND_PRESETS: BackgroundPreset[] = [
   { id: 'glint', name: 'Glint', background: m('glint', ['#ffd3bf', '#ff9a6b', '#ff6f8e', '#a77bff', '#ffc59a', '#ff8fa3']) },
-  { id: 'aurora', name: 'Aurora', background: m('aurora', ['#060b22', '#14c8c4', '#3b6cf6', '#8b5cf6', '#10b981']) },
-  { id: 'midnight', name: 'Midnight', background: m('midnight', ['#07071a', '#2e2a8f', '#5b21b6', '#1e3a8a', '#0d0b2b']) },
-  { id: 'dusk', name: 'Dusk', background: m('dusk', ['#1d1442', '#ff7a8a', '#7b4dd6', '#ffad69', '#3b2f86']) },
-  { id: 'neon', name: 'Neon', background: m('neon', ['#0b0424', '#ff2bd6', '#00d9ff', '#6d28ff', '#ff6a3d']) },
-  { id: 'candy', name: 'Candy', background: m('candy', ['#ffe1f1', '#ff9bd2', '#c3a2ff', '#9ddcff', '#ffe4a3']) },
-  { id: 'lavender', name: 'Lavender', background: m('lavender', ['#eee8ff', '#c6b3ff', '#e5c8ff', '#a9c1ff', '#f7dcff']) },
-  { id: 'mint', name: 'Mint', background: m('mint', ['#e2fbf1', '#97f0cb', '#7cdde6', '#c8f6a6', '#b6efff']) },
-  { id: 'sky', name: 'Sky', background: m('sky', ['#dcefff', '#9bcfff', '#b9dcff', '#86b2ff', '#ffe1cf']) },
+  { id: 'aurora', name: 'Aurora', background: m('aurora', ['#050a20', '#14c8c4', '#3b6cf6', '#8b5cf6', '#10b981']) },
+  { id: 'midnight', name: 'Midnight', background: m('midnight', ['#06061a', '#3730a3', '#6d28d9', '#1d4ed8', '#0b0a2e']) },
+  { id: 'dusk', name: 'Dusk', background: m('dusk', ['#1a1240', '#7b4dd6', '#ff6f8e', '#ffad69', '#3b2f86']) },
+  { id: 'neon', name: 'Neon', background: m('neon', ['#0b0424', '#ff2bd6', '#6d28ff', '#00d9ff', '#2b6bff']) },
+  { id: 'candy', name: 'Candy', background: m('candy', ['#ffe6f3', '#ff9bd2', '#c3a2ff', '#9ddcff', '#ffcdb8']) },
+  { id: 'lavender', name: 'Lavender', background: m('lavender', ['#efe9ff', '#c6b3ff', '#f0c9ff', '#a9c1ff', '#ffd9ef']) },
+  { id: 'mint', name: 'Mint', background: m('mint', ['#e4fbf2', '#97f0cb', '#7cdde6', '#b6efff', '#d4f7a8']) },
+  { id: 'sky', name: 'Sky', background: m('sky', ['#dcefff', '#8fc5ff', '#c4e3ff', '#7ea8ff', '#ecd9ff']) },
   { id: 'rose', name: 'Rose', background: m('rose', ['#ffe3e8', '#ff9db3', '#ffc3cf', '#f088b2', '#ffd5c6']) },
-  { id: 'berry', name: 'Berry', background: m('berry', ['#24072b', '#c2185b', '#7b1fa2', '#ff5c8a', '#4a148c']) },
-  { id: 'citrus', name: 'Citrus', background: m('citrus', ['#fff3c4', '#ffb703', '#ff8a3d', '#ffe066', '#b8e46a']) },
+  { id: 'berry', name: 'Berry', background: m('berry', ['#22062a', '#ff5c8a', '#7b1fa2', '#c2185b', '#4a148c']) },
+  { id: 'citrus', name: 'Citrus', background: m('citrus', ['#fff4cc', '#ff9f1c', '#ffd93d', '#ff7b54', '#ffe98a']) },
 
   { id: 'sunset', name: 'Sunset', background: g('sunset', 160, [['#2d1b57', 0], ['#a8327a', 0.42], ['#f2625a', 0.74], ['#ffbd7a', 1]]) },
   { id: 'ocean', name: 'Ocean', background: g('ocean', 145, [['#0c2a66', 0], ['#1b66d2', 0.5], ['#35cbe6', 1]]) },
@@ -101,18 +101,76 @@ interface BlobGeom {
 }
 
 /**
- * Hand-tuned layouts for presets whose composition matters most (index = blob index). Others use
- * the procedural layout. Values are normalized: x/y centre, rx relative to width, ry to height.
+ * Hand-tuned layouts for the presets (index = blob index): every mesh preset is curated so that
+ * only analogous colours overlap — sRGB blending of complementary colours (orange over cyan, lime
+ * over orange…) turns grey/brown, the "muddy" look we never want. Custom meshes use the procedural
+ * layout. Values are normalized: x/y centre, rx relative to the width, ry to the height.
  */
-const CURATED: Record<string, BlobGeom[]> = {
+type Geom = [x: number, y: number, rx: number, ry: number, opacity: number];
+const CORNERS4: Geom[] = [
+  [0.1, 0.12, 0.62, 0.72, 0.95],
+  [0.92, 0.1, 0.6, 0.72, 0.9],
+  [0.9, 0.95, 0.62, 0.74, 0.9],
+  [0.08, 0.92, 0.58, 0.7, 0.9],
+];
+const CURATED_RAW: Record<string, Geom[]> = {
   glint: [
-    { x: 0.08, y: 0.12, rx: 0.62, ry: 0.78, opacity: 0.95 }, // coral glow top-left
-    { x: 0.95, y: 0.2, rx: 0.6, ry: 0.8, opacity: 0.9 }, // pink top-right
-    { x: 0.82, y: 1.02, rx: 0.66, ry: 0.85, opacity: 0.85 }, // violet bottom-right
-    { x: 0.18, y: 0.95, rx: 0.55, ry: 0.7, opacity: 0.9 }, // light peach bottom-left
-    { x: 0.5, y: 0.5, rx: 0.36, ry: 0.46, opacity: 0.35 }, // soft rose centre to tie it together
+    [0.08, 0.12, 0.62, 0.78, 0.95], // coral glow top-left
+    [0.95, 0.2, 0.6, 0.8, 0.9], // pink top-right
+    [0.82, 1.02, 0.66, 0.85, 0.85], // violet bottom-right
+    [0.18, 0.95, 0.55, 0.7, 0.9], // light peach bottom-left
+    [0.5, 0.5, 0.36, 0.46, 0.35], // soft rose centre ties it together
+  ],
+  aurora: [
+    [0.14, 0.22, 0.58, 0.66, 0.9], // teal
+    [0.88, 0.12, 0.6, 0.72, 0.85], // blue
+    [0.84, 0.98, 0.62, 0.66, 0.8], // violet
+    [0.38, 0.02, 0.46, 0.42, 0.75], // emerald ribbon along the top
+  ],
+  midnight: [
+    [0.12, 0.1, 0.62, 0.7, 0.85],
+    [0.95, 0.55, 0.55, 0.85, 0.8],
+    [0.1, 1.0, 0.55, 0.6, 0.55],
+    [0.5, 0.55, 0.4, 0.45, 0.6], // deep core keeps the centre dark and calm
+  ],
+  dusk: [
+    [0.12, 0.08, 0.66, 0.74, 0.9], // purple sky top-left
+    [0.72, 0.5, 0.58, 0.66, 0.85], // pink glow
+    [0.98, 1.02, 0.52, 0.6, 0.95], // amber sun bottom-right (only meets pink)
+    [0.02, 0.95, 0.5, 0.62, 0.85], // indigo bottom-left
+  ],
+  neon: [
+    [0.92, 0.06, 0.58, 0.68, 0.9], // magenta
+    [0.08, 0.15, 0.6, 0.7, 0.9], // violet
+    [0.12, 1.0, 0.55, 0.62, 0.85], // cyan
+    [0.82, 0.98, 0.55, 0.64, 0.8], // blue
+  ],
+  candy: CORNERS4,
+  lavender: CORNERS4,
+  mint: CORNERS4,
+  sky: [
+    [0.1, 0.1, 0.65, 0.75, 0.95],
+    [0.9, 0.12, 0.6, 0.72, 0.85],
+    [0.85, 0.95, 0.65, 0.75, 0.9],
+    [0.12, 0.95, 0.5, 0.6, 0.8],
+  ],
+  rose: CORNERS4,
+  berry: [
+    [0.1, 0.1, 0.6, 0.7, 0.85], // pink
+    [0.9, 0.18, 0.62, 0.74, 0.9], // purple
+    [0.2, 0.98, 0.6, 0.7, 0.85], // raspberry
+    [0.88, 0.98, 0.55, 0.62, 0.8], // deep violet
+  ],
+  citrus: [
+    [0.08, 0.1, 0.62, 0.72, 0.95], // orange
+    [0.92, 0.1, 0.6, 0.72, 0.9], // gold
+    [0.9, 0.96, 0.6, 0.7, 0.85], // grapefruit
+    [0.12, 0.95, 0.56, 0.66, 0.9], // pale lemon
   ],
 };
+const CURATED: Record<string, BlobGeom[]> = Object.fromEntries(
+  Object.entries(CURATED_RAW).map(([id, list]) => [id, list.map(([x, y, rx, ry, opacity]) => ({ x, y, rx, ry, opacity }))]),
+);
 
 /**
  * Procedural layout: blobs evenly spread around an ellipse (with seeded jitter) so they always
