@@ -449,10 +449,16 @@
   background: var(--on-accent);
 }
 
+.tl-clip {
+  display: flex;
+  align-items: flex-start;
+}
+
+/* Sticky: stays readable while the clip's start is scrolled out of view. */
 .tl-clip-badges {
-  position: absolute;
-  top: 5px;
+  position: sticky;
   left: 14px;
+  margin: 5px 14px 0;
   display: flex;
   gap: var(--space-4);
   pointer-events: none;
@@ -522,7 +528,8 @@
   z-index: 1;
   display: flex;
   align-items: center;
-  overflow: hidden;
+  /* clip (not hidden): keeps the sticky label working against the timeline scroller. */
+  overflow: clip;
   border-radius: var(--radius-sm);
   background: var(--tl-hi);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tl-c) 46%, transparent);
@@ -571,6 +578,8 @@
 }
 
 .tl-seg-label {
+  position: sticky;
+  left: 0;
   display: flex;
   align-items: center;
   gap: var(--space-4);

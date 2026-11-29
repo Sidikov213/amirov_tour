@@ -18,7 +18,7 @@ import { cx } from '../../../kit';
 import { readColors, useWindowedCanvas, type CanvasWindow } from './canvasLayer';
 import { drawVideoTrack } from './draw';
 import { formatDuration, formatSpeed } from './format';
-import { snapTargets, snapTimes, startDrag, startScrub } from './interaction';
+import { showPlayheadAt, snapTargets, snapTimes, startDrag, startScrub } from './interaction';
 import { subscribeFilmstrip, subscribeWaveform, type Filmstrip, type Waveform } from './mediaCache';
 import { VIDEO_H, useView, type TimelineView } from './view';
 
@@ -216,6 +216,19 @@ export const VideoTrack = memo(function VideoTrack({
       ++tweenToken;
       view.setHold({ fromClip, fromTime: part === 'start' ? outStart : outStart + outDur, sec: 0, ghost: null });
       onTrim({ fromClip });
+      // The playhead previews the edge being trimmed; it follows the pointer, not the (async) engine.
+      view.scrubbing = true;
+      let previewT = useEditor.getState().playhead;
+      const preview = (tt: number) => {
+        previewT = tt;
+        showPlayheadAt(tt);
+        player.seek(tt);
+      };
+      const finishPreview = () => {
+        view.scrubbing = false;
+        showPlayheadAt(previewT);
+        if (wasPlaying) player.play();
+      };
 
       startDrag(
         view,
@@ -250,7 +263,7 @@ export const VideoTrack = memo(function VideoTrack({
               });
               view.showSnap(snapped);
               view.showReadout(outStart + removed, formatDuration(newDur));
-              player.seek(outStart);
+              preview(outStart);
             } else {
               const newEnd = outStart + newDur;
               const removed = Math.max(0, (origEnd - c2.sourceEnd) / speed);
@@ -262,14 +275,14 @@ export const VideoTrack = memo(function VideoTrack({
               });
               view.showSnap(snapped);
               view.showReadout(newEnd, formatDuration(newDur));
-              player.seek(Math.max(outStart, newEnd - 1 / 30));
+              preview(Math.max(outStart, newEnd - 1 / 30));
             }
           },
           end() {
             view.showSnap(null);
             view.showReadout(null);
             releaseHold(view, () => onTrim(null));
-            if (wasPlaying) player.play();
+            finishPreview();
           },
         },
         {
@@ -277,7 +290,7 @@ export const VideoTrack = memo(function VideoTrack({
           onClick: () => {
             view.setHold(null);
             onTrim(null);
-            if (wasPlaying) player.play();
+            finishPreview();
           },
         },
       );

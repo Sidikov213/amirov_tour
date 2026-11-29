@@ -229,6 +229,11 @@ export function registerPlayheadMover(fn: PlayheadMover | null): void {
   movePlayheadVisual = fn;
 }
 
+/** Move the playhead visual directly (while view.scrubbing suspends store-driven placement). */
+export function showPlayheadAt(t: number): void {
+  movePlayheadVisual?.(t);
+}
+
 /** Scrub from a pointerdown on the ruler / playhead head. Seeks are throttled to one per frame. */
 export function startScrub(view: TimelineView, e: PointerEvent, onLabel?: (t: number | null) => void): void {
   const s = useEditor.getState();
