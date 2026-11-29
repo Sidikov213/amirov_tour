@@ -209,3 +209,9 @@
     --ed-timeline-h: 196px;
   }
 }
+
+/* In the editor the bottom of the screen belongs to the timeline: show toasts at the top instead. */
+body:has(.ed-root) .g-toasts {
+  top: calc(var(--space-56, 56px) + 12px);
+  bottom: auto;
+}

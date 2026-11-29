@@ -365,7 +365,7 @@ export const useEditor = create<EditorState>()((set, get) => {
       set({ selection: sel });
     },
     setPxPerSecond(v) {
-      if (Number.isFinite(v)) set({ pxPerSecond: Math.min(Math.max(v, 5), 2000) });
+      if (Number.isFinite(v)) set({ pxPerSecond: Math.min(Math.max(v, 0.5), 2000) });
     },
 
     splitAtPlayhead() {
