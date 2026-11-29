@@ -1,0 +1,7 @@
+node_modules
+dist
+coverage
+*.log
+tests/e2e/out
+tests/fixtures/generated
+.DS_Store
