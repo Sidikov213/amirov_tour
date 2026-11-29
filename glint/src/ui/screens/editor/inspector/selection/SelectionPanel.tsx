@@ -209,7 +209,10 @@ function OverlayPanel({ id }: { id: string }) {
       </div>
       <div className="insp-field-col">
         <span className="insp-label">{t('inspector.text.position')}</span>
-        <PositionGrid value={o.position} onChange={(position) => update({ position })} />
+        <div className="insp-posrow">
+          <PositionGrid value={o.position} onChange={(position) => update({ position })} />
+          <p className="insp-hint">{t('inspector.text.positionHint')}</p>
+        </div>
       </div>
       <div className="insp-readouts">
         <Readout label={t('inspector.sel.start')} value={formatTime(o.start)} />

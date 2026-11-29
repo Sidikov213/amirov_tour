@@ -75,7 +75,7 @@ export function WebcamTab() {
         <Section title={t('inspector.webcam.border')}>
           <ScaledSlider label={t('inspector.webcam.borderWidth')} value={w.borderWidth} min={0} max={0.012} scale={1000} step={0.5} decimals={1} defaultValue={0.004} onValue={(borderWidth) => patchSettings({ webcam: { borderWidth } }, 'webcam:border')} />
           <Dimmed off={w.borderWidth <= 0}>
-            <Field label={t('inspector.webcam.borderColor')}>
+            <Field label={t('inspector.webcam.borderColor')} layout="column">
               <ColorInput size="sm" aria-label={t('inspector.webcam.borderColor')} value={w.borderColor} swatches={BORDER_SWATCHES} onChange={(borderColor) => patchSettings({ webcam: { borderColor } }, 'webcam:borderColor')} />
             </Field>
           </Dimmed>

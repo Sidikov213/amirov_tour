@@ -513,6 +513,10 @@
 
 /* ---------- camera ---------- */
 
+.insp-autocard .insp-hint {
+  color: var(--text-2);
+}
+
 .insp-autocard {
   display: flex;
   flex-direction: column;
@@ -532,6 +536,26 @@
   border-radius: var(--radius-md);
   background: var(--surface-2);
   box-shadow: inset 0 0 0 1px var(--border-subtle);
+}
+
+.insp-curve__axis {
+  stroke: var(--border);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+
+.insp-curve__screen {
+  fill: var(--surface-4);
+}
+
+.insp-curve__view {
+  fill: var(--accent-soft);
+  stroke: var(--accent-text);
+  stroke-width: 1.5;
+}
+
+.insp-col--stretch {
+  align-items: stretch;
 }
 
 .insp-curve__line {
@@ -766,9 +790,15 @@
 }
 
 .insp-colors {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-10);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-14);
+}
+
+.insp-posrow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-14);
 }
 
 .insp-posgrid {

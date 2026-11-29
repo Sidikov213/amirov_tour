@@ -64,11 +64,11 @@ function AutoZoomCard() {
             setSens(v);
           }}
         />
-        <div className="insp-row">
-          <Button size="sm" variant="primary" icon={<WandSparkles size={14} />} loading={running} onClick={() => void useEditor.getState().runAutoZoom({ sensitivity: sens })}>
+        <div className="insp-col insp-col--stretch">
+          <Button size="sm" variant="primary" fullWidth icon={<WandSparkles size={14} />} loading={running} onClick={() => void useEditor.getState().runAutoZoom({ sensitivity: sens })}>
             {running ? t('inspector.camera.analyzing') : t('inspector.camera.rerun')}
           </Button>
-          <Button size="sm" variant="ghost" icon={<Trash2 size={14} />} disabled={running || autoCount === 0} onClick={() => useEditor.getState().clearAutoZooms()}>
+          <Button size="sm" variant="ghost" fullWidth icon={<Trash2 size={14} />} disabled={running || autoCount === 0} onClick={() => useEditor.getState().clearAutoZooms()}>
             {t('inspector.camera.clear')}
           </Button>
         </div>
@@ -82,43 +82,50 @@ function AutoZoomCard() {
   );
 }
 
-/** Tiny animated plot of the easing curve: a dot rides the curve in a loop. */
+/** Tiny animated plot of the easing curve plus a mini screen whose viewport zooms along it. */
 function CurvePreview({ easing, duration }: { easing: ZoomEasing; duration: number }) {
   const t = useT();
   const dot = useRef<SVGCircleElement>(null);
   const box = useRef<SVGRectElement>(null);
   const reduced = useReducedMotion();
-  const W = 120;
-  const H = 44;
+  const W = 280;
+  const H = 56;
+  const X0 = 8;
+  const X1 = 188;
   const path = useMemo(() => {
     const pts: string[] = [];
-    for (let i = 0; i <= 48; i++) {
-      const x = i / 48;
-      pts.push(`${i === 0 ? 'M' : 'L'}${(4 + x * (W - 8)).toFixed(1)} ${(H - 5 - ease(easing, x) * (H - 10)).toFixed(1)}`);
+    for (let i = 0; i <= 56; i++) {
+      const x = i / 56;
+      pts.push(`${i === 0 ? 'M' : 'L'}${(X0 + x * (X1 - X0)).toFixed(1)} ${(H - 8 - ease(easing, x) * (H - 16)).toFixed(1)}`);
     }
     return pts.join(' ');
   }, [easing]);
-  useRafLoop((ms) => {
-    const period = 2200;
+  const frame = (ms: number) => {
+    const period = 2400;
     const ph = (ms % period) / period;
-    const p = ph < 0.15 ? 0 : ph > 0.85 ? 1 : (ph - 0.15) / 0.7;
+    const p = reduced ? 1 : ph < 0.15 ? 0 : ph > 0.85 ? 1 : (ph - 0.15) / 0.7;
     const e = ease(easing, p);
-    dot.current?.setAttribute('cx', (4 + p * (W - 8)).toFixed(1));
-    dot.current?.setAttribute('cy', (H - 5 - e * (H - 10)).toFixed(1));
-    // Mini "viewport" grows with the eased value (1x -> 2x zoom).
+    dot.current?.setAttribute('cx', (X0 + p * (X1 - X0)).toFixed(1));
+    dot.current?.setAttribute('cy', (H - 8 - e * (H - 16)).toFixed(1));
+    // Mini viewport (1x -> 2x zoom) inside a 56x36 "screen" at x=214..270.
     const s = 1 / (1 + e);
-    const bw = 38 * s;
-    const bh = 24 * s;
+    const bw = 56 * s;
+    const bh = 36 * s;
     box.current?.setAttribute('width', bw.toFixed(1));
     box.current?.setAttribute('height', bh.toFixed(1));
-    box.current?.setAttribute('x', (W - 46 + (38 - bw) / 2).toFixed(1));
-    box.current?.setAttribute('y', (6 + (24 - bh) / 2).toFixed(1));
-  }, !reduced);
+    box.current?.setAttribute('x', (214 + (56 - bw) * 0.7).toFixed(1));
+    box.current?.setAttribute('y', (10 + (36 - bh) * 0.3).toFixed(1));
+  };
+  useRafLoop(frame, !reduced);
   return (
     <div className="insp-curve" role="img" aria-label={t('inspector.camera.curveLabel', { name: t(`inspector.camera.easing.${easing}`), s: duration.toFixed(2) })}>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+        <line x1={X0} y1={H - 8} x2={X1} y2={H - 8} className="insp-curve__axis" />
+        <line x1={X0} y1={8} x2={X1} y2={8} className="insp-curve__axis" />
         <path d={path} className="insp-curve__line" fill="none" />
-        <circle ref={dot} r="3.2" cx={W - 4} cy="5" className="insp-curve__dot" />
+        <circle ref={dot} r="3.5" cx={X0} cy={H - 8} className="insp-curve__dot" />
+        <rect x="214" y="10" width="56" height="36" rx="4" className="insp-curve__screen" />
+        <rect ref={box} x="214" y="10" width="56" height="36" rx="2" className="insp-curve__view" />
       </svg>
     </div>
   );

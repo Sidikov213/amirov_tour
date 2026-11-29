@@ -61,12 +61,12 @@ export function FrameTab() {
 
       <Section title={t('inspector.frame.card')}>
         <ScaledSlider label={t('inspector.frame.padding')} value={frame.padding} min={0} max={0.35} scale={100} step={0.5} unit="%" decimals={1} defaultValue={0.08} onValue={(padding) => patchSettings({ frame: { padding } }, 'frame:padding')} />
-        <ScaledSlider label={t('inspector.frame.radius')} value={frame.radius} min={0} max={0.08} scale={1 / 0.08} step={1} defaultValue={0.018} onValue={(radius) => patchSettings({ frame: { radius } }, 'frame:radius')} />
+        <ScaledSlider label={t('inspector.frame.radius')} value={frame.radius} min={0} max={0.08} scale={1250} step={1} defaultValue={0.018} onValue={(radius) => patchSettings({ frame: { radius } }, 'frame:radius')} />
         <ScaledSlider label={t('inspector.frame.shadow')} value={frame.shadow} min={0} max={1} scale={100} step={1} unit="%" defaultValue={0.6} onValue={(shadow) => patchSettings({ frame: { shadow } }, 'frame:shadow')} />
         <Group>
           <ScaledSlider label={t('inspector.frame.border')} value={frame.borderWidth} min={0} max={0.012} scale={1000} step={0.5} decimals={1} defaultValue={0} onValue={(borderWidth) => patchSettings({ frame: { borderWidth } }, 'frame:border')} />
           <Dimmed off={frame.borderWidth <= 0}>
-            <Field label={t('inspector.frame.borderColor')}>
+            <Field label={t('inspector.frame.borderColor')} layout="column">
               <ColorInput size="sm" aria-label={t('inspector.frame.borderColor')} value={frame.borderColor} swatches={BORDER_SWATCHES} onChange={(borderColor) => patchSettings({ frame: { borderColor } }, 'frame:borderColor')} />
             </Field>
           </Dimmed>
