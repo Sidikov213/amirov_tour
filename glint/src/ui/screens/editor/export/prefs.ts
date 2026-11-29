@@ -1,4 +1,5 @@
 /** Persisted export choices ('glint.export.options') + small formatting helpers. */
+import { getLocale, t } from '../../../../i18n';
 import type { ExportOptions, ImageExportOptions } from '../../../../core/types';
 
 const KEY = 'glint.export.options';
@@ -49,19 +50,16 @@ export function savePrefs(video: ExportOptions, image: ImageExportOptions): void
   }
 }
 
+/** 1.8 MB → "1.8 MB" / "1,8 МБ" (callers re-render on a locale change through useT()). */
 export function formatBytes(n: number): string {
   if (!(n > 0)) return '—';
+  const [kb, mb, gb] = t('export.unit.bytes').split('|');
+  const fmt = (v: number, digits: number) => new Intl.NumberFormat(getLocale() === 'ru' ? 'ru-RU' : 'en-US', { maximumFractionDigits: digits, useGrouping: false }).format(v);
   const KB = 1024;
-  if (n < KB * 1000) return `${Math.max(1, Math.round(n / KB))} KB`;
-  const mb = n / (KB * KB);
-  if (mb < 1000) return `${mb < 10 ? mb.toFixed(1) : Math.round(mb)} MB`;
-  return `${(mb / 1024).toFixed(1)} GB`;
-}
-
-/** 83.2 → "1:23" */
-export function formatClock(sec: number): string {
-  const s = Math.max(0, Math.round(sec));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  if (n < KB * 1000) return `${Math.max(1, Math.round(n / KB))} ${kb}`;
+  const m = n / (KB * KB);
+  if (m < 1000) return `${fmt(m, m < 10 ? 1 : 0)} ${mb}`;
+  return `${fmt(m / 1024, 1)} ${gb}`;
 }
 
 /** Prevents "0:00" for tiny ETAs: seconds under a minute as "12 s". */

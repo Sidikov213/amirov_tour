@@ -2,7 +2,22 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createProject } from '../../src/core/defaults';
 import type { MediaRef, Project } from '../../src/core/types';
-import { closeDb, deleteMedia, deleteProject, duplicateProject, getMedia, getProject, listProjects, putMedia, saveProject } from '../../src/storage/db';
+import {
+  closeDb,
+  deleteMedia,
+  deleteProject,
+  duplicateProject,
+  getMedia,
+  getProject,
+  isProjectDeletedError,
+  listProjects,
+  onProjectsChanged,
+  pruneProjectAssets,
+  putMedia,
+  saveProject,
+  updateProject,
+  type ProjectsChange,
+} from '../../src/storage/db';
 
 const ref = (id: string, kind: 'video' | 'image' = 'video', duration = 10): MediaRef => ({
   id, kind, mimeType: kind === 'video' ? 'video/webm' : 'image/png', width: 1920, height: 1080, duration: kind === 'image' ? 0 : duration, hasAudio: false, size: 3,
@@ -88,5 +103,80 @@ describe('db', () => {
     const { storageEstimate } = await import('../../src/storage/db');
     const est = await storageEstimate();
     expect(est === null || typeof est.quota === 'number').toBe(true);
+  });
+});
+
+describe('db: editor autosave and cleanup', () => {
+  it('updateProject refuses to recreate a deleted project', async () => {
+    const a = mk('a', 'ma');
+    await saveProject(a, true);
+    await deleteProject('a');
+    const err = await updateProject(a, { updatedAt: a.updatedAt, name: a.name }).catch((e: unknown) => e);
+    expect(isProjectDeletedError(err)).toBe(true);
+    expect(await getProject('a')).toBeNull();
+  });
+
+  it('updateProject keeps a rename made elsewhere unless the editor renamed too', async () => {
+    const a = { ...mk('a', 'ma'), updatedAt: 100 };
+    await saveProject(a, true);
+    await saveProject({ ...a, name: 'Library name' }); // another tab
+    const w = await updateProject({ ...a, zooms: [] }, { updatedAt: 100, name: 'a' });
+    expect(w.name).toBe('Library name');
+    expect(w.updatedAt).toBeGreaterThan(100);
+    expect((await getProject('a'))!.name).toBe('Library name');
+    const w2 = await updateProject({ ...a, name: 'Editor name' }, { updatedAt: 100, name: 'a' });
+    expect(w2.name).toBe('Editor name');
+    // No external change: the editor's record is written as is.
+    const w3 = await updateProject({ ...a, name: 'Again' }, { updatedAt: w2.updatedAt, name: 'Editor name' });
+    expect(w3.name).toBe('Again');
+  });
+
+  it('pruneProjectAssets drops unused assets and frees blobs nobody references', async () => {
+    const img = (id: string): MediaRef => ref(id, 'image');
+    const a: Project = {
+      ...mk('a', 'ma'),
+      assets: [img('bg1'), img('bg2'), img('shared')],
+      settings: { ...mk('a', 'ma').settings, background: { type: 'image', mediaId: 'bg2', blur: 0, dim: 0 } },
+    };
+    const b: Project = { ...mk('b', 'mb'), assets: [img('shared')] };
+    await saveProject(a, true);
+    await saveProject(b, true);
+    for (const id of ['ma', 'mb', 'bg1', 'bg2', 'shared', 'undone']) await putMedia(id, new Blob([id]));
+    const next = await pruneProjectAssets('a', ['undone', 'bg2']);
+    expect(next!.assets.map((x) => x.id)).toEqual(['bg2']);
+    expect((await getProject('a'))!.assets.map((x) => x.id)).toEqual(['bg2']);
+    expect(await getMedia('bg1')).toBeNull();
+    expect(await getMedia('undone')).toBeNull();
+    expect(await getMedia('bg2')).not.toBeNull(); // still the background
+    expect(await getMedia('shared')).not.toBeNull(); // project b uses it
+    // A project that is gone: only the given extra ids are considered.
+    await putMedia('orphan', new Blob(['o']));
+    expect(await pruneProjectAssets('gone', ['orphan', 'mb'])).toBeNull();
+    expect(await getMedia('orphan')).toBeNull();
+    expect(await getMedia('mb')).not.toBeNull();
+  });
+
+  it('announces writes to other tabs and relays theirs', async () => {
+    const heard: ProjectsChange[] = [];
+    const other = new BroadcastChannel('glint-projects'); // stands in for another tab
+    other.onmessage = (e) => heard.push(e.data as ProjectsChange);
+    const relayed: ProjectsChange[] = [];
+    const off = onProjectsChanged((c) => relayed.push(c));
+    try {
+      await saveProject(mk('a', 'ma'), true);
+      await deleteProject('a');
+      await deleteProject('a'); // no-op: nothing announced
+      other.postMessage({ type: 'deleted', id: 'x' });
+      other.postMessage({ type: 'bogus', id: 'y' });
+      await new Promise((r) => setTimeout(r, 30));
+      expect(heard).toEqual([
+        { type: 'saved', id: 'a' },
+        { type: 'deleted', id: 'a' },
+      ]);
+      expect(relayed).toEqual([{ type: 'deleted', id: 'x' }]);
+    } finally {
+      off();
+      other.close();
+    }
   });
 });

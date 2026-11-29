@@ -217,11 +217,71 @@ describe('SegmentResampler', () => {
     expect(out[199]).toBeCloseTo(0.299, 6);
   });
 
-  it('reads twice as fast at speed 2 (linear interpolation)', () => {
-    const src = ramp(1000);
-    const out = runResampler(new SegmentResampler(seg({ frames: 400, speed: 2 }), 1, 48000, 48000), src, 100, 0, 400);
-    expect(out[10]).toBeCloseTo(0.02, 6);
-    expect(out[399]).toBeCloseTo(0.798, 6);
+  const tone = (hz: number, rate: number, seconds: number, amp = 0.5): Float32Array =>
+    Float32Array.from({ length: Math.round(rate * seconds) }, (_, i) => amp * Math.sin((2 * Math.PI * hz * i) / rate));
+  /** Frequency from upward zero crossings in out[from, to). */
+  const pitchOf = (out: Float32Array, rate: number, from: number, to: number): number => {
+    let first = -1;
+    let last = -1;
+    let n = 0;
+    for (let i = from + 1; i < to; i++) {
+      if (out[i - 1] < 0 && out[i] >= 0) {
+        if (first < 0) first = i;
+        last = i;
+        n++;
+      }
+    }
+    return ((n - 1) * rate) / (last - first);
+  };
+  const rms = (a: Float32Array, from: number, to: number): number => {
+    let e = 0;
+    for (let i = from; i < to; i++) e += a[i] * a[i];
+    return Math.sqrt(e / (to - from));
+  };
+
+  it.each([
+    [2, 48000, 48000],
+    [0.5, 48000, 48000],
+    [1.5, 44100, 48000],
+    [4, 48000, 48000],
+    [0.25, 48000, 44100],
+  ])('speed %s (%i → %i Hz) changes the tempo but keeps the pitch (like preservesPitch in the preview)', (speed, srcRate, outRate) => {
+    const srcSeconds = 1;
+    const frames = Math.round((srcSeconds / speed) * outRate);
+    const src = tone(440, srcRate, srcSeconds + 0.1);
+    const out = runResampler(new SegmentResampler(seg({ frames, speed }), 1, srcRate, outRate), src, 1024, 0, frames);
+    const from = Math.round(0.05 * outRate);
+    const to = frames - Math.round(0.05 * outRate);
+    expect(pitchOf(out, outRate, from, to)).toBeCloseTo(440, -1); // ±5 Hz (tape-style would be 440 · speed)
+    expect(rms(out, from, to)).toBeGreaterThan(0.5 * Math.SQRT1_2 * 0.93);
+    expect(rms(out, from, to)).toBeLessThan(0.5 * Math.SQRT1_2 * 1.07);
+  });
+
+  it('time-stretched audio stays in sync: a burst at source 0.6 s plays at output 0.3 s at 2x', () => {
+    const rate = 48000;
+    const src = new Float32Array(rate * 1.1);
+    const burst = tone(1000, rate, 0.02, 0.8);
+    src.set(burst, Math.round(0.6 * rate));
+    const frames = rate / 2;
+    const out = runResampler(new SegmentResampler(seg({ frames, speed: 2 }), 1, rate, rate), src, 777, 0, frames);
+    let peak = 0;
+    for (let i = 1; i < frames; i++) if (Math.abs(out[i]) > Math.abs(out[peak])) peak = i;
+    expect(Math.abs(peak / rate - 0.31)).toBeLessThan(0.02);
+    // Stereo planes are stretched identically.
+    const L = tone(440, rate, 1.1);
+    const r2 = new SegmentResampler(seg({ frames, speed: 2 }), 2, rate, rate);
+    const oL = new Float32Array(frames);
+    const oR = new Float32Array(frames);
+    let pos = 0;
+    for (let i = 0; i < L.length; i += 1000) {
+      const part = L.subarray(i, Math.min(L.length, i + 1000));
+      r2.push([part, part], i, part.length);
+      pos += r2.pull([oL, oR], pos, frames - pos);
+    }
+    r2.end();
+    pos += r2.pull([oL, oR], pos, frames - pos);
+    expect(pos).toBe(frames);
+    expect(Array.from(oL)).toEqual(Array.from(oR));
   });
 
   it('resamples 44.1k → 48k', () => {

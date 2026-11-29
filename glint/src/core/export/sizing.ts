@@ -3,7 +3,7 @@
  */
 import type { ExportOptions, ExportQuality, ExportResolution, Project, ProjectSettings, Size } from '../types';
 import { computeLayout, getOutputSize, sanitizeSize } from '../render/layout';
-import { getOutputDuration } from '../timeline';
+import { getOutputDuration, isSourceRangeKept, keptSourceRanges } from '../timeline';
 
 export const RESOLUTION_SHORT_SIDE: Record<ExportResolution, number> = {
   '720p': 720,
@@ -214,10 +214,11 @@ export function cameraMotionFraction(project: Project): number {
   const duration = getOutputDuration(project.clips ?? []);
   if (!(duration > 0)) return 0;
   const T = isPos(project.settings?.camera?.transition) ? project.settings.camera.transition : 0.8;
+  const kept = keptSourceRanges(project.clips);
   let moving = 0;
   for (const z of project.zooms ?? []) {
     const len = z.end - z.start;
-    if (!(len > 0)) continue;
+    if (!(len > 0) || !isSourceRangeKept(kept, z.start, z.end)) continue; // cut-out zooms never move the camera
     // In + out transitions; 'follow' zooms pan during the hold, count half of it.
     moving += Math.min(len, 2 * T) + (z.mode === 'follow' ? Math.max(0, len - 2 * T) * 0.5 : 0);
   }

@@ -53,6 +53,7 @@ export function TopBar({ minimal, inspectorOpen, onToggleInspector }: TopBarProp
           <UndoRedo />
           <span className="ed-topbar__divider" aria-hidden="true" />
           <IconButton
+            className="ed-topbar__shortcuts"
             icon={<Keyboard />}
             label={t('editor.shortcuts.open')}
             shortcut="?"

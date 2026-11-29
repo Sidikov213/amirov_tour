@@ -18,6 +18,8 @@
   --tl-zoom-c: var(--glint-violet);
   --tl-text-c: var(--glint-gold);
   --tl-snap-c: var(--glint-gold);
+  /* Gold glyphs (auto-zoom sparkle): the brand gold itself on dark, a darker amber on light. */
+  --tl-gold: var(--glint-gold);
 
   /* Canvas colours (resolved to rgb by canvasLayer.readColors). */
   --tl-wave: color-mix(in srgb, var(--text) 52%, transparent);
@@ -34,6 +36,13 @@
   font-size: var(--fs-md);
   user-select: none;
   -webkit-user-select: none;
+}
+
+/* Brand gold is ~1.4:1 on light surfaces: use a darker amber (≥ 3:1) for the text track and glyphs. */
+:root[data-theme='light'] .tl {
+  --tl-text-c: #b7791f;
+  --tl-snap-c: #b7791f;
+  --tl-gold: #b7791f;
 }
 
 /* ------------------------------------------------------------------ */
@@ -111,7 +120,7 @@
 }
 
 .tl-sparkle {
-  color: var(--glint-gold);
+  color: var(--tl-gold);
 }
 
 .tl-auto.is-error .tl-sparkle {
@@ -121,13 +130,6 @@
 .tl-auto.is-running {
   opacity: 1 !important;
   color: var(--text) !important;
-}
-
-.tl-auto-pct {
-  min-width: 3.2ch;
-  margin-left: var(--space-2);
-  color: var(--accent-text);
-  font-weight: var(--fw-semibold);
 }
 
 .tl-zoom-slider {
@@ -150,11 +152,31 @@
   .tl-speed {
     min-width: 0;
   }
-  .tl-auto.is-running .tl-auto-pct {
-    display: inline;
-  }
   .tl-zoom-slider {
     width: 84px;
+  }
+}
+
+/* Phone-width timelines: the tool row keeps its size and scrolls sideways instead of overlapping. */
+@container tl (max-width: 600px) {
+  .tl-toolbar {
+    gap: var(--space-4);
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .tl-toolbar::-webkit-scrollbar {
+    display: none;
+  }
+  .tl-toolbar-group {
+    flex: 0 0 auto;
+  }
+  .tl-divider.g-divider--v {
+    margin: 0 var(--space-2);
+  }
+  .tl-zoom-slider {
+    display: none;
   }
 }
 
@@ -618,7 +640,7 @@
   flex: 0 0 auto;
   width: 11px;
   height: 11px;
-  color: var(--glint-gold);
+  color: var(--tl-gold);
 }
 
 /* ------------------------------------------------------------------ */
@@ -677,7 +699,7 @@
 .tl-analyzing-label svg {
   width: 12px;
   height: 12px;
-  color: var(--glint-gold);
+  color: var(--tl-gold);
   animation: g-pulse 1.4s var(--ease-in-out) infinite;
 }
 

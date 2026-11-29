@@ -16,6 +16,9 @@ import {
   clipOutputStarts,
   createOverlayAt,
   createZoomAt,
+  isZoomVisible,
+  keptRangeAt,
+  keptSourceRanges,
   formatTime,
   getOutputDuration,
   normalizeClips,
@@ -526,6 +529,62 @@ describe('zooms', () => {
     expect(zoomAt(zooms, 3)).toBeNull();
     expect(zoomAt(zooms, NaN)).toBeNull();
     expect(zoomAt([], 1)).toBeNull();
+  });
+});
+
+describe('cuts and zooms', () => {
+  // Kept source [0,3.5) and [6,10): [3.5,6) was cut out.
+  const cut = (): Clip[] => [clip('a', 0, 3.5), clip('b', 6, 10)];
+
+  it('keptSourceRanges merges source-contiguous clips (a speed split is not a cut)', () => {
+    expect(keptSourceRanges([clip('a', 0, 2), clip('b', 2, 5, 2), clip('c', 7, 9)])).toEqual([
+      { start: 0, end: 5 },
+      { start: 7, end: 9 },
+    ]);
+    expect(keptSourceRanges([])).toEqual([]);
+    expect(keptRangeAt(keptSourceRanges(cut()), 3.49)).toEqual({ start: 0, end: 3.5 });
+    expect(keptRangeAt(keptSourceRanges(cut()), 4)).toBeNull();
+    expect(keptRangeAt(keptSourceRanges(cut()), 6)).toEqual({ start: 6, end: 10 });
+  });
+
+  it('isZoomVisible is false only for zooms that were cut out entirely', () => {
+    expect(isZoomVisible(cut(), zoom('h', 3.8, 5.5))).toBe(false);
+    expect(isZoomVisible(cut(), zoom('h', 3.5, 6))).toBe(false); // touching both cuts' edges
+    expect(isZoomVisible(cut(), zoom('p', 5, 6.5))).toBe(true);
+    expect(isZoomVisible(cut(), zoom('v', 1, 3))).toBe(true);
+    expect(isZoomVisible([], zoom('img', 3.8, 5.5))).toBe(true); // no clips → no cut information
+  });
+
+  it('createZoomAt stays inside the clip before a cut (shifting left) and ignores cut-out zooms', () => {
+    const clips = [clip('a', 0, 3), clip('b', 5.5, 10)];
+    expect(createZoomAt([], 2.7, 10)).toMatchObject({ start: 2.7, end: 5.2 }); // without clips: runs into the cut
+    const z = createZoomAt([], 2.7, 10, undefined, clips)!;
+    expect(z.end).toBe(3);
+    expect(z.start).toBeCloseTo(3 - MIN_ZOOM_DURATION, 12);
+    expect(createZoomAt([], 1, 10, undefined, clips)).toMatchObject({ start: 1, end: 3 });
+    expect(createZoomAt([], 6, 10, undefined, clips)).toMatchObject({ start: 6, end: 6 + DEFAULT_ZOOM_LENGTH });
+    // A split for a speed change is not a cut: the zoom may span it.
+    expect(createZoomAt([], 1, 10, undefined, [clip('a', 0, 2), clip('b', 2, 10, 2)])).toMatchObject({ start: 1, end: 3.5 });
+    // A cut-out zoom right after the playhead does not shorten the new one.
+    expect(createZoomAt([zoom('h', 3.2, 5)], 0.5, 10, undefined, clips)).toMatchObject({ start: 0.5, end: 3 });
+  });
+
+  it('updateZoom drags a zoom past a cut-out zoom instead of stopping at it', () => {
+    const zooms = [zoom('a', 1, 3.4), zoom('h', 3.8, 5.5)];
+    // Without clips the hidden zoom is a wall.
+    const walled = updateZoom(zooms, 'a', { start: 7.5, end: 9.9 }, 10)[0];
+    expect(walled.start).toBeCloseTo(1.4, 9);
+    expect(walled.end).toBe(3.8);
+    const moved = updateZoom(zooms, 'a', { start: 7.5, end: 9.9 }, 10, cut());
+    expect(moved.find((z) => z.id === 'a')).toMatchObject({ start: 7.5, end: 9.9 });
+    expect(moved.find((z) => z.id === 'h')).toMatchObject({ start: 3.8, end: 5.5 }); // kept (e.g. if the cut is undone)
+    // Landing on top of a cut-out zoom: the visible one claims its source range.
+    const over = updateZoom(zooms, 'a', { start: 3, end: 6.5 }, 10, cut());
+    expect(over.map((z) => z.id)).toEqual(['a']);
+    expect(over[0]).toMatchObject({ start: 3, end: 6.5 });
+    // Visible neighbours still block.
+    const vis = [zoom('a', 1, 3), zoom('b', 7, 9)];
+    expect(updateZoom(vis, 'a', { start: 6, end: 8 }, 10, cut())[0]).toMatchObject({ start: 5, end: 7 });
   });
 });
 

@@ -103,6 +103,7 @@ const messages: Messages = {
     'home.lib.duplicated': 'Project duplicated',
     'home.lib.renamed': 'Project renamed',
     'home.lib.copyName': '{name} (copy)',
+    'home.lib.copyNameN': '{name} (copy {n})',
     'home.lib.actionError': 'Couldn’t update the project',
     'home.lib.loadError': 'Couldn’t load your projects',
 
@@ -295,6 +296,7 @@ const messages: Messages = {
     'home.lib.duplicated': 'Копия проекта создана',
     'home.lib.renamed': 'Проект переименован',
     'home.lib.copyName': '{name} (копия)',
+    'home.lib.copyNameN': '{name} (копия {n})',
     'home.lib.actionError': 'Не удалось изменить проект',
     'home.lib.loadError': 'Не удалось загрузить проекты',
 

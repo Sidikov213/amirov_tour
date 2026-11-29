@@ -35,6 +35,8 @@ export function Inspector() {
   // 'selection' is a legacy value: map it to the tab that matches what is selected.
   const wanted: RealTab = stored === 'selection' ? (selKind === 'zoom' ? 'camera' : selKind === 'overlay' ? 'text' : 'background') : stored;
   const tab: RealTab = available.includes(wanted) ? wanted : 'background';
+  // A few tabs (image projects) fit with their names; six only fit as icons plus the active name.
+  const labelled = available.length <= 3;
 
   // Bring a freshly selected item's card into view.
   useEffect(() => {
@@ -64,7 +66,7 @@ export function Inspector() {
 
   return (
     <aside className="insp" aria-label={t('inspector.title')}>
-      <div className="insp-tabs">
+      <div className={cx('insp-tabs', labelled && 'insp-tabs--labelled')}>
         <Tabs<RealTab>
           variant="pill"
           size="sm"
@@ -76,8 +78,8 @@ export function Inspector() {
           items={available.map((v) => ({
             value: v,
             icon: meta[v].icon,
-            // Only the active tab shows its name (6 tabs would not fit); the others keep it for screen readers.
-            label: <span className={cx(v !== tab && 'visually-hidden')}>{meta[v].label}</span>,
+            // Icon-only tabs keep their name for screen readers.
+            label: <span className={cx(!labelled && v !== tab && 'visually-hidden')}>{meta[v].label}</span>,
           }))}
         />
       </div>

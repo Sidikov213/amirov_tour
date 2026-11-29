@@ -16,13 +16,14 @@ import {
   BufferTarget,
   CanvasSink,
   Conversion,
+  EncodedPacketSink,
   Input,
   Mp4OutputFormat,
   Output,
   UnsupportedInputFormatError,
   WebMOutputFormat,
 } from 'mediabunny';
-import type { InputAudioTrack, InputVideoTrack, MediaCodec, OutputFormat } from 'mediabunny';
+import type { EncodedPacket, InputAudioTrack, InputVideoTrack, MediaCodec, OutputFormat } from 'mediabunny';
 import type { MediaKind, Seconds } from '../types';
 import { clamp } from '../ids';
 import { MediaFileError, abortError, isAbortError, throwIfAborted } from './errors';
@@ -40,6 +41,11 @@ export interface MediaInfo {
   fps?: number;
   videoCodec?: string;
   audioCodec?: string;
+  /**
+   * True when the file is cut off (e.g. an interrupted download or copy): its metadata promised more
+   * than the data holds, so `duration` was clamped to the last readable video frame.
+   */
+  incomplete?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -48,7 +54,26 @@ export interface MediaInfo {
 
 import { IMAGE_EXT, VIDEO_EXT, mimeOf, nameOf, isImageBlob, isVideoBlob } from './kind';
 export { isImageBlob, isVideoBlob };
-void IMAGE_EXT; void VIDEO_EXT; void mimeOf; void nameOf;
+void IMAGE_EXT;
+
+/** MIME types of the containers mediabunny reads (ALL_FORMATS); VIDEO_EXT lists the matching file extensions. */
+const READABLE_VIDEO_MIME = /^video\/(mp4|x-m4v|quicktime|webm|x-matroska|matroska|ogg|mp2t|3gpp2?)$/;
+
+/**
+ * True when the file says (by MIME type, or by name when it has no specific type) that it is a container we
+ * can read, or its first bytes carry such a container's signature. If it then can't be read, it is damaged
+ * or incomplete, not an unsupported format.
+ */
+async function claimsReadableVideo(blob: Blob): Promise<boolean> {
+  const type = mimeOf(blob).split(';')[0].trim();
+  if (READABLE_VIDEO_MIME.test(type)) return true;
+  if ((!type || type === 'application/octet-stream') && VIDEO_EXT.test(nameOf(blob))) return true;
+  const head = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
+  const ascii = (from: number, to: number): string => String.fromCharCode(...head.subarray(from, to));
+  if (ascii(4, 8) === 'ftyp' || ascii(4, 8) === 'moov') return true; // MP4 / QuickTime
+  if (head[0] === 0x1a && head[1] === 0x45 && head[2] === 0xdf && head[3] === 0xa3) return true; // Matroska / WebM
+  return ascii(0, 4) === 'OggS';
+}
 
 /** Image MIME type from the file signature (for blobs without a usable type/name), or null. */
 async function sniffImageType(blob: Blob): Promise<string | null> {
@@ -106,12 +131,56 @@ function codecName(codec: string): string {
   return names[codec] ?? codec;
 }
 
-/** [first timestamp, end] of a video track, end > first guaranteed (else 'empty'). */
-async function videoSpan(track: InputVideoTrack): Promise<[number, number]> {
+/**
+ * [first timestamp, end] of a video track, end > first guaranteed (else 'empty'). `end` is where the data
+ * actually ends (see readableVideoEnd); the third value is true when the file is cut off before the end its
+ * metadata promised.
+ */
+async function videoSpan(track: InputVideoTrack): Promise<[number, number, boolean]> {
   const first = Math.max(0, await track.getFirstTimestamp());
   const end = await track.computeDuration();
   if (!(end > first)) throw new MediaFileError('empty');
-  return [first, end];
+  const dataEnd = await readableVideoEnd(track, first, end);
+  return [first, dataEnd, dataEnd < end];
+}
+
+/** Precision of the search for the end of a truncated file (well under one frame). */
+const TRUNCATION_SEARCH_PRECISION = 1 / 240;
+
+/**
+ * End of the video data that is actually present. A file cut off mid-download or mid-copy can still carry
+ * complete metadata (an MP4 with its moov box up front) that promises the full duration, while every packet
+ * past the cut is unreadable: the timeline would end in a frozen, silent tail. One single-packet read for an
+ * intact file; for a truncated one, a binary search for the last readable packet (~20 small reads).
+ * Returns `end` when intact, else the end of the last readable packet.
+ */
+async function readableVideoEnd(track: InputVideoTrack, first: number, end: number): Promise<number> {
+  const sink = new EncodedPacketSink(track);
+  const readable = async (t: number): Promise<EncodedPacket | null> => {
+    try {
+      const packet = await sink.getPacket(t);
+      return packet && packet.data.byteLength > 0 ? packet : null;
+    } catch {
+      return null;
+    }
+  };
+  if (await readable(end)) return end;
+  let best = await readable(first);
+  if (!best) throw new MediaFileError('empty');
+  let lo = Math.max(first, best.timestamp);
+  let hi = end;
+  while (hi - lo > TRUNCATION_SEARCH_PRECISION) {
+    const mid = (lo + hi) / 2;
+    const packet = await readable(mid);
+    if (packet) {
+      lo = mid;
+      if (packet.timestamp > best.timestamp) best = packet;
+    } else {
+      hi = mid;
+    }
+  }
+  const last = best.timestamp + (best.duration > 0 ? best.duration : 0);
+  return last > first ? Math.min(end, last) : end;
 }
 
 /** Best frame-rate estimate from frame timestamps; undefined when unknown. */
@@ -224,17 +293,19 @@ async function probeImage(blob: Blob, mimeType: string): Promise<MediaInfo> {
 async function probeVideo(blob: Blob): Promise<MediaInfo> {
   return withInput(blob, async (input) => {
     const readable = await input.canRead().catch(() => false);
-    if (!readable) throw new MediaFileError('unsupported');
+    // A file that says it is an MP4/WebM/... but can't be read is damaged, not of an unsupported type.
+    if (!readable) throw new MediaFileError((await claimsReadableVideo(blob)) ? 'empty' : 'unsupported');
     const track = await requireVideo(input);
     const width = await track.getDisplayWidth();
     const height = await track.getDisplayHeight();
     if (!(width > 0 && height > 0)) throw new MediaFileError('empty');
-    const [, end] = await videoSpan(track);
+    const [, end, incomplete] = await videoSpan(track);
     const audio = await audioInfo(input);
     const videoCodec = (await track.getCodec()) ?? undefined;
     const fps = await estimateFps(track);
     const mimeType = mimeOf(blob) || (await input.getFormat()).mimeType;
     const info: MediaInfo = { kind: 'video', mimeType, width, height, duration: end, hasAudio: audio.decodable, videoCodec };
+    if (incomplete) info.incomplete = true;
     if (fps !== undefined) info.fps = fps;
     if (audio.codec) info.audioCodec = audio.codec;
     return info;
@@ -421,7 +492,8 @@ export async function extractWaveform(blob: Blob, buckets: number, signal?: Abor
     const peaks = new Float32Array(n);
     if (n === 0) return peaks;
     const video = await input.getPrimaryVideoTrack().catch(() => null);
-    const duration = video ? await video.computeDuration() : await audio.track.computeDuration();
+    // Same duration as probeMedia (the timeline): the end of the readable video data.
+    const duration = video ? await videoSpan(video).then(([, end]) => end, () => 0) : await audio.track.computeDuration();
     if (!(duration > 0)) return peaks;
 
     const perSecond = n / duration;

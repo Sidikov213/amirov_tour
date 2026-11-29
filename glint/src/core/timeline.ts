@@ -205,6 +205,60 @@ export function sourceRangeToOutputRanges(clips: Clip[], srcStart: Seconds, srcE
   return out;
 }
 
+/** A half-open range of source time. */
+export interface SourceRange {
+  start: Seconds;
+  end: Seconds;
+}
+
+/**
+ * The source ranges the output shows, in source order: the clips' source ranges with source-contiguous
+ * clips merged (splitting a clip, e.g. to change its speed, is not a cut). Empty when there are no clips.
+ */
+export function keptSourceRanges(clips: readonly Clip[] | null | undefined): SourceRange[] {
+  const list: SourceRange[] = [];
+  for (const c of clips ?? []) {
+    if (c && isNum(c.sourceStart) && isNum(c.sourceEnd) && c.sourceEnd - c.sourceStart > TIME_EPSILON) {
+      list.push({ start: c.sourceStart, end: c.sourceEnd });
+    }
+  }
+  list.sort((a, b) => a.start - b.start);
+  const out: SourceRange[] = [];
+  for (const r of list) {
+    const prev = out.length > 0 ? out[out.length - 1] : null;
+    if (prev && r.start <= prev.end + TIME_EPSILON) prev.end = Math.max(prev.end, r.end);
+    else out.push({ ...r });
+  }
+  return out;
+}
+
+/** The kept range containing source time `t` (starts inclusive, ends exclusive), or null when `t` was cut out. */
+export function keptRangeAt(ranges: readonly SourceRange[], t: Seconds): SourceRange | null {
+  if (!isNum(t)) return null;
+  for (const r of ranges) {
+    if (t + TIME_EPSILON >= r.start && t + TIME_EPSILON < r.end) return r;
+  }
+  return null;
+}
+
+/** True when part of the source range [start, end) is kept, i.e. sourceRangeToOutputRanges would not be empty. */
+export function isSourceRangeKept(ranges: readonly SourceRange[], start: Seconds, end: Seconds): boolean {
+  if (!isNum(start) || !isNum(end)) return false;
+  for (const r of ranges) {
+    if (Math.min(end, r.end) - Math.max(start, r.start) > TIME_EPSILON) return true;
+  }
+  return false;
+}
+
+/**
+ * True when some part of the zoom is visible in the output. A zoom that lies entirely in cut-out source
+ * must not steer the camera or block editing. Without clips (image projects) every zoom counts as visible.
+ */
+export function isZoomVisible(clips: readonly Clip[] | null | undefined, zoom: Pick<ZoomSegment, 'start' | 'end'>): boolean {
+  if (!clips || clips.length === 0) return true;
+  return isSourceRangeKept(keptSourceRanges(clips), zoom.start, zoom.end);
+}
+
 // ---------------------------------------------------------------------------
 // Clips: editing
 // ---------------------------------------------------------------------------
@@ -504,6 +558,17 @@ function freeGapAround(zooms: ZoomSegment[], t: Seconds, limit: Seconds, exceptI
   return { lo, hi };
 }
 
+/** Zooms that are at least partly visible (all of them without clips): cut-out zooms never block editing. */
+function visibleZooms(zooms: ZoomSegment[], ranges: readonly SourceRange[] | null): ZoomSegment[] {
+  return ranges ? zooms.filter((z) => z && isSourceRangeKept(ranges, z.start, z.end)) : zooms;
+}
+
+/** keptSourceRanges(clips), or null when there are no clips to constrain anything (image projects, legacy callers). */
+const keptOrNull = (clips: readonly Clip[] | null | undefined): SourceRange[] | null => {
+  const ranges = keptSourceRanges(clips);
+  return ranges.length > 0 ? ranges : null;
+};
+
 /**
  * Create a new zoom starting at source time `tSrc` with default length (2.5s) fitted into free space
  * (shortened if it would overlap the next zoom). Returns null if there is no room (< MIN_ZOOM_DURATION).
@@ -511,19 +576,32 @@ function freeGapAround(zooms: ZoomSegment[], t: Seconds, limit: Seconds, exceptI
  * Details: if `tSrc` lies inside an existing zoom there is no free space there → null. When the gap
  * after `tSrc` is shorter than MIN_ZOOM_DURATION but the whole free gap is long enough, the new zoom
  * is shifted left so it ends at the gap end (so "add zoom" near the end of the video still works).
+ * With `clips`, the free space also ends at the cuts around `tSrc` (the zoom stays in the visible part
+ * of the video, shifting left before a cut just like at the end of the video) and zooms that were cut
+ * out entirely are ignored.
  * `init` may override id/scale/focus/mode/track/auto; if it carries a valid start/end pair, that
  * length is used as the desired length. The returned zoom is NOT inserted into `zooms`.
  */
-export function createZoomAt(zooms: ZoomSegment[], tSrc: Seconds, sourceDuration: Seconds, init?: Partial<ZoomSegment>): ZoomSegment | null {
+export function createZoomAt(
+  zooms: ZoomSegment[],
+  tSrc: Seconds,
+  sourceDuration: Seconds,
+  init?: Partial<ZoomSegment>,
+  clips?: readonly Clip[],
+): ZoomSegment | null {
   const limit = limitOf(sourceDuration);
-  const list = Array.isArray(zooms) ? zooms : [];
+  const ranges = keptOrNull(clips);
+  const list = visibleZooms(Array.isArray(zooms) ? zooms : [], ranges);
   const t = clamp(isNum(tSrc) ? tSrc : 0, 0, limit);
 
   // Inside an existing zoom? (epsilon: a zoom ending exactly at t does not block it)
   for (const z of list) {
     if (z && isNum(z.start) && isNum(z.end) && t + TIME_EPSILON >= z.start && t + TIME_EPSILON < z.end) return null;
   }
-  const { lo, hi } = freeGapAround(list, t, limit);
+  const gap = freeGapAround(list, t, limit);
+  const run = ranges ? keptRangeAt(ranges, t) : null;
+  const lo = run ? Math.max(gap.lo, run.start) : gap.lo;
+  const hi = run ? Math.min(gap.hi, run.end) : gap.hi;
   if (hi - lo < MIN_ZOOM_DURATION - TIME_EPSILON) return null;
 
   const wanted = init && isNum(init.start) && isNum(init.end) && init.end - init.start >= MIN_ZOOM_DURATION ? init.end - init.start : DEFAULT_ZOOM_LENGTH;
@@ -550,13 +628,22 @@ export function createZoomAt(zooms: ZoomSegment[], tSrc: Seconds, sourceDuration
  * - patch with only `start` or only `end`  → edge resize (keeps >= MIN_ZOOM_DURATION),
  * - patch with both and the same duration → move (slides until it touches a neighbour),
  * - patch with both and a new duration    → set both, each clamped into the gap.
+ * With `clips`, zooms that were cut out entirely are not neighbours (they are invisible, so they must not
+ * act as walls); a cut-out zoom the edited one now overlaps is dropped instead.
  */
-export function updateZoom(zooms: ZoomSegment[], id: string, patch: Partial<ZoomSegment>, sourceDuration: Seconds): ZoomSegment[] {
+export function updateZoom(
+  zooms: ZoomSegment[],
+  id: string,
+  patch: Partial<ZoomSegment>,
+  sourceDuration: Seconds,
+  clips?: readonly Clip[],
+): ZoomSegment[] {
   const idx = zooms.findIndex((z) => z.id === id);
   if (idx < 0 || !patch) return zooms;
   const limit = limitOf(sourceDuration);
   const cur = zooms[idx];
-  const { lo, hi } = freeGapAround(zooms, cur.start, limit, id);
+  const ranges = keptOrNull(clips);
+  const { lo, hi } = freeGapAround(visibleZooms(zooms, ranges), cur.start, limit, id);
 
   // A patch that re-sends an unchanged edge (UIs often send both) is treated as a single-edge resize.
   const hasStart = isNum(patch.start) && !(isNum(patch.end) && patch.start === cur.start);
@@ -591,7 +678,11 @@ export function updateZoom(zooms: ZoomSegment[], id: string, patch: Partial<Zoom
   const next: ZoomSegment = { ...cur, ...patch, id: cur.id, start, end };
   const list = zooms.slice();
   list[idx] = next;
-  return normalizeZooms(list, sourceDuration);
+  // The edited zoom claims the source range of cut-out zooms it now overlaps.
+  const kept = ranges
+    ? list.filter((z) => z === next || !(z && z.start < end && z.end > start && !isSourceRangeKept(ranges, z.start, z.end)))
+    : list;
+  return normalizeZooms(kept, sourceDuration);
 }
 
 /** True when every non-timing field of `patch` already equals the zoom's value (points compared by value). */

@@ -109,9 +109,16 @@
   transform: translate(-50%, var(--space-8));
 }
 
-/* Inline editor drawn in place of the canvas text while editing. */
-.ed-text-editor {
+/* Inline editor drawn in place of the canvas text while editing (the wrapper centres it on the text). */
+.ed-text-editor-wrap {
   position: absolute;
+  /* Wrap only at the max-width the renderer uses, not where the stage edge happens to be. */
+  width: max-content;
+  transform: translate(-50%, -50%);
+}
+
+.ed-text-editor {
+  position: relative;
   min-width: 2ch;
   font-family: var(--font-sans);
   text-align: center;
@@ -123,7 +130,6 @@
   outline: 2px solid var(--accent);
   outline-offset: 4px;
   box-shadow: 0 0 0 8px var(--accent-softer);
-  transform: translate(-50%, -50%);
   -webkit-user-select: text;
   user-select: text;
 }
@@ -132,19 +138,16 @@
   background: rgba(255, 122, 89, 0.4);
 }
 
-/* "Enter to finish" hint while typing, pinned to the stage edge away from the text. */
+/* "Enter or Esc to finish" hint above the text being typed (below it near the top edge). */
 .ed-text-editor__hint {
   position: absolute;
+  bottom: calc(100% + var(--space-14));
   left: 50%;
-  max-width: calc(100% - 2 * var(--space-12));
-  margin: 0;
   padding: var(--space-2) var(--space-8);
-  overflow: hidden;
   color: var(--tooltip-text);
   font-size: var(--fs-xs);
   font-weight: var(--fw-medium);
   white-space: nowrap;
-  text-overflow: ellipsis;
   background: var(--tooltip-bg);
   border-radius: var(--radius-xs);
   box-shadow: var(--shadow-md);
@@ -153,10 +156,7 @@
   animation: g-fade-in var(--dur-base) var(--ease-out);
 }
 
-.ed-text-editor__hint.is-top {
-  top: var(--space-12);
-}
-
-.ed-text-editor__hint.is-bottom {
-  bottom: var(--space-12);
+.ed-text-editor__hint.is-below {
+  top: calc(100% + var(--space-14));
+  bottom: auto;
 }

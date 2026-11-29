@@ -1,7 +1,8 @@
 /**
  * Editor keyboard shortcuts (one window-level listener) and the "Keyboard shortcuts" help modal.
  * Shortcuts never fire while typing (inputs, textareas, selects, contentEditable) or while a kit
- * layer (menu, popover, modal) is open.
+ * layer (menu, popover, modal) is open, and keys a focused control handles itself (a slider's arrows,
+ * a radio group's arrows) are left to it.
  */
 import { useEffect } from 'react';
 import { useEditor } from '../../../../state/editorStore';
@@ -9,9 +10,9 @@ import { useEditorUI } from '../../../../app/uiStore';
 import { player } from '../../../../app/player';
 import { t, useT } from '../../../../i18n';
 import { Kbd, Modal, openLayerCount } from '../../../kit';
+import { addTextAt, addZoomAt } from '../timeline/actions';
 import { applyCrop, cancelCrop } from './overlays/CropEditor';
 import { toggleFullscreen } from './PlaybackBar';
-import { addTextAt, addZoomAt } from '../timeline/actions';
 import { stopEditingOverlay, usePreview } from './previewStore';
 import './shortcuts.css';
 
@@ -246,6 +247,10 @@ interface ShortcutRow {
   label: string;
 }
 
+/**
+ * Groups in reading order. The modal flows them into two balanced CSS columns (a group never splits),
+ * so General sits under Playback (5 + 4 rows) next to Editing (7 rows).
+ */
 function rows(kind: 'video' | 'image'): { title: string; items: ShortcutRow[] }[] {
   const video = kind === 'video';
   const groups: { title: string; items: ShortcutRow[] }[] = [];
@@ -261,6 +266,15 @@ function rows(kind: 'video' | 'image'): { title: string; items: ShortcutRow[] }[
       ],
     });
   }
+  const general: ShortcutRow[] = [];
+  if (video) general.push({ keys: ['+', '-'], label: t('editor.shortcuts.timelineZoom') });
+  if (!video) general.push({ keys: ['F'], label: t('editor.shortcuts.fullscreen') });
+  general.push(
+    { keys: ['E'], label: t('editor.shortcuts.export') },
+    { keys: ['Esc'], label: t('editor.shortcuts.escape') },
+    { keys: ['?'], label: t('editor.shortcuts.help') },
+  );
+  groups.push({ title: t('editor.shortcuts.groupGeneral'), items: general });
   const edit: ShortcutRow[] = [];
   if (video) {
     edit.push(
@@ -276,15 +290,6 @@ function rows(kind: 'video' | 'image'): { title: string; items: ShortcutRow[] }[
     { keys: ['Mod+Shift+Z'], label: t('editor.shortcuts.redo') },
   );
   groups.push({ title: t('editor.shortcuts.groupEditing'), items: edit });
-  const general: ShortcutRow[] = [];
-  if (video) general.push({ keys: ['+', '-'], label: t('editor.shortcuts.timelineZoom') });
-  if (!video) general.push({ keys: ['F'], label: t('editor.shortcuts.fullscreen') });
-  general.push(
-    { keys: ['E'], label: t('editor.shortcuts.export') },
-    { keys: ['Esc'], label: t('editor.shortcuts.escape') },
-    { keys: ['?'], label: t('editor.shortcuts.help') },
-  );
-  groups.push({ title: t('editor.shortcuts.groupGeneral'), items: general });
   return groups;
 }
 

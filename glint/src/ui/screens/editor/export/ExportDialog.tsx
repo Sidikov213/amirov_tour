@@ -6,8 +6,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Modal, toast } from '../../../kit';
 import { useT } from '../../../../i18n';
 import { useEditor } from '../../../../state/editorStore';
-import { exportImage, exportVideo, isAbortError, ExportError, suggestFileName } from '../../../../core/export/exporter';
-import type { ExportOptions, ExportProgress, ExportResult, ImageExportOptions } from '../../../../core/types';
+import { exportImage, exportSize, exportVideo, isAbortError, ExportError, suggestFileName } from '../../../../core/export/exporter';
+import type { ExportOptions, ExportProgress, ExportResult, ImageExportOptions, Size } from '../../../../core/types';
 import { getOutputDuration } from '../../../../core/timeline';
 import { loadPrefs, savePrefs, triggerDownload } from './prefs';
 import { VideoSettings } from './VideoSettings';
@@ -20,7 +20,7 @@ import './export.css';
 type Phase =
   | { name: 'settings' }
   | { name: 'running'; confirmCancel: boolean }
-  | { name: 'done'; result: ExportResult; url: string; options: ExportOptions; duration: number }
+  | { name: 'done'; result: ExportResult; url: string; options: ExportOptions; duration: number; size: Size }
   | { name: 'error'; error: unknown };
 
 const IDLE_PROGRESS: ExportProgress = { stage: 'preparing', progress: 0 };
@@ -117,7 +117,7 @@ export function ExportDialog({ open, onClose }: { open: boolean; onClose: () => 
       revokeUrl();
       const url = URL.createObjectURL(result.blob);
       urlRef.current = url;
-      setPhase({ name: 'done', result, url, options: video, duration: getOutputDuration(snapshot.clips ?? []) });
+      setPhase({ name: 'done', result, url, options: video, duration: getOutputDuration(snapshot.clips ?? []), size: exportSize(snapshot, video) });
     } catch (e) {
       if (isAbortError(e) || ctl.signal.aborted) {
         setPhase({ name: 'settings' });
@@ -199,6 +199,7 @@ export function ExportDialog({ open, onClose }: { open: boolean; onClose: () => 
         url={phase.url}
         options={phase.options}
         duration={phase.duration}
+        size={phase.size}
         onAgain={backToSettings}
         onClose={onClose}
       />

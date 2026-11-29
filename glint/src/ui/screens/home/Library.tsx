@@ -8,6 +8,7 @@ import { navigate, routeToHash } from '../../../app/router';
 import { deleteProject, duplicateProject, getProject, saveProject, storageEstimate } from '../../../storage/db';
 import { Button, IconButton, Menu, Modal, TextInput, toast, type MenuItem } from '../../kit';
 import { importErrorText } from './useImporter';
+import { copyName } from './projectNames';
 
 // ---------------------------------------------------------------------------
 // Formatting helpers
@@ -92,13 +93,16 @@ const ProjectCard = memo(function ProjectCard({ project: p, edited, onRename, on
             {isVideo ? <Video size={12} aria-hidden="true" /> : <ImageIcon size={12} aria-hidden="true" />}
             {isVideo ? t('home.lib.video') : t('home.lib.image')}
           </span>
-          {isVideo && p.duration > 0 && <span className="home-card__duration tabular">{formatTime(p.duration, false)}</span>}
+          {isVideo && p.duration > 0 && (
+            // Rounded (not floored) whole seconds: a 6.6 s video reads 0:07 and a short clip never shows 0:00.
+            <span className="home-card__duration tabular">{formatTime(Math.max(1, Math.round(p.duration)), false)}</span>
+          )}
           <span className="home-card__play" aria-hidden="true">
             <Play size={18} />
           </span>
         </div>
         <div className="home-card__body">
-          <span className="home-card__name truncate" title={name}>
+          <span className="home-card__name" title={name}>
             {name}
           </span>
           <span className="home-card__meta">
@@ -309,15 +313,19 @@ export function Library({ projects, onChanged, onRecord }: LibraryProps) {
 
   const duplicate = useCallback(
     async (p: ProjectSummary) => {
+      const taken = new Set(projects.map((q) => q.name));
+      const name = copyName(p.name || t('common.untitled'), taken, (base, n) =>
+        n === 1 ? t('home.lib.copyName', { name: base }) : t('home.lib.copyNameN', { name: base, n }),
+      );
       try {
-        await duplicateProject(p.id, t('home.lib.copyName', { name: p.name || t('common.untitled') }));
+        await duplicateProject(p.id, name);
         toast.success(t('home.lib.duplicated'));
         changed();
       } catch (err) {
         toast.error(t('home.lib.actionError'), { description: importErrorText(err) });
       }
     },
-    [changed, t],
+    [changed, projects, t],
   );
 
   return (

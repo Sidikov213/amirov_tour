@@ -95,7 +95,7 @@ export const TimelineToolbar = memo(function TimelineToolbar() {
   const selection = s((st) => st.selection);
   const playheadClip = s((st) => (st.project ? clipIndexAtOutput(st.project.clips, st.playhead) : -1));
   const canSplit = s(canSplitAt);
-  const az = s((st) => st.autoZoom);
+  const azStatus = s((st) => st.autoZoom.status);
   const pps = s((st) => st.pxPerSecond);
   const duration = s((st) => st.duration);
 
@@ -119,7 +119,7 @@ export const TimelineToolbar = memo(function TimelineToolbar() {
   }, [clips, selectedClipId, playheadClip]);
   const speed = target ? clampSpeed(target.speed) : 1;
   const autoCount = useMemo(() => (zooms ? zooms.filter((z) => z.auto).length : 0), [zooms]);
-  const running = az.status === 'running';
+  const running = azStatus === 'running';
 
   const deleteBlocked = !selection ? 'none' : selection.kind === 'clip' && (clips?.length ?? 0) <= 1 ? 'last' : null;
 
@@ -149,7 +149,7 @@ export const TimelineToolbar = memo(function TimelineToolbar() {
   const autoItems: MenuItem[] = [
     {
       id: 'rerun',
-      label: autoCount > 0 || az.status === 'done' ? t('timeline.autoZoomRerun') : t('timeline.autoZoomRun'),
+      label: autoCount > 0 || azStatus === 'done' ? t('timeline.autoZoomRerun') : t('timeline.autoZoomRun'),
       description: t('timeline.autoZoomRerunDesc'),
       icon: <RotateCcw />,
       onSelect: () => runAuto(lastSensitivity),
@@ -253,14 +253,13 @@ export const TimelineToolbar = memo(function TimelineToolbar() {
               icon={<Spinner size="sm" />}
               className="tl-tool tl-auto is-running is-disabled"
               aria-disabled
-              aria-label={t('timeline.findingPct', { pct: Math.round(az.progress * 100) })}
+              aria-label={t('timeline.finding')}
             >
               <span className="tl-tool-label">{t('timeline.autoZoom')}</span>
-              <span className="tabular tl-auto-pct">{Math.round(az.progress * 100)}%</span>
             </Button>
           </Tooltip>
         ) : (
-          <Tooltip content={az.status === 'error' ? t('timeline.autoZoomFailed') : t('timeline.autoZoomHint')} describeChild={false}>
+          <Tooltip content={azStatus === 'error' ? t('timeline.autoZoomFailed') : t('timeline.autoZoomHint')} describeChild={false}>
             <Menu
               aria-label={t('timeline.autoZoom')}
               items={autoItems}
@@ -270,7 +269,7 @@ export const TimelineToolbar = memo(function TimelineToolbar() {
                   variant="ghost"
                   icon={<Sparkles className="tl-sparkle" />}
                   iconRight={<ChevronDown className="tl-chevron" />}
-                  className={cx('tl-tool', 'tl-auto', az.status === 'error' && 'is-error')}
+                  className={cx('tl-tool', 'tl-auto', azStatus === 'error' && 'is-error')}
                   aria-label={t('timeline.autoZoom')}
                 >
                   <span className="tl-tool-label">{t('timeline.autoZoom')}</span>

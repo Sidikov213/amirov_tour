@@ -6,6 +6,7 @@ import type { MediaRef, Project } from '../core/types';
 import type { RecordingResult } from '../recorder/recorder';
 import { uid } from '../core/ids';
 import { createProject, defaultProjectName } from '../core/defaults';
+import { projectNameFromFileName } from '../core/fileName';
 import { getLocale } from '../i18n';
 import { isImageBlob, isVideoBlob, makeThumbnail, prepareRecording, probeMedia } from '../core/media/media';
 import type { MediaInfo } from '../core/media/media';
@@ -80,7 +81,8 @@ export async function importFile(file: File | Blob, onProgress?: (p: number) => 
     onProgress?.(0.8);
     const thumbnail = await safeThumbnail(blob, info.kind);
     const project = createProject({
-      name: defaultProjectName(info.kind, new Date(), getLocale()),
+      // An imported file keeps its own name ("Product demo"); unnamed pastes get "Screenshot · <date>".
+      name: (file instanceof File ? projectNameFromFileName(file.name) : null) ?? defaultProjectName(info.kind, new Date(), getLocale()),
       screen: toRef(mediaId, info, blob),
       thumbnail,
     });

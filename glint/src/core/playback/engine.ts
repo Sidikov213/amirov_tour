@@ -1125,7 +1125,7 @@ export class PlaybackEngine {
 
     let camera: CameraState = IDENTITY;
     if (!isImage && p.zooms && p.zooms.length > 0) {
-      camera = cameraAt(p.zooms, src, settings.camera);
+      camera = cameraAt(p.zooms, src, settings.camera, p.clips);
       // Camera velocity is per source second; on screen it moves `speed` times faster.
       if (speed !== 1 && camera.velocity > 0) {
         const v = camera.velocity * speed;

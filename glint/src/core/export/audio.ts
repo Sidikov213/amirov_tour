@@ -1,9 +1,10 @@
 /**
  * Edited soundtrack for video export: for every clip, the source audio in [sourceStart, sourceEnd)
- * is decoded, gain-adjusted (volume / mute / clip mute / mute-sped-up), resampled by the clip speed
- * (naive linear interpolation, like a tape speed-up) and to the encoder's sample rate, and emitted as
- * EXACTLY the clip's output duration in samples (zero-padded or trimmed), so audio and video stay in
- * sync after any number of cuts.
+ * is decoded, gain-adjusted (volume / mute / clip mute / mute-sped-up), resampled to the encoder's
+ * sample rate, time-stretched by the clip speed with WSOLA (pitch preserved, like the preview's
+ * `preservesPitch` playback, so what you hear is what you export), and emitted as EXACTLY the clip's
+ * output duration in samples (zero-padded or trimmed), so audio and video stay in sync after any
+ * number of cuts.
  *
  * Cuts get a 5 ms fade on both sides to avoid clicks (a hard cut in a waveform is a step = broadband
  * click); contiguous clips with the same gain are joined seamlessly instead.
@@ -24,6 +25,12 @@ const CHUNK_SECONDS = 0.5;
 const JITTER_SECONDS = 0.002;
 /** Extra source audio decoded past a clip's end so the last interpolated samples have a neighbour. */
 const DECODE_MARGIN_SECONDS = 0.05;
+/** WSOLA window length (Chromium's pitch-preserving playback uses the same 20 ms). */
+const WSOLA_WINDOW_SECONDS = 0.02;
+/** WSOLA search radius around the nominal read position (Chromium searches a 30 ms interval). */
+const WSOLA_SEARCH_SECONDS = 0.015;
+/** The WSOLA search runs on every 4th lag/sample first, then refines around the best lag. */
+const WSOLA_DECIMATION = 4;
 
 export interface AudioSegmentPlan {
   sourceStart: number;
@@ -134,12 +141,45 @@ export function mixPlanes(src: Float32Array[], srcCh: number, out: Float32Array[
 }
 
 /**
- * Streaming resampler for one segment. Source audio is pushed in decoded chunks; output frame k
- * reads the source at position p = k · step (step = speed · srcRate / outRate) with linear
- * interpolation. Only a small window of source frames is kept (about one decoded chunk).
+ * WSOLA (waveform-similarity overlap-add) state: Hann windows of N output-rate samples are read from the
+ * source every Ha = Hs · speed samples and overlap-added every Hs = N/2 samples, each one shifted by up to
+ * ±delta so its waveform continues the previous window's (no phasing / pitch change, only the tempo).
+ * Source positions are in "virtual" samples: the source resampled to the output rate (index j reads
+ * source frame j · rate).
+ */
+interface Wsola {
+  /** Source frames per virtual sample (srcRate / outRate). */
+  readonly rate: number;
+  readonly n: number;
+  readonly hs: number;
+  readonly ha: number;
+  readonly delta: number;
+  readonly hann: Float32Array;
+  /** Overlap-add accumulator per channel, covering output [frame · hs, frame · hs + n). */
+  readonly ola: Float32Array[];
+  /** Finished output samples per channel (hs of them after each synthesized window). */
+  readonly pend: Float32Array[];
+  readonly frameBuf: Float32Array;
+  readonly ref: Float32Array;
+  readonly cand: Float32Array;
+  pendPos: number;
+  pendLen: number;
+  /** Next window index. */
+  frame: number;
+  /** Virtual position the previous window was read from. */
+  prevPos: number;
+}
+
+/**
+ * Streaming resampler for one segment. Source audio is pushed in decoded chunks. At speed 1, output
+ * frame k reads the source at position p = k · step (step = srcRate / outRate) with linear
+ * interpolation; any other speed is time-stretched with WSOLA (see Wsola), which keeps the pitch.
+ * Only a small window of source frames is kept (about one decoded chunk).
  */
 export class SegmentResampler {
+  /** Source frames consumed per output frame (on average). */
   readonly step: number;
+  private readonly wsola: Wsola | null;
   private readonly win: Float32Array[];
   private cap: number;
   /** Source frame index (relative to the segment's sourceStart) of win[c][0]. */
@@ -163,6 +203,7 @@ export class SegmentResampler {
     for (let c = 0; c < channels; c++) this.win.push(new Float32Array(this.cap));
     this.tolerance = Math.round(JITTER_SECONDS * srcRate);
     this.fadeFrames = Math.max(1, Math.min(Math.round(DECLICK_SECONDS * outRate), Math.floor(plan.frames / 2)));
+    this.wsola = Math.abs(plan.speed - 1) > 1e-6 ? createWsola(plan.speed, channels, srcRate / outRate, outRate) : null;
   }
 
   get done(): boolean {
@@ -213,11 +254,22 @@ export class SegmentResampler {
 
   /** Write up to `max` output frames into `out[c][offset…]`. Returns the number written. */
   pull(out: Float32Array[], offset: number, max: number): number {
+    return this.wsola ? this.pullStretched(this.wsola, out, offset, max) : this.pullLinear(out, offset, max);
+  }
+
+  /** Gain of output frame k: clip gain × de-click fades. */
+  private gainAt(k: number): number {
     const total = this.plan.frames;
-    const gain = this.plan.gain;
-    const step = this.step;
     const F = this.fadeFrames;
-    const fadeOutFrom = this.plan.fadeOut ? total - F : Infinity;
+    let g = this.plan.gain;
+    if (this.plan.fadeIn && k < F) g *= (k + 0.5) / F;
+    if (this.plan.fadeOut && k >= total - F) g *= (total - k - 0.5) / F;
+    return g;
+  }
+
+  private pullLinear(out: Float32Array[], offset: number, max: number): number {
+    const total = this.plan.frames;
+    const step = this.step;
     const winStart = this.winStart;
     const winEnd = winStart + this.winLen;
     let k = this.nextOut;
@@ -228,9 +280,7 @@ export class SegmentResampler {
       const frac = p - i;
       // Wait for the right-hand neighbour unless the source has ended.
       if ((frac > 0 ? i + 1 : i) >= winEnd && !this.ended) break;
-      let g = gain;
-      if (this.plan.fadeIn && k < F) g *= (k + 0.5) / F;
-      if (k >= fadeOutFrom) g *= (total - k - 0.5) / F;
+      const g = this.gainAt(k);
       const ia = i - winStart;
       for (let c = 0; c < this.channels; c++) {
         const w = this.win[c];
@@ -246,6 +296,139 @@ export class SegmentResampler {
     this.nextOut = k;
     this.discardBefore(Math.floor(k * step));
     return written;
+  }
+
+  private pullStretched(s: Wsola, out: Float32Array[], offset: number, max: number): number {
+    const total = this.plan.frames;
+    let k = this.nextOut;
+    let written = 0;
+    while (written < max && k < total) {
+      if (s.pendPos >= s.pendLen && !this.synthWindow(s)) break; // needs more source audio
+      const n = Math.min(s.pendLen - s.pendPos, max - written, total - k);
+      for (let j = 0; j < n; j++) {
+        const g = this.gainAt(k + j);
+        for (let c = 0; c < this.channels; c++) {
+          let v = s.pend[c][s.pendPos + j] * g;
+          v = v > 1 ? 1 : v < -1 ? -1 : v;
+          out[c][offset + written + j] = v;
+        }
+      }
+      s.pendPos += n;
+      k += n;
+      written += n;
+    }
+    this.nextOut = k;
+    // The next window reads from its natural continuation or its search range, whichever is earlier.
+    const keep = Math.min(s.prevPos + s.hs, Math.round(s.frame * s.ha) - s.delta);
+    this.discardBefore(Math.floor(keep * s.rate) - 1);
+    return written;
+  }
+
+  /** Overlap-add the next WSOLA window; false when the source audio it needs has not arrived yet. */
+  private synthWindow(s: Wsola): boolean {
+    const m = s.frame;
+    const N = s.n;
+    const hs = s.hs;
+    let pos = 0;
+    if (m > 0) {
+      const natural = s.prevPos + hs;
+      const nominal = Math.round(m * s.ha);
+      const lo = Math.max(0, nominal - s.delta);
+      const hi = nominal + s.delta;
+      if (!this.hasVirtual(s, Math.max(hi, natural) + N)) return false;
+      pos = this.bestPosition(s, natural, lo, hi, nominal);
+    } else if (!this.hasVirtual(s, N)) {
+      return false;
+    }
+    for (let c = 0; c < this.channels; c++) {
+      const o = s.ola[c];
+      const buf = s.frameBuf;
+      this.readVirtual(s, c, pos, N, buf);
+      // The very first window starts at full level instead of fading in from 0.
+      for (let i = 0; i < N; i++) o[i] += buf[i] * (m === 0 && i < hs ? 1 : s.hann[i]);
+      s.pend[c].set(o.subarray(0, hs));
+      o.copyWithin(0, hs);
+      o.fill(0, N - hs);
+    }
+    s.pendPos = 0;
+    s.pendLen = hs;
+    s.prevPos = pos;
+    s.frame = m + 1;
+    return true;
+  }
+
+  /** True when virtual samples [0, end) are in the window (or the source has ended: the rest is silence). */
+  private hasVirtual(s: Wsola, end: number): boolean {
+    return this.ended || Math.ceil(end * s.rate) + 1 < this.winStart + this.winLen;
+  }
+
+  /** The read position in [lo, hi] whose waveform best continues the previous window (normalized cross-correlation). */
+  private bestPosition(s: Wsola, natural: number, lo: number, hi: number, nominal: number): number {
+    const D = WSOLA_DECIMATION;
+    const span = hi - lo;
+    this.readMono(s, natural, s.n, s.ref);
+    this.readMono(s, lo, span + s.n, s.cand);
+    // Ties (e.g. silence) keep the nominal position, so the tempo never drifts.
+    let coarse = nominal - lo;
+    let best = this.similarity(s, coarse, D);
+    for (let d = 0; d <= span; d += D) {
+      const v = this.similarity(s, d, D);
+      if (v > best) {
+        best = v;
+        coarse = d;
+      }
+    }
+    let fine = coarse;
+    best = this.similarity(s, coarse, 1);
+    for (let d = Math.max(0, coarse - D + 1); d <= Math.min(span, coarse + D - 1); d++) {
+      const v = d === coarse ? best : this.similarity(s, d, 1);
+      if (v > best) {
+        best = v;
+        fine = d;
+      }
+    }
+    return lo + fine;
+  }
+
+  /** ⟨ref, cand[d…]⟩ / ‖cand[d…]‖ over every `stride`-th sample. */
+  private similarity(s: Wsola, d: number, stride: number): number {
+    const ref = s.ref;
+    const cand = s.cand;
+    let xy = 0;
+    let yy = 0;
+    for (let i = 0; i < s.n; i += stride) {
+      const v = cand[d + i];
+      xy += ref[i] * v;
+      yy += v * v;
+    }
+    return yy > 1e-12 ? xy / Math.sqrt(yy) : 0;
+  }
+
+  /** Channel `c` at virtual samples [from, from + len) into dst (linear interpolation; silence outside the window). */
+  private readVirtual(s: Wsola, c: number, from: number, len: number, dst: Float32Array): void {
+    const w = this.win[c];
+    const winStart = this.winStart;
+    const winLen = this.winLen;
+    for (let j = 0; j < len; j++) {
+      const p = (from + j) * s.rate;
+      const i = Math.floor(p);
+      const frac = p - i;
+      const ia = i - winStart;
+      const a = ia >= 0 && ia < winLen ? w[ia] : 0;
+      const b = frac > 0 && ia + 1 >= 0 && ia + 1 < winLen ? w[ia + 1] : a;
+      dst[j] = a + (b - a) * frac;
+    }
+  }
+
+  /** Mono mix of the virtual samples [from, from + len) into dst (used for the similarity search only). */
+  private readMono(s: Wsola, from: number, len: number, dst: Float32Array): void {
+    this.readVirtual(s, 0, from, len, dst);
+    if (this.channels === 1) return;
+    const tmp = s.frameBuf.length >= len ? s.frameBuf : new Float32Array(len);
+    for (let c = 1; c < this.channels; c++) {
+      this.readVirtual(s, c, from, len, tmp);
+      for (let j = 0; j < len; j++) dst[j] += tmp[j];
+    }
   }
 
   /** Drop window frames before absolute source index `idx` (amortized: only when it frees a lot). */
@@ -269,6 +452,33 @@ export class SegmentResampler {
     }
     this.cap = cap;
   }
+}
+
+function createWsola(speed: number, channels: number, rate: number, outRate: number): Wsola {
+  const n = Math.max(16, 2 * Math.round((WSOLA_WINDOW_SECONDS * outRate) / 2));
+  const hs = n / 2;
+  const delta = Math.max(1, Math.round(WSOLA_SEARCH_SECONDS * outRate));
+  // Periodic Hann: windows overlapping by half sum to exactly 1.
+  const hann = new Float32Array(n);
+  for (let i = 0; i < n; i++) hann[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / n);
+  const planes = (len: number): Float32Array[] => Array.from({ length: channels }, () => new Float32Array(len));
+  return {
+    rate,
+    n,
+    hs,
+    ha: hs * speed,
+    delta,
+    hann,
+    ola: planes(n),
+    pend: planes(hs),
+    frameBuf: new Float32Array(2 * delta + n),
+    ref: new Float32Array(n),
+    cand: new Float32Array(2 * delta + n),
+    pendPos: 0,
+    pendLen: 0,
+    frame: 0,
+    prevPos: 0,
+  };
 }
 
 /** Where encoded-ready PCM goes (mediabunny's AudioSampleSource satisfies this). */
@@ -405,7 +615,8 @@ async function decodeSegment(
   o: WriteSoundtrackOptions,
 ): Promise<void> {
   let r: SegmentResampler | null = null;
-  const end = seg.sourceEnd + DECODE_MARGIN_SECONDS * seg.speed;
+  // Interpolation (and the WSOLA search, up to ~35 ms) reads a little past the clip's end.
+  const end = seg.sourceEnd + DECODE_MARGIN_SECONDS * Math.max(1, seg.speed);
   for await (const sample of sink.samples(seg.sourceStart, end)) {
     try {
       throwIfCanceled(o.signal);

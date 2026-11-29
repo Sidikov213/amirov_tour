@@ -139,7 +139,7 @@ export function ColorInput({
                 style={{ ['--g-swatch' as string]: s }}
                 aria-label={t('common.useColor', { color: name })}
                 aria-pressed={selected}
-                title={`${name} (${displayColor(s)})`}
+                title={`${name.charAt(0).toUpperCase()}${name.slice(1)} (${displayColor(s)})`}
                 disabled={disabled}
                 onClick={() => {
                   onChange(s);

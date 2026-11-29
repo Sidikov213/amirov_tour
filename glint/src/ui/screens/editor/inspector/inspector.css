@@ -37,6 +37,16 @@
   flex: 1 1 auto;
 }
 
+/* Few tabs: every tab shows its name and they share the bar equally. */
+.insp-tabs--labelled .g-tabs .g-tabs__tab,
+.insp-tabs--labelled .g-tabs .g-tabs__tab.is-selected {
+  flex: 1 1 0;
+}
+
+.insp-tabs--labelled .g-tabs .g-tabs__tab:not(.is-selected) {
+  gap: 7px;
+}
+
 .insp-scroll {
   flex: 1;
   min-height: 0;

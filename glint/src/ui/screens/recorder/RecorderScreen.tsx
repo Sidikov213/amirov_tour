@@ -1,9 +1,9 @@
 /** Recorder screen: setup → (picker) → countdown → recording HUD → processing → editor. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
-import { Badge, Button, Logo, ThemeToggle, openLayerCount, toast } from '../../kit';
-import { useT } from '../../../i18n';
-import { navigate } from '../../../app/router';
+import { ArrowLeft, Trash2 } from 'lucide-react';
+import { Badge, Button, Logo, Modal, ThemeToggle, openLayerCount, toast } from '../../kit';
+import { t, useT } from '../../../i18n';
+import { navigate, parseRoute, type Route } from '../../../app/router';
 import { createFromRecording, importFile } from '../../../app/projectService';
 import { ScreenRecorder, isRecordingSupported, type RecorderOptions, type RecordingResult } from '../../../recorder/recorder';
 import { SetupView } from './SetupView';
@@ -12,6 +12,8 @@ import { PipPortal, RecordingHud, usePip } from './Hud';
 import { DeniedView, ErrorView, ProcessingView, UnsupportedView } from './StatusViews';
 import { loadOptions, saveOptions, isAbort } from './options';
 import { useRecorderState } from './hooks';
+import { LanguageSwitch } from '../home/Sections';
+import { notifyLibraryChanged } from '../home/libraryEvents';
 import './recorder.css';
 
 type View =
@@ -19,6 +21,42 @@ type View =
   | { kind: 'processing'; message?: 'import' }
   | { kind: 'error'; message: string; raw?: RecordingResult }
   | { kind: 'denied' | 'notfound' };
+
+/** A held navigation: where to, and the history entry to traverse to when it was Back / Forward. */
+interface LeaveTarget {
+  route: Route;
+  historyKey: string | null;
+}
+
+// The slice of the Navigation API used here (Chromium; not in TypeScript's DOM lib yet).
+interface NavigateEventLike extends Event {
+  readonly navigationType: 'push' | 'replace' | 'reload' | 'traverse';
+  readonly destination: { readonly url: string; readonly key: string; readonly sameDocument: boolean };
+}
+interface NavigationLike extends EventTarget {
+  traverseTo(key: string): { committed: Promise<unknown>; finished: Promise<unknown> };
+}
+const navigationApi = (): NavigationLike | null => (window as unknown as { navigation?: NavigationLike }).navigation ?? null;
+
+/**
+ * The screen is going away mid-capture without "Discard" (a navigation the browser wouldn't let us
+ * hold): finish the recording into a project rather than dropping it, and say where it went.
+ */
+async function keepInBackground(rec: ScreenRecorder): Promise<void> {
+  const id = 'rec-kept-in-background';
+  toast.info(t('recorder.keptSaving'), { id, duration: 0 });
+  try {
+    const project = await createFromRecording(await rec.stop());
+    notifyLibraryChanged();
+    toast.success(t('recorder.keptSaved'), {
+      id,
+      action: { label: t('common.open'), onClick: () => navigate({ name: 'edit', id: project.id }) },
+    });
+  } catch (e) {
+    console.error('[recorder] saving the interrupted recording failed', e);
+    toast.error(t('recorder.errorGeneric'), { id });
+  }
+}
 
 export function RecorderScreen() {
   const t = useT();
@@ -28,11 +66,14 @@ export function RecorderScreen() {
   const [view, setView] = useState<View>({ kind: 'main' });
   const [progress, setProgress] = useState<number | null>(null);
   const [starting, setStarting] = useState(false);
+  /** Where the user tried to go (browser Back / an edited URL) while recording; asks before discarding. */
+  const [leaveTo, setLeaveTo] = useState<LeaveTarget | null>(null);
   const supported = useMemo(() => isRecordingSupported(), []);
 
   const mounted = useRef(true);
   const finishing = useRef(false);
   const startingRef = useRef(false);
+  const leaving = useRef(false);
   const optionsRef = useRef(options);
   optionsRef.current = options;
 
@@ -62,12 +103,18 @@ export function RecorderScreen() {
     if (o.webcam) void check('camera', { webcam: false });
   }, [patchOptions]);
 
-  // Cleanup on unmount: cancel any capture unless a finished recording is being handed to the editor.
+  // Cleanup on unmount: never drop footage silently; cancel only a capture that hasn't recorded anything.
   useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
-      if (!finishing.current) rec.cancel();
+      if (finishing.current) {
+        /* a finished recording is being handed to the editor */
+      } else if (rec.state === 'recording' || rec.state === 'paused' || rec.state === 'stopping') {
+        void keepInBackground(rec);
+      } else {
+        rec.cancel();
+      }
       rec.stopCameraPreview();
     };
   }, [rec]);
@@ -210,7 +257,50 @@ export function RecorderScreen() {
     return () => window.removeEventListener('keydown', onKey);
   }, [view.kind, state, supported, start]);
 
-  const active = state === 'countdown' || state === 'recording' || state === 'paused';
+  // Browser Back / Forward or an edited URL would unmount this screen mid-capture. Where the Navigation
+  // API can cancel that navigation, ask first (while the capture is being finalised, just stay: the
+  // editor opens next). Where it can't, the unmount cleanup keeps the recording as a project instead.
+  const capturing = state === 'recording' || state === 'paused';
+  const holdNavigation = capturing || state === 'stopping';
+  useEffect(() => {
+    const nav = navigationApi();
+    if (!holdNavigation || !nav) return;
+    const onNavigate = (event: Event) => {
+      const e = event as NavigateEventLike;
+      if (leaving.current || finishing.current || !e.cancelable || !e.destination.sameDocument) return;
+      const route = parseRoute(new URL(e.destination.url).hash);
+      if (route.name === 'record') return;
+      e.preventDefault();
+      if (rec.state === 'recording' || rec.state === 'paused') {
+        setLeaveTo({ route, historyKey: e.navigationType === 'traverse' ? e.destination.key : null });
+      }
+    };
+    nav.addEventListener('navigate', onNavigate);
+    return () => nav.removeEventListener('navigate', onNavigate);
+  }, [holdNavigation, rec]);
+  useEffect(() => {
+    if (!capturing) setLeaveTo(null);
+  }, [capturing]);
+
+  const discardAndLeave = useCallback(() => {
+    const target = leaveTo;
+    setLeaveTo(null);
+    if (!target) return;
+    leaving.current = true;
+    closePip();
+    rec.cancel();
+    // Finish the navigation the user started: Back stays Back (the history entry isn't duplicated).
+    const nav = navigationApi();
+    if (target.historyKey && nav) {
+      const { committed, finished } = nav.traverseTo(target.historyKey);
+      committed.catch(() => navigate(target.route, true));
+      finished.catch(() => undefined);
+    } else {
+      navigate(target.route);
+    }
+  }, [leaveTo, rec, closePip]);
+
+  const active = state === 'countdown' || capturing;
   useEffect(() => {
     if (!active) return;
     const warn = (e: BeforeUnloadEvent) => {
@@ -282,12 +372,30 @@ export function RecorderScreen() {
           <Badge tone="neutral" dot>
             {t('common.privateBadge')}
           </Badge>
+          <LanguageSwitch />
           <ThemeToggle />
         </div>
       </header>
       <div className="rec-body">{body}</div>
       {state === 'countdown' && <Countdown rec={rec} initial={options.countdown} onCancel={cancelCountdown} />}
       {pip.win && <PipPortal win={pip.win} rec={rec} state={state} actions={actions} />}
+      <Modal
+        open={leaveTo !== null && capturing}
+        onClose={() => setLeaveTo(null)}
+        size="sm"
+        title={t('recorder.leaveTitle')}
+        description={t('recorder.leaveBody')}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setLeaveTo(null)} data-autofocus>
+              {t('recorder.discardKeep')}
+            </Button>
+            <Button variant="danger" icon={<Trash2 size={15} />} onClick={discardAndLeave}>
+              {t('recorder.leaveConfirm')}
+            </Button>
+          </>
+        }
+      />
     </div>
   );
 }

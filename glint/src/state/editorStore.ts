@@ -21,8 +21,21 @@ import {
   trimClip as trimClipOp,
   updateZoom as updateZoomOp,
 } from '../core/timeline';
+import { remapZoomsForCrop } from '../core/cropRemap';
+import { hasUnusedAssets, usedAssetIds } from '../core/assets';
 import { autoZoom as runAutoZoomAnalysis } from '../core/analysis/autozoom';
-import { getMedia, getProject, putMedia, saveProject } from '../storage/db';
+import {
+  deleteMedia,
+  getMedia,
+  getProject,
+  isProjectDeletedError,
+  onProjectsChanged,
+  pruneProjectAssets,
+  putMedia,
+  saveProject,
+  updateProject,
+  type SaveBase,
+} from '../storage/db';
 
 export type Selection = { kind: 'clip' | 'zoom' | 'overlay'; id: string } | null;
 
@@ -32,8 +45,9 @@ export interface MutateOptions {
   /** Record an undo step (default true). */
   history?: boolean;
   /**
-   * Consecutive mutations with the same key within 800ms collapse into ONE undo step
-   * (slider drags, text typing, dragging segments).
+   * Consecutive mutations with the same key collapse into ONE undo step (slider drags, text typing,
+   * dragging segments): everything during one pointer gesture (pointerdown → up, however slow), and
+   * otherwise (keyboard steps, typing) mutations less than 800ms apart.
    */
   coalesceKey?: string;
 }
@@ -58,8 +72,15 @@ export interface EditorState {
 
   /** Load project + media blobs from IndexedDB. Runs auto-zoom automatically for fresh recordings (autoZoomDone !== true). */
   open(id: string): Promise<void>;
-  /** Flush pending save and reset. */
+  /**
+   * Flush the pending save and reset. If that final save fails, the edits are kept in memory and
+   * reopening the project in this tab restores them (and retries the save).
+   */
   close(): Promise<void>;
+  /** Write pending edits now. `urgent` (page unload): a single blind write that commits without a round trip. */
+  flush(opts?: { urgent?: boolean }): Promise<void>;
+  /** True while edits exist that could not be written to storage (the last save failed). */
+  hasUnsavedChanges(): boolean;
   /** Generic mutation. All other mutating actions go through this. */
   mutate(updater: (p: Project) => Project, opts?: MutateOptions): void;
   updateSettings(patch: DeepPartial<ProjectSettings>, opts?: MutateOptions): void;
@@ -112,10 +133,49 @@ let lastMutationAt = 0;
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 let saveDirty = false;
 let saveChain: Promise<void> = Promise.resolve();
+/** The stored record as this tab last read or wrote it (lets autosave detect other tabs' writes). */
+let persisted: SaveBase | null = null;
+/**
+ * Projects whose final save failed when they were closed (e.g. disk full), by id. Reopening one in
+ * this tab restores the edits and retries; a beforeunload prompt protects them until then.
+ */
+const unsavedProjects = new Map<string, Project>();
+/** Last project handed to retire() (open() and close() can both see it when they race). */
+let lastRetired: Project | null = null;
+/** Blobs this editing session stored (background images); freed at the end if the project no longer uses them. */
+let sessionAssetIds: string[] = [];
 
 /** Incremented by open()/close(); async work compares to detect that the project changed under it. */
 let sessionToken = 0;
 let autoZoomToken = 0;
+/** Cancels the running auto-zoom analysis (terminates its decoding workers). */
+let autoZoomAbort: AbortController | null = null;
+
+function abortAutoZoom(): void {
+  autoZoomAbort?.abort();
+  autoZoomAbort = null;
+}
+
+// Pointer gestures delimit undo steps: a slider/segment drag is one step however long it takes.
+let gesture = 0;
+let pointerDown = false;
+let lastGesture = 0;
+
+/** A pointer went down: later coalescing mutations start a new undo step. Also used by tests. */
+export function beginGesture(): void {
+  gesture++;
+  pointerDown = true;
+}
+
+/** The pointer was released. The gesture's step stays open briefly for a final "commit" value. */
+export function endGesture(): void {
+  pointerDown = false;
+}
+
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('pointerdown', beginGesture, true);
+  for (const type of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(type, endGesture, true);
+}
 
 const isPlain = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 
@@ -199,32 +259,84 @@ function resetBookkeeping(): void {
   lastMutationAt = 0;
 }
 
+/**
+ * Fields that are facts about the project rather than edits, so undo/redo must never revert them.
+ * autoZoomDone: undoing the auto zooms must not make the next open re-run the analysis.
+ */
+function keepFacts(target: Project, cur: Project): Project {
+  return cur.autoZoomDone && !target.autoZoomDone ? { ...target, autoZoomDone: true } : target;
+}
+
+const DELETED_MESSAGE = 'This project could not be found. It was deleted, possibly in another tab.';
+
 const errorMessage = (e: unknown, fallback: string): string => (e instanceof Error && e.message ? e.message : fallback);
 
 export const useEditor = create<EditorState>()((set, get) => {
   // ---- autosave ----------------------------------------------------------
 
-  /** Write the latest project now (serialized after any in-flight write). */
-  function flushSave(): Promise<void> {
+  function clearSaveTimer(): void {
     if (saveTimer) {
       clearTimeout(saveTimer);
       saveTimer = null;
     }
+  }
+
+  function saveFailed(e: unknown): void {
+    saveDirty = true; // retry on the next change / flush
+    console.error('Glint: autosave failed', e);
+    set({ saveStatus: 'error' });
+  }
+
+  /** Remember what storage now holds for the open project `p`. */
+  function noteWritten(p: Project, written: Project): void {
+    if (get().project?.id !== p.id) return;
+    persisted = { updatedAt: written.updatedAt, name: written.name };
+    // updateProject kept a name another tab gave the project (this tab had not renamed it).
+    if (written.name !== p.name) adoptStoredName(p.name, written.name);
+  }
+
+  /** Write the latest project now (serialized after any in-flight write). */
+  function flushSave(): Promise<void> {
+    clearSaveTimer();
     saveChain = saveChain.then(async () => {
       if (!saveDirty) return;
       const p = get().project;
       saveDirty = false;
       if (!p) return;
       try {
-        await saveProject(p);
+        const written = await updateProject(p, persisted ?? { updatedAt: p.updatedAt, name: p.name });
+        noteWritten(p, written);
         if (!saveDirty) set({ saveStatus: 'saved' });
       } catch (e) {
-        saveDirty = true; // retry on the next change / flush
-        console.error('Glint: autosave failed', e);
-        set({ saveStatus: 'error' });
+        if (isProjectDeletedError(e)) {
+          if (get().project?.id === p.id) projectGone();
+          return;
+        }
+        saveFailed(e);
       }
     });
     return saveChain;
+  }
+
+  /**
+   * Page unload: one blind put that commits without another round trip to the page (a read-check-write
+   * would need the event loop, which may never run again once the user confirms leaving). A delete or
+   * rename from another tab has normally been seen through onProjectsChanged by then.
+   */
+  function flushUrgent(): Promise<void> {
+    clearSaveTimer();
+    const p = get().project;
+    if (!saveDirty || !p) return saveChain;
+    saveDirty = false;
+    const write = saveProject(p).then(
+      (written) => {
+        noteWritten(p, written);
+        if (!saveDirty) set({ saveStatus: 'saved' });
+      },
+      saveFailed,
+    );
+    saveChain = saveChain.then(() => write);
+    return write;
   }
 
   function scheduleSave(): void {
@@ -235,6 +347,85 @@ export const useEditor = create<EditorState>()((set, get) => {
       saveTimer = null;
       void flushSave();
     }, SAVE_DEBOUNCE_MS);
+  }
+
+  // ---- other tabs ------------------------------------------------------------
+
+  /** Another tab renamed the project (library): take its name unless this tab renamed it too. */
+  function adoptStoredName(baseName: string, storedName: string): void {
+    const cur = get().project;
+    if (!cur || storedName === baseName || cur.name !== baseName) return;
+    // Undo/redo must not bring the old name back either.
+    const rename = (p: Project): Project => (p.name === baseName ? { ...p, name: storedName } : p);
+    undoStack = undoStack.map(rename);
+    redoStack = redoStack.map(rename);
+    set({ project: { ...cur, name: storedName } });
+  }
+
+  /** The open project was deleted (in another tab): stop editing it and never write it back. */
+  function projectGone(): void {
+    const id = get().project?.id;
+    const added = sessionAssetIds;
+    sessionAssetIds = [];
+    if (id && added.length > 0) pruneProjectAssets(id, added).catch(() => undefined);
+    autoZoomToken++;
+    abortAutoZoom();
+    clearSaveTimer();
+    saveDirty = false;
+    persisted = null;
+    resetBookkeeping();
+    set({ ...initialState, status: 'error', error: DELETED_MESSAGE });
+  }
+
+  /** Another tab wrote the open project's record: re-read it and merge what it changed. */
+  async function syncFromStorage(id: string): Promise<void> {
+    let stored: Project | null;
+    try {
+      stored = await getProject(id);
+    } catch {
+      return; // the next autosave checks again
+    }
+    if (get().project?.id !== id || get().status !== 'ready') return;
+    if (!stored) {
+      projectGone();
+      return;
+    }
+    const base = persisted;
+    if (!base || stored.updatedAt === base.updatedAt) return;
+    persisted = { updatedAt: stored.updatedAt, name: stored.name };
+    adoptStoredName(base.name, stored.name);
+  }
+
+  onProjectsChanged((change) => {
+    if (change.type === 'deleted') unsavedProjects.delete(change.id);
+    const s = get();
+    if (s.status !== 'ready' || s.project?.id !== change.id) return;
+    if (change.type === 'deleted') projectGone();
+    else void syncFromStorage(change.id);
+  });
+
+  /**
+   * The session of `p` ended after its final save. If that save failed, keep the edits in memory
+   * (reopening restores them); otherwise drop assets it no longer uses (replaced background images).
+   */
+  function retire(p: Project | null): void {
+    if (!p || p === lastRetired) return;
+    lastRetired = p;
+    const added = sessionAssetIds;
+    sessionAssetIds = [];
+    const latest = get().project?.id === p.id ? (get().project as Project) : p;
+    if (saveDirty) {
+      saveDirty = false;
+      unsavedProjects.set(p.id, latest);
+      console.warn('Glint: the latest edits could not be saved. They are kept while this tab is open; reopen the project to retry.');
+      return;
+    }
+    if (unsavedProjects.has(p.id)) return;
+    const used = usedAssetIds(latest);
+    const dropped = added.filter((a) => !used.has(a)); // e.g. an image whose "set background" was undone
+    if (dropped.length > 0 || hasUnusedAssets(latest)) {
+      pruneProjectAssets(p.id, dropped).catch((e: unknown) => console.warn('Glint: could not clean up unused assets', e));
+    }
   }
 
   // ---- state transitions ---------------------------------------------------
@@ -264,13 +455,20 @@ export const useEditor = create<EditorState>()((set, get) => {
     if (opts?.history !== false) {
       const now = Date.now();
       const key = opts?.coalesceKey ?? null;
-      const coalesce = key !== null && key === lastKey && now - lastMutationAt < COALESCE_MS && undoStack.length > 0;
+      // Same key, same pointer gesture, and either the pointer is still down or the last change was recent.
+      const coalesce =
+        key !== null &&
+        key === lastKey &&
+        gesture === lastGesture &&
+        (pointerDown || now - lastMutationAt < COALESCE_MS) &&
+        undoStack.length > 0;
       if (!coalesce) {
         undoStack.push(cur);
         if (undoStack.length > MAX_HISTORY) undoStack.shift();
       }
       redoStack = [];
       lastKey = key;
+      lastGesture = gesture;
       lastMutationAt = now;
     }
     commit(next);
@@ -282,7 +480,7 @@ export const useEditor = create<EditorState>()((set, get) => {
     if (!cur || !target) return;
     to.push(cur);
     lastKey = null; // an undo/redo always ends a coalescing run
-    commit(target);
+    commit(keepFacts(target, cur));
   }
 
   const fixed = (name: string) => (c: Project['clips'][number]) => c.id === name;
@@ -294,14 +492,28 @@ export const useEditor = create<EditorState>()((set, get) => {
     async open(id) {
       const token = ++sessionToken;
       autoZoomToken++;
+      abortAutoZoom();
+      const prev = get().project;
       await flushSave(); // never lose edits of the previously open project
+      retire(prev);
       if (token !== sessionToken) return;
       resetBookkeeping();
+      persisted = null;
+      sessionAssetIds = [];
       set({ ...initialState, status: 'loading' });
       try {
-        const stored = await getProject(id);
-        if (!stored) throw new Error('This project could not be found. It may have been deleted.');
-        const project = normalizeProject(stored);
+        let stored = await getProject(id);
+        const recovered = stored ? unsavedProjects.get(id) : undefined;
+        if (stored && !recovered && hasUnusedAssets(stored)) {
+          // Replaced background images left behind by a session that ended without cleanup (tab closed).
+          stored = await pruneProjectAssets(id).catch(() => stored);
+        }
+        if (!stored) {
+          unsavedProjects.delete(id);
+          throw new Error('This project could not be found. It may have been deleted.');
+        }
+        // Edits whose save failed when the project was closed earlier in this tab win over the stored copy.
+        const project = normalizeProject(recovered ?? stored);
         const screen = await getMedia(project.screen.id);
         if (!screen) throw new Error('The recording for this project is missing from local storage.');
         const webcam = project.webcam ? await getMedia(project.webcam.id) : null;
@@ -311,6 +523,7 @@ export const useEditor = create<EditorState>()((set, get) => {
           if (blob) assets[a.id] = blob;
         }
         if (token !== sessionToken) return;
+        persisted = { updatedAt: stored.updatedAt, name: stored.name };
         set({
           project,
           media: { screen, webcam, assets },
@@ -320,6 +533,10 @@ export const useEditor = create<EditorState>()((set, get) => {
           playhead: 0,
           saveStatus: 'saved',
         });
+        if (recovered) {
+          unsavedProjects.delete(id);
+          scheduleSave(); // retry writing them
+        }
         if (project.kind === 'video' && !project.autoZoomDone) void get().runAutoZoom();
       } catch (e) {
         if (token !== sessionToken) return;
@@ -328,12 +545,25 @@ export const useEditor = create<EditorState>()((set, get) => {
     },
 
     async close() {
-      sessionToken++;
+      const token = ++sessionToken;
       autoZoomToken++;
+      abortAutoZoom();
+      const closing = get().project;
       await flushSave();
-      resetBookkeeping();
+      retire(closing);
       saveDirty = false;
+      if (token !== sessionToken) return; // another project is opening already (and resets the state)
+      resetBookkeeping();
+      persisted = null;
       set({ ...initialState });
+    },
+
+    flush(opts) {
+      return opts?.urgent ? flushUrgent() : flushSave();
+    },
+
+    hasUnsavedChanges() {
+      return get().saveStatus === 'error';
     },
 
     mutate,
@@ -341,7 +571,10 @@ export const useEditor = create<EditorState>()((set, get) => {
     updateSettings(patch, opts) {
       mutate((p) => {
         const settings = mergeSettings(p.settings, patch);
-        return settings === p.settings ? p : { ...p, settings };
+        if (settings === p.settings) return p;
+        // Zoom targets live in content space (after crop): keep them on the same pixels when the crop changes.
+        const zooms = remapZoomsForCrop(p.zooms, p.settings.crop, settings.crop);
+        return zooms === p.zooms ? { ...p, settings } : { ...p, settings, zooms };
       }, opts);
     },
 
@@ -449,14 +682,19 @@ export const useEditor = create<EditorState>()((set, get) => {
       const p = s.project;
       const media = s.media;
       if (!p || !media || p.kind !== 'video') return;
+      abortAutoZoom(); // a new run supersedes the previous one: stop its decoding workers now
+      const controller = new AbortController();
+      autoZoomAbort = controller;
       const token = ++autoZoomToken;
       const session = sessionToken;
       const live = (): boolean => token === autoZoomToken && session === sessionToken;
+      const crop = p.settings.crop;
       set({ autoZoom: { status: 'running', progress: 0, found: 0 } });
       try {
         const found = await runAutoZoomAnalysis(media.screen, p.screen.duration, {
           ...opts,
-          crop: p.settings.crop,
+          crop,
+          signal: controller.signal,
           onProgress: (pr) => {
             if (live() && Number.isFinite(pr)) set({ autoZoom: { status: 'running', progress: Math.min(Math.max(pr, 0), 1), found: 0 } });
           },
@@ -465,8 +703,9 @@ export const useEditor = create<EditorState>()((set, get) => {
         let added = 0;
         mutate((cur) => {
           const manual = cur.zooms.filter((z) => !z.auto);
-          // Manual zooms always win: drop auto zooms that would collide with one.
-          const fresh = found
+          // Manual zooms always win: drop auto zooms that would collide with one. Results are in the
+          // content space of the crop the analysis ran with; the user may have re-cropped since.
+          const fresh = remapZoomsForCrop(found, crop, cur.settings.crop)
             .filter((z) => !manual.some((m) => z.start < m.end && z.end > m.start))
             .map((z) => ({ ...z, auto: true }));
           added = fresh.length;
@@ -474,9 +713,11 @@ export const useEditor = create<EditorState>()((set, get) => {
         });
         set({ autoZoom: { status: 'done', progress: 1, found: added } });
       } catch (e) {
-        if (!live()) return;
+        if (!live()) return; // superseded or aborted: nothing to report
         console.error('Glint: auto-zoom failed', e);
         set({ autoZoom: { status: 'error', progress: 0, found: 0 } });
+      } finally {
+        if (autoZoomAbort === controller) autoZoomAbort = null;
       }
     },
 
@@ -518,7 +759,11 @@ export const useEditor = create<EditorState>()((set, get) => {
       if (!get().project) return;
       const id = uid('m');
       await putMedia(id, file);
-      if (session !== sessionToken || !get().project) return;
+      if (session !== sessionToken || !get().project) {
+        void deleteMedia(id).catch(() => undefined); // the project closed meanwhile: nothing will reference it
+        return;
+      }
+      sessionAssetIds.push(id);
       const { width, height } = await probeImageSize(file);
       const ref: MediaRef = {
         id,
@@ -533,13 +778,13 @@ export const useEditor = create<EditorState>()((set, get) => {
       // The blob must be available to the renderer before the project references it.
       const media = get().media;
       if (media) set({ media: { ...media, assets: { ...media.assets, [id]: file } } });
-      mutate((p) => {
-        const prev = p.settings.background;
-        // Drop the previous background asset from the project (its blob stays in memory/DB so undo works).
-        const assets = p.assets.filter((a) => !(prev.type === 'image' && a.id === prev.mediaId));
-        assets.push(ref);
-        return { ...p, assets, settings: { ...p.settings, background: { type: 'image', mediaId: id, blur: 0, dim: 0 } } };
-      });
+      mutate((p) => ({
+        ...p,
+        // The replaced image stays listed so undo can bring it back and deleting the project frees its blob;
+        // retire()/open() drop unused assets once no undo history can reach them.
+        assets: [...p.assets, ref],
+        settings: { ...p.settings, background: { type: 'image', mediaId: id, blur: 0, dim: 0 } },
+      }));
     },
 
     undo() {
@@ -550,6 +795,23 @@ export const useEditor = create<EditorState>()((set, get) => {
     },
   };
 });
+
+// Write pending edits when the page goes away: closing/reloading the tab must not lose the last 500 ms.
+if (typeof window !== 'undefined' && typeof document !== 'undefined' && typeof window.addEventListener === 'function') {
+  const urgent = (): void => void useEditor.getState().flush({ urgent: true });
+  window.addEventListener('pagehide', urgent);
+  window.addEventListener('beforeunload', (e) => {
+    urgent();
+    // Edits of a closed project whose save failed live only in this tab's memory.
+    if (unsavedProjects.size > 0) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') void useEditor.getState().flush();
+  });
+}
 
 /** Natural size of an image blob (createImageBitmap when available; 0x0 → renderer falls back to the decoded image). */
 async function probeImageSize(file: Blob): Promise<{ width: number; height: number }> {

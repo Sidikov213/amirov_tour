@@ -167,7 +167,7 @@ export class RenderSession {
     const p = this.project;
     const settings = p.settings;
     const t = i / this.fps;
-    const cam = cameraAt(p.zooms, this.sourceTimes[i], settings.camera);
+    const cam = cameraAt(p.zooms, this.sourceTimes[i], settings.camera, p.clips);
     // CameraState.velocity is per SOURCE second; on screen a 2x clip moves twice as fast.
     cam.velocity = Math.min(1, cam.velocity * this.speeds[i]);
     this.state.camera = cam;

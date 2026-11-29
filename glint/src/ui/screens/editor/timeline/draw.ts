@@ -51,6 +51,9 @@ export function pickRulerStep(pps: number, labelPx: (tenths: boolean) => number)
   return { major: 3600, minor: null };
 }
 
+/** Tick label offset: clears the playhead cap (13px wide, centred on the tick) parked on a tick, e.g. 0:00. */
+const LABEL_DX = 8;
+
 export function drawRuler(
   ctx: CanvasRenderingContext2D,
   win: CanvasWindow,
@@ -90,7 +93,7 @@ export function drawRuler(
   for (let j = j0; j <= j1; j++) {
     const t = j * major;
     const x = Math.round(X0 + t * pps);
-    ctx.fillText(formatTime(t, major < 1), x + 4, h - 11);
+    ctx.fillText(formatTime(t, major < 1), x + LABEL_DX, h - 11);
   }
   // End-of-video marker.
   const ex = Math.round(X0 + duration * pps) - 0.5;

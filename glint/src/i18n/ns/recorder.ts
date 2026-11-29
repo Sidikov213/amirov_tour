@@ -80,6 +80,11 @@ const messages: Messages = {
     'recorder.micMeter': 'Mic',
     'recorder.webcamBubble': 'Camera preview',
     'recorder.beforeUnload': 'A recording is in progress.',
+    'recorder.leaveTitle': 'Leave and discard this recording?',
+    'recorder.leaveBody': 'You’re still recording. Leaving now deletes everything captured so far. To keep it, press “Stop & edit” first.',
+    'recorder.leaveConfirm': 'Discard and leave',
+    'recorder.keptSaving': 'Saving your recording…',
+    'recorder.keptSaved': 'Your recording was saved to your projects',
 
     // Warnings (mapped from recorder warnings)
     'recorder.warn.systemAudio': 'System audio wasn’t shared. Tick “Share audio” in the browser’s picker next time.',
@@ -195,6 +200,11 @@ const messages: Messages = {
     'recorder.micMeter': 'Микр.',
     'recorder.webcamBubble': 'Предпросмотр камеры',
     'recorder.beforeUnload': 'Идёт запись.',
+    'recorder.leaveTitle': 'Уйти и удалить запись?',
+    'recorder.leaveBody': 'Запись ещё идёт. Если уйти сейчас, всё записанное будет удалено. Чтобы сохранить её, сначала нажмите «Стоп и в редактор».',
+    'recorder.leaveConfirm': 'Удалить и уйти',
+    'recorder.keptSaving': 'Сохраняем запись…',
+    'recorder.keptSaved': 'Запись сохранена в ваших проектах',
 
     'recorder.warn.systemAudio': 'Звук системы не передан. В следующий раз отметьте «Поделиться звуком» в окне выбора.',
     'recorder.warn.micDenied': 'Доступ к микрофону запрещён — запись идёт без микрофона.',

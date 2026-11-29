@@ -666,6 +666,9 @@
 }
 
 .home-card__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--fs-base);
   font-weight: var(--fw-semibold);
 }
@@ -1762,5 +1765,15 @@
   .home-uses__item {
     height: 40px;
     font-size: var(--fs-md);
+  }
+  /* Narrow two-column cards: default names share a long prefix ("Recording · …"), so let them wrap
+     onto a second line instead of truncating away the date that tells them apart. */
+  .home-card__name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }

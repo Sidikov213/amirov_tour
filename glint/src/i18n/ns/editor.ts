@@ -32,7 +32,7 @@ const messages: Messages = {
     'editor.name.edit': 'Rename project',
     'editor.name.editLabel': 'Project name: {name}. Click to rename',
     'editor.save.saved': 'Saved',
-    'editor.save.savedHint': 'Every change is saved in this browser automatically',
+    'editor.save.savedHint': 'Saved on this device. Every change is kept in this browser automatically — nothing is uploaded',
     'editor.save.saving': 'Saving…',
     'editor.save.error': 'Not saved',
     'editor.save.errorHint':
@@ -81,7 +81,6 @@ const messages: Messages = {
     'editor.playback.exitFullscreen': 'Exit full screen',
 
     // Auto-zoom
-    'editor.autoZoom.running': 'Finding the action…',
     'editor.autoZoom.added.one': 'Auto-zoom added {count} zoom',
     'editor.autoZoom.added.other': 'Auto-zoom added {count} zooms',
     'editor.autoZoom.addedHint': 'Fine-tune them on the timeline or press Z to add your own.',
@@ -145,7 +144,7 @@ const messages: Messages = {
     'editor.name.edit': 'Переименовать проект',
     'editor.name.editLabel': 'Название проекта: {name}. Нажмите, чтобы переименовать',
     'editor.save.saved': 'Сохранено',
-    'editor.save.savedHint': 'Все изменения автоматически сохраняются в этом браузере',
+    'editor.save.savedHint': 'Сохранено на этом устройстве. Все изменения автоматически хранятся в этом браузере — ничего не загружается',
     'editor.save.saving': 'Сохраняем…',
     'editor.save.error': 'Не сохранено',
     'editor.save.errorHint':
@@ -190,7 +189,6 @@ const messages: Messages = {
     'editor.playback.fullscreen': 'Предпросмотр на весь экран',
     'editor.playback.exitFullscreen': 'Выйти из полноэкранного режима',
 
-    'editor.autoZoom.running': 'Ищем, где происходит действие…',
     'editor.autoZoom.added.one': 'Автозум добавил {count} зум',
     'editor.autoZoom.added.few': 'Автозум добавил {count} зума',
     'editor.autoZoom.added.many': 'Автозум добавил {count} зумов',

@@ -8,13 +8,14 @@ import { ClipboardPaste, CircleDot, Info, MousePointerClick, ShieldCheck, Upload
 import type { ProjectSummary } from '../../../core/types';
 import { t, useLocale, useT } from '../../../i18n';
 import { navigate } from '../../../app/router';
-import { listProjects } from '../../../storage/db';
+import { listProjects, onProjectsChanged } from '../../../storage/db';
 import { isRecordingSupported } from '../../../recorder/recorder';
-import { Button, Dropzone, Kbd, Logo, Modal, Progress, cx, toast } from '../../kit';
+import { Button, Dropzone, Kbd, Logo, Modal, Progress, ThemeToggle, cx, toast } from '../../kit';
 import { HeroDemo } from './HeroDemo';
 import { Library } from './Library';
 import { Faq, Features, FinalCta, Footer, HowItWorks, LanguageSwitch, UseCases } from './Sections';
 import { IMPORT_ACCEPT, importErrorText, useImporter, type ImportKind } from './useImporter';
+import { onLibraryChanged } from './libraryEvents';
 import './home.css';
 
 // ---------------------------------------------------------------------------
@@ -44,7 +45,21 @@ function useProjects() {
       if (document.visibilityState === 'visible') void reload();
     };
     document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
+    // Writes elsewhere (a recording saved in the background, another tab's editor autosaving) can come
+    // in bursts: coalesce them into one reload.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onChanged = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => void reload(), 150);
+    };
+    const offLocal = onLibraryChanged(onChanged);
+    const offStorage = onProjectsChanged(onChanged);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      offLocal();
+      offStorage();
+      clearTimeout(timer);
+    };
   }, [reload]);
   return { projects, reload };
 }
@@ -108,6 +123,7 @@ function Nav({ hasProjects, onRecord }: { hasProjects: boolean; onRecord: () => 
         </nav>
         <div className="home-nav__actions">
           <LanguageSwitch className="home-nav__lang" />
+          <ThemeToggle size="sm" />
           <Button variant="primary" size="sm" icon={<CircleDot size={15} />} onClick={onRecord} className="home-nav__cta">
             <span className="home-nav__cta-long">{t('home.cta.record')}</span>
             <span className="home-nav__cta-short">{t('home.cta.recordShort')}</span>

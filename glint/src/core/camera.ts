@@ -20,6 +20,12 @@
  * segments that window lasts (T_A + T_B) / 2, i.e. about one transition. Every zone starts at exactly
  * the pose where the previous one ended, so the camera is continuous at all boundaries.
  *
+ * Cuts: given the project's clips, the camera only depends on what the viewer can see. Segments that
+ * lie entirely in cut-out source are ignored, and two segments are not linked when a cut would end the
+ * visible part of their travel before it arrives (the camera would pan toward a target that is never
+ * shown, then jump): the camera zooms out (or holds) before the cut instead. A travel that merely
+ * skips a short cut and resumes afterwards stays linked.
+ *
  * Interpolating between two poses A → B with eased progress p:
  *  - Scale is lerped in log space (a constant perceived zoom speed).
  *  - The center follows a homothety: the visible rectangle is interpolated linearly in its SIZE
@@ -43,7 +49,8 @@
  * the hot path writes into preallocated scratch objects: the only allocations are the returned
  * CameraState and its center.
  */
-import type { CameraSettings, CameraState, FocusKey, Point, Rect, Seconds, Size, ZoomSegment } from './types';
+import { keptSourceRanges, type SourceRange } from './timeline';
+import type { CameraSettings, CameraState, Clip, FocusKey, Point, Rect, Seconds, Size, ZoomSegment } from './types';
 
 /** The neutral (zoomed-out) camera. */
 export const IDENTITY_CAMERA: CameraState = { scale: 1, center: { x: 0.5, y: 0.5 }, velocity: 0, zoomAmount: 0 };
@@ -79,6 +86,8 @@ const LINEAR_SCAN_MAX = 8;
 const ZOOMED_EPS = 1e-6;
 /** Below this log-scale difference two poses are considered equally zoomed (plain pan). */
 const SAME_SCALE_EPS = 1e-6;
+/** Time tolerance for cut boundaries (matches timeline.TIME_EPSILON). */
+const CUT_EPS = 1e-9;
 
 // smoothTrack
 /** Movements smaller than this fraction of the frame (longer side) are treated as jitter. */
@@ -357,6 +366,9 @@ interface ZoomPlan {
   readonly refs: readonly (ZoomSegment | null | undefined)[];
   readonly stamp: Float64Array;
   readonly transition: number;
+  /** Clips the plan was built for (null = no cut information) + (sourceStart, sourceEnd) per clip. */
+  readonly clips: readonly Clip[] | null;
+  readonly clipStamp: Float64Array;
   /** Number of usable segments; the arrays below are indexed 0..n-1 in time order. */
   readonly n: number;
   readonly segs: readonly ZoomSegment[];
@@ -379,8 +391,21 @@ function sanitizeTransition(settings: CameraSettings | null | undefined): number
   return tr > 0 ? tr : 0;
 }
 
-function planMatches(plan: ZoomPlan, zooms: readonly ZoomSegment[], transition: number): boolean {
+function clipsMatch(plan: ZoomPlan, clips: readonly Clip[] | null): boolean {
+  if (plan.clips !== clips) return false;
+  if (!clips) return true;
+  const st = plan.clipStamp;
+  if (st.length !== 2 * clips.length) return false;
+  for (let i = 0; i < clips.length; i++) {
+    const c = clips[i];
+    if (!sameNumber(st[2 * i], c ? c.sourceStart : NaN) || !sameNumber(st[2 * i + 1], c ? c.sourceEnd : NaN)) return false;
+  }
+  return true;
+}
+
+function planMatches(plan: ZoomPlan, zooms: readonly ZoomSegment[], transition: number, clips: readonly Clip[] | null): boolean {
   if (plan.transition !== transition) return false;
+  if (!clipsMatch(plan, clips)) return false;
   const m = zooms.length;
   if (plan.refs.length !== m) return false;
   const st = plan.stamp;
@@ -395,8 +420,37 @@ function planMatches(plan: ZoomPlan, zooms: readonly ZoomSegment[], transition: 
   return true;
 }
 
-function buildPlan(zooms: readonly ZoomSegment[], transition: number): ZoomPlan {
+/** True when part of [start, end) is kept (same test as timeline.isSourceRangeKept). */
+function rangeKept(ranges: readonly SourceRange[], start: number, end: number): boolean {
+  for (const r of ranges) {
+    if (Math.min(end, r.end) - Math.max(start, r.start) > CUT_EPS) return true;
+  }
+  return false;
+}
+
+/**
+ * When source time `t` was cut out: the source time where that cut begins (the last visible instant
+ * before it; -Infinity before the first clip). NaN when `t` is visible.
+ */
+function cutStartAt(ranges: readonly SourceRange[], t: number): number {
+  let before = -Infinity;
+  for (const r of ranges) {
+    if (t + CUT_EPS < r.start) break;
+    if (t + CUT_EPS < r.end) return NaN;
+    before = r.end;
+  }
+  return before;
+}
+
+function buildPlan(zooms: readonly ZoomSegment[], transition: number, clips: readonly Clip[] | null): ZoomPlan {
   const m = zooms.length;
+  const ranges = clips ? keptSourceRanges(clips) : [];
+  const clipStamp = new Float64Array(clips ? 2 * clips.length : 0);
+  for (let i = 0; clips && i < clips.length; i++) {
+    const c = clips[i];
+    clipStamp[2 * i] = c ? c.sourceStart : NaN;
+    clipStamp[2 * i + 1] = c ? c.sourceEnd : NaN;
+  }
   const refs = zooms.slice();
   const stamp = new Float64Array(3 * m);
   const order: number[] = [];
@@ -420,6 +474,8 @@ function buildPlan(zooms: readonly ZoomSegment[], transition: number): ZoomPlan 
     const z = zooms[i];
     const s = Math.max(z.start, prevEnd);
     if (z.end - s <= MIN_SEGMENT) continue;
+    // Entirely cut out: the viewer never sees it, so it must not steer (or link) the camera.
+    if (ranges.length > 0 && !rangeKept(ranges, s, z.end)) continue;
     segs.push(z);
     starts.push(s);
     prevEnd = z.end;
@@ -442,20 +498,27 @@ function buildPlan(zooms: readonly ZoomSegment[], transition: number): ZoomPlan 
   }
   for (let i = 0; i + 1 < n; i++) {
     // A zoom-out + zoom-in would leave the camera at 1x for less than ~2 transitions: travel instead.
-    linkNext[i] = start[i + 1] - end[i] < trans[i] + trans[i + 1] ? 1 : 0;
+    let link = start[i + 1] - end[i] < trans[i] + trans[i + 1];
+    if (link && ranges.length > 0) {
+      // ...unless a cut ends the visible travel before it arrives (see "Cuts" in the module header).
+      const cut = cutStartAt(ranges, start[i + 1] + trans[i + 1] / 2);
+      if (cut > end[i] - trans[i] / 2) link = false;
+    }
+    linkNext[i] = link ? 1 : 0;
   }
   for (let i = 0; i < n; i++) {
     const linkedPrev = i > 0 && linkNext[i - 1] === 1;
     holdStart[i] = start[i] + (linkedPrev ? trans[i] / 2 : trans[i]);
     holdEnd[i] = end[i] - (linkNext[i] ? trans[i] / 2 : trans[i]);
   }
-  return { refs, stamp, transition, n, segs, scale, start, end, trans, holdStart, holdEnd, linkNext };
+  return { refs, stamp, transition, clips, clipStamp, n, segs, scale, start, end, trans, holdStart, holdEnd, linkNext };
 }
 
-function getPlan(zooms: readonly ZoomSegment[], transition: number): ZoomPlan {
+function getPlan(zooms: readonly ZoomSegment[], transition: number, clips: readonly Clip[] | null | undefined): ZoomPlan {
+  const cl = clips && clips.length > 0 ? clips : null;
   const cached = planCache.get(zooms);
-  if (cached && planMatches(cached, zooms, transition)) return cached;
-  const plan = buildPlan(zooms, transition);
+  if (cached && planMatches(cached, zooms, transition, cl)) return cached;
+  const plan = buildPlan(zooms, transition, cl);
   planCache.set(zooms, plan);
   return plan;
 }
@@ -663,13 +726,17 @@ function velocityAt(plan: ZoomPlan, t: number, easing: CameraSettings['easing'],
  * - velocity: RMS on-screen speed of the content, normalized to ~1 at the peak of a typical 2x
  *   transition (0 when static). zoomAmount: log(scale)/log(segment.scale) during in/out transitions,
  *   1 while holding / travelling between zoomed segments, 0 at 1x.
+ * - `clips` (the project's kept source ranges) makes the camera ignore what was cut out: segments
+ *   that are entirely cut out, and links whose travel a cut would interrupt (module header, "Cuts").
+ *   Omitted or empty → no cut information (every segment counts). Preview and export must pass the
+ *   same clips.
  * Unsorted, overlapping, zero-length or non-finite segments are tolerated (sorted, trimmed, ignored).
  */
-export function cameraAt(zooms: ZoomSegment[], tSrc: Seconds, settings: CameraSettings): CameraState {
+export function cameraAt(zooms: ZoomSegment[], tSrc: Seconds, settings: CameraSettings, clips?: readonly Clip[]): CameraState {
   if (!zooms || zooms.length === 0) {
     return { scale: 1, center: { x: 0.5, y: 0.5 }, velocity: 0, zoomAmount: 0 };
   }
-  const plan = getPlan(zooms, sanitizeTransition(settings));
+  const plan = getPlan(zooms, sanitizeTransition(settings), clips);
   if (plan.n === 0) {
     return { scale: 1, center: { x: 0.5, y: 0.5 }, velocity: 0, zoomAmount: 0 };
   }
@@ -701,12 +768,12 @@ export interface ZoomPhase {
 }
 
 /**
- * The segments cameraAt actually uses (invalid ones dropped, sorted, overlaps trimmed) with their
- * hold windows and links. Purely informational; cameraAt does not depend on it.
+ * The segments cameraAt actually uses (invalid and cut-out ones dropped, sorted, overlaps trimmed) with
+ * their hold windows and links. Purely informational; cameraAt does not depend on it.
  */
-export function zoomPhases(zooms: ZoomSegment[], settings: CameraSettings): ZoomPhase[] {
+export function zoomPhases(zooms: ZoomSegment[], settings: CameraSettings, clips?: readonly Clip[]): ZoomPhase[] {
   if (!zooms || zooms.length === 0) return [];
-  const plan = getPlan(zooms, sanitizeTransition(settings));
+  const plan = getPlan(zooms, sanitizeTransition(settings), clips);
   const phases: ZoomPhase[] = [];
   for (let i = 0; i < plan.n; i++) {
     phases.push({

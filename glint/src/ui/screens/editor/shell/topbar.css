@@ -193,3 +193,49 @@ button.ed-name:hover {
     max-width: 28vw;
   }
 }
+
+/* Phones: back, name, undo/redo, inspector toggle and Export must fit in one row. */
+@media (max-width: 720px) {
+  .ed-topbar {
+    gap: var(--space-8);
+    padding: 0 var(--space-8) 0 var(--space-4);
+  }
+
+  .ed-topbar__left,
+  .ed-topbar__right {
+    gap: var(--space-2);
+  }
+
+  .ed-topbar__logo,
+  .ed-topbar__divider,
+  .ed-topbar__shortcuts,
+  .ed-save--saved {
+    display: none;
+  }
+
+  .ed-name {
+    flex: 1 1 auto;
+    max-width: none;
+  }
+
+  .ed-name--editing {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .ed-name__sizer,
+  .ed-name__input {
+    min-width: 0;
+  }
+
+  .ed-topbar__export {
+    margin-left: var(--space-4);
+  }
+}
+
+@media (max-width: 360px) {
+  /* Icon-only Export (its accessible name stays on the button). */
+  .ed-topbar__export .g-btn__label {
+    display: none;
+  }
+}

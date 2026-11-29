@@ -7,11 +7,12 @@ import { MAX_SPEED, clipOutputDuration, clipOutputStarts, formatTime } from '../
 import type { OverlayStyle, Point, TextOverlay, ZoomMode, ZoomSegment } from '../../../../../core/types';
 import { clampCenter } from '../../../../../core/camera';
 import { FocusPicker } from './FocusPicker';
+import { INK_DARK, INK_LIGHT, fitInk } from './textInk';
 import { num, times, useSec, zoomOutputRange } from '../shared';
 
 /** Quick picks; any other speed (e.g. set from the timeline menu) is shown as "custom" under them. */
 const SPEEDS = [0.5, 1, 1.5, 2, 4, 8, MAX_SPEED];
-const OVERLAY_SWATCHES = ['#ffffff', '#111118', '#ffd36e', '#ff7a59', '#b45cff', '#3dd68c', '#7aa7ff'];
+const OVERLAY_SWATCHES = [INK_LIGHT, INK_DARK, '#ffd36e', '#ff7a59', '#b45cff', '#3dd68c', '#7aa7ff'];
 const BG_SWATCHES = ['rgba(17, 17, 24, 0.78)', 'rgba(0, 0, 0, 0.6)', 'rgba(255, 255, 255, 0.9)', '#ffd36e', '#ff7a59', '#b45cff', 'rgba(0, 0, 0, 0)'];
 const GRID_X = [0.2, 0.5, 0.8];
 const GRID_Y = [0.14, 0.5, 0.86];
@@ -198,7 +199,10 @@ function OverlayPanel({ id }: { id: string }) {
           aria-label={t('inspector.text.style')}
           value={o.style}
           options={styles.map((s) => ({ value: s, label: t(`inspector.text.style.${s}`) }))}
-          onChange={(style) => update({ style })}
+          onChange={(style) => {
+            update({ style });
+            fitInk(id);
+          }}
         />
       </div>
       <Slider label={t('inspector.text.size')} value={Math.round(o.size * 1000) / 10} min={2} max={15} step={0.5} defaultValue={4.5} format={(v) => `${num(v, 1)}%`} onChange={(v) => update({ size: v / 100 })} />
@@ -210,7 +214,12 @@ function OverlayPanel({ id }: { id: string }) {
         {hasBg && (
           <div className="insp-field-col">
             <span className="insp-label">{t('inspector.text.background')}</span>
-            <ColorInput size="sm" aria-label={t('inspector.text.background')} value={o.background} swatches={BG_SWATCHES} onChange={(background) => update({ background })} />
+            <ColorInput size="sm" aria-label={t('inspector.text.background')} value={o.background} swatches={BG_SWATCHES}
+              onChange={(background) => {
+                update({ background });
+                fitInk(id);
+              }}
+            />
           </div>
         )}
       </div>

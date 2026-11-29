@@ -9,7 +9,7 @@ import {
   viewportRect,
   zoomPhases,
 } from '../../src/core/camera';
-import type { CameraSettings, CameraState, FocusKey, ZoomEasing, ZoomSegment } from '../../src/core/types';
+import type { CameraSettings, CameraState, Clip, FocusKey, ZoomEasing, ZoomSegment } from '../../src/core/types';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -605,6 +605,76 @@ describe('cameraAt adjacent travel', () => {
     const zs = [zoom(1, 3, 1.5, 0.5, 0.5), zoom(3, 5, 4.5, 0.5, 0.5)]; // same focus → no dip
     const mid = (2.6 + 3.4) / 2;
     expect(cameraAt(zs, mid, s).scale).toBeCloseTo(Math.sqrt(1.5 * 4.5), 9);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// cameraAt — cuts
+// ---------------------------------------------------------------------------
+
+function expectCameraClose(a: CameraState, b: CameraState): void {
+  expect(a.scale).toBeCloseTo(b.scale, 9);
+  expect(a.center.x).toBeCloseTo(b.center.x, 9);
+  expect(a.center.y).toBeCloseTo(b.center.y, 9);
+  expect(a.zoomAmount).toBeCloseTo(b.zoomAmount, 9);
+}
+
+describe('cameraAt with cuts', () => {
+  const clip = (id: string, sourceStart: number, sourceEnd: number): Clip => ({ id, sourceStart, sourceEnd, speed: 1 });
+  // Kept source [0,3.5) and [6,10).
+  const clips = [clip('a', 0, 3.5), clip('b', 6, 10)];
+  const s = settings();
+
+  it('ignores a zoom that was cut out entirely (no travel toward it before the cut)', () => {
+    const a = zoom(1, 3.4, 2, 0.8, 0.2);
+    const b = zoom(3.8, 5.5, 2.5, 0.1, 0.9); // inside the cut
+    // Without cut information A and B are linked and the camera pans toward B's off-screen focus.
+    expect(cameraAt([a, b], 3.4, s).scale).toBeGreaterThan(1.2);
+    for (const t of [2.5, 3, 3.3, 3.4, 3.49, 6, 7]) {
+      expectCameraClose(cameraAt([a, b], t, s, clips), cameraAt([a], t, s));
+    }
+    expect(cameraAt([a, b], 3.4, s, clips).scale).toBeCloseTo(1, 9);
+    expect(zoomPhases([a, b], s, clips).map((p) => p.segment)).toEqual([a]);
+  });
+
+  it('does not link across a cut that ends the travel before it arrives', () => {
+    // Auto-zoom result on the fixture, then source 5..9.5 cut out: the second zoom is ~97 % hidden.
+    const cut = [clip('a', 0, 5), clip('b', 9.5, 10)];
+    const z1 = zoom(0.62, 4.67, 2, 0.8, 0.2);
+    const z2 = zoom(5.62, 9.67, 2, 0.2, 0.8);
+    expect(zoomPhases([z1, z2], s)[0].linkedNext).toBe(true);
+    expect(zoomPhases([z1, z2], s, cut)[0].linkedNext).toBe(false);
+    // Before the cut the camera zooms out on z1's focus instead of heading for z2's.
+    expectCameraClose(cameraAt([z1, z2], 4.4, s, cut), cameraAt([z1], 4.4, s));
+    expect(cameraAt([z1, z2], 4.99, s, cut).scale).toBeCloseTo(1, 9);
+    // After the cut: what is left of z2 (the tail of its zoom-out).
+    expectCameraClose(cameraAt([z1, z2], 9.6, s, cut), cameraAt([z2], 9.6, s));
+  });
+
+  it('keeps the link when the travel only skips a short cut and resumes', () => {
+    const a = zoom(1, 3.4, 2, 0.8, 0.2);
+    const b = zoom(3.6, 7, 2, 0.2, 0.8);
+    const skip = [clip('a', 0, 3.5), clip('b', 3.55, 10)];
+    expect(zoomPhases([a, b], s, skip)[0].linkedNext).toBe(true);
+    expectCameraClose(cameraAt([a, b], 3.45, s, skip), cameraAt([a, b], 3.45, s));
+    // A travel that starts inside the cut is invisible until it resumes: linked too.
+    const span = zoom(1, 6.2, 2, 0.8, 0.2);
+    const next = zoom(6.4, 9, 2, 0.2, 0.8);
+    expect(zoomPhases([span, next], s, clips)[0].linkedNext).toBe(true);
+  });
+
+  it('without clips (or with an empty list) every zoom counts, and the plan follows clip edits', () => {
+    const a = zoom(1, 3.4, 2, 0.8, 0.2);
+    const b = zoom(3.8, 5.5, 2.5, 0.1, 0.9);
+    const zs = [a, b];
+    expectCameraClose(cameraAt(zs, 3.4, s, []), cameraAt(zs, 3.4, s));
+    expect(cameraAt(zs, 3.4, s, clips).scale).toBeCloseTo(1, 9);
+    // Same arrays, clip edited in place (cut undone) → plan rebuilt.
+    const live = [clip('a', 0, 3.5), clip('b', 6, 10)];
+    expect(cameraAt(zs, 3.4, s, live).scale).toBeCloseTo(1, 9);
+    live[0].sourceEnd = 10;
+    live.pop();
+    expectCameraClose(cameraAt(zs, 3.4, s, live), cameraAt(zs, 3.4, s));
   });
 });
 

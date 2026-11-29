@@ -210,8 +210,51 @@
   }
 }
 
+/*
+ * Phones: one column. The preview stays on top (so every change is visible while it is made) and the
+ * bottom of the screen shows one panel at a time: the inspector, docked like a sheet, or the timeline.
+ * The top-bar toggle switches between them. (Breakpoint mirrored by PHONE_QUERY in EditorScreen.tsx.)
+ */
+@media (max-width: 720px) {
+  .ed-root {
+    --ed-playbar-h: 48px;
+  }
+
+  .ed-main {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .ed-root[data-inspector='closed'] .ed-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ed-inspector {
+    height: min(52dvh, 460px);
+    border-top: 1px solid var(--border);
+    border-left: 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    box-shadow: 0 -12px 32px -16px rgba(0, 0, 0, 0.5);
+  }
+
+  .ed-root[data-kind='video'][data-inspector='open'] {
+    grid-template-rows: var(--topbar-height) minmax(0, 1fr);
+  }
+
+  .ed-root[data-kind='video'][data-inspector='open'] .ed-timeline {
+    display: none;
+  }
+}
+
 /* In the editor the bottom of the screen belongs to the timeline: show toasts at the top instead. */
 body:has(.ed-root) .g-toasts {
   top: calc(var(--space-56, 56px) + 12px);
   bottom: auto;
+}
+
+/* While cropping, the crop toolbar owns the top of the stage and the timeline steps back: toasts go
+   back to the bottom so they never cover Cancel / Apply. */
+body:has(.ed-root[data-crop]) .g-toasts {
+  top: auto;
+  bottom: max(20px, env(safe-area-inset-bottom));
 }

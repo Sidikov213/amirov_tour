@@ -78,7 +78,7 @@ async function videoFrameSources(project: Project, media: ProjectMedia, atTime: 
         console.warn('[export] webcam frame unavailable for the still', e);
       }
     }
-    const camera = cameraAt(project.zooms, sourceTime, project.settings.camera);
+    const camera = cameraAt(project.zooms, sourceTime, project.settings.camera, project.clips);
     camera.velocity = 0; // a still has no motion blur
     return {
       screen,
@@ -120,11 +120,6 @@ export async function encodeImage(project: Project, media: ProjectMedia, opts: I
     const ctx = canvas.getContext('2d', { alpha: true }) as Ctx2D | null;
     if (!ctx) throw new ExportError('environment');
     const settings = project.settings;
-    if (format === 'jpeg' && settings.background.type === 'transparent') {
-      // JPEG has no alpha: put the card on white (what design tools do) instead of black.
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(0, 0, size.w, size.h);
-    }
     const layout = computeLayout(settings, sources.screenSize, size);
     compositor.render(
       ctx,
@@ -140,6 +135,17 @@ export async function encodeImage(project: Project, media: ProjectMedia, opts: I
       { camera: sources.camera, overlays: sources.overlays, time: sources.time },
       layout,
     );
+    if (format === 'jpeg' && settings.background.type === 'transparent') {
+      // JPEG has no alpha (transparent pixels encode as black): put the card on white, as design tools do.
+      // Painted behind the render, because the compositor clears the canvas for transparent backgrounds.
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'destination-over';
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, size.w, size.h);
+      ctx.restore();
+    }
     const blob = await surfaceToBlob(canvas, MIME[format], format === 'png' ? undefined : quality);
     // Browsers that can't encode the type (e.g. WebP on old Safari) silently return PNG: name it accordingly.
     const mimeType = blob.type || MIME[format];

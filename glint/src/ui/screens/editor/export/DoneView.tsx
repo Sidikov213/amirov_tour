@@ -2,14 +2,17 @@ import { useEffect, useMemo, useState } from 'react';
 import { Check, ClipboardCopy, Download, RotateCcw, Share2 } from 'lucide-react';
 import { Button, toast } from '../../../kit';
 import { useT } from '../../../../i18n';
-import type { ExportOptions, ExportResult } from '../../../../core/types';
-import { formatBytes, formatClock, triggerDownload } from './prefs';
+import type { ExportOptions, ExportResult, Size } from '../../../../core/types';
+import { formatTime } from '../../../../core/timeline';
+import { formatBytes, triggerDownload } from './prefs';
 
 interface Props {
   result: ExportResult;
   url: string;
   options: ExportOptions;
   duration: number;
+  /** Output size in pixels (reserves the preview's shape before the file loads). */
+  size: Size;
   onAgain: () => void;
   onClose: () => void;
 }
@@ -20,7 +23,7 @@ const SPARKS = Array.from({ length: 14 }, (_, i) => {
   return { x: Math.cos(a) * d, y: Math.sin(a) * d, s: 0.6 + (i % 4) * 0.22, delay: (i % 5) * 28 };
 });
 
-export function DoneView({ result, url, options, duration, onAgain, onClose }: Props) {
+export function DoneView({ result, url, options, duration, size, onAgain, onClose }: Props) {
   const t = useT();
   const isGif = options.format === 'gif';
   const [mediaReady, setMediaReady] = useState(false);
@@ -70,7 +73,7 @@ export function DoneView({ result, url, options, duration, onAgain, onClose }: P
   return (
     <div className="exp-done">
       <div className="exp-preview">
-        <div className="exp-preview__frame">
+        <div className="exp-preview__frame" style={{ ['--ar' as string]: size.w > 0 && size.h > 0 ? size.w / size.h : 16 / 9 }}>
           {isGif ? (
             <img src={url} alt={t('export.done.preview')} onLoad={() => setMediaReady(true)} />
           ) : (
@@ -103,7 +106,8 @@ export function DoneView({ result, url, options, duration, onAgain, onClose }: P
           </div>
           <div>
             <dt>{t('export.done.duration')}</dt>
-            <dd className="tabular">{formatClock(duration)}</dd>
+            {/* Same clock as the editor's playback bar (0:03.7), tenths dropped from a minute on. */}
+            <dd className="tabular">{formatTime(duration, duration < 60)}</dd>
           </div>
           <div>
             <dt>{t('export.done.format')}</dt>

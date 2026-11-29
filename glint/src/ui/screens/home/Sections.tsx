@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 import { useLocale, useT } from '../../../i18n';
 import { BACKGROUND_PRESETS, backgroundToCss } from '../../../core/render/backgrounds';
-import { Button, Logo, Segmented, cx } from '../../kit';
+import { Button, Logo, Segmented, ThemeToggle, cx } from '../../kit';
 
 const SWATCH_IDS = ['glint', 'aurora', 'dusk', 'sunset', 'candy', 'ocean', 'midnight', 'mint', 'peach', 'neon', 'lavender', 'graphite'];
 const SWATCHES = SWATCH_IDS.map((id) => BACKGROUND_PRESETS.find((p) => p.id === id))
@@ -406,6 +406,7 @@ export function Footer() {
         </div>
         <div className="home-footer__end">
           <LanguageSwitch />
+          <ThemeToggle size="sm" />
           <span className="home-footer__copy tabular">© {new Date().getFullYear()} Glint</span>
         </div>
       </div>

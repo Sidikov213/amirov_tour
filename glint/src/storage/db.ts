@@ -8,10 +8,14 @@
  * Media blobs may be shared between projects (duplicateProject); deleteProject therefore only
  * removes blobs that no other project still references (a scan of the project store — fine for
  * the small libraries this app deals with).
+ *
+ * Every write of a project record is announced to the app's OTHER tabs on the "glint-projects"
+ * BroadcastChannel (see onProjectsChanged), so an editor notices a delete/rename made elsewhere.
  */
 import type { Project, ProjectSummary } from '../core/types';
 import { projectSummary } from '../core/defaults';
 import { uid } from '../core/ids';
+import { usedAssetIds } from '../core/assets';
 
 const DB_NAME = 'glint';
 const DB_VERSION = 1;
@@ -19,6 +23,79 @@ const PROJECTS = 'projects';
 const MEDIA = 'media';
 
 let dbPromise: Promise<IDBDatabase> | null = null;
+
+// ---------------------------------------------------------------------------
+// Cross-tab change notifications
+// ---------------------------------------------------------------------------
+
+/** A project record was written or deleted (in another tab, when received through onProjectsChanged). */
+export interface ProjectsChange {
+  type: 'saved' | 'deleted';
+  id: string;
+}
+
+const CHANNEL_NAME = 'glint-projects';
+let channel: BroadcastChannel | null | undefined;
+const changeListeners = new Set<(c: ProjectsChange) => void>();
+
+function getChannel(): BroadcastChannel | null {
+  if (channel !== undefined) return channel;
+  channel = null;
+  try {
+    if (typeof BroadcastChannel === 'function') {
+      const ch = new BroadcastChannel(CHANNEL_NAME);
+      (ch as { unref?: () => void }).unref?.(); // Node (tests): never keep the process alive
+      ch.onmessage = (e: MessageEvent) => {
+        const d = e.data as Partial<ProjectsChange> | null;
+        if (!d || (d.type !== 'saved' && d.type !== 'deleted') || typeof d.id !== 'string') return;
+        const change: ProjectsChange = { type: d.type, id: d.id };
+        for (const cb of Array.from(changeListeners)) {
+          try {
+            cb(change);
+          } catch (err) {
+            console.error('Glint: projects change listener failed', err);
+          }
+        }
+      };
+      channel = ch;
+    }
+  } catch {
+    /* no BroadcastChannel (old Safari, sandboxed frames): tabs simply don't hear about each other */
+  }
+  return channel;
+}
+
+function notify(change: ProjectsChange): void {
+  try {
+    getChannel()?.postMessage(change);
+  } catch {
+    /* best effort */
+  }
+}
+
+/**
+ * Subscribe to project writes/deletes made by OTHER tabs of the app (a tab never hears its own).
+ * Returns an unsubscribe function.
+ */
+export function onProjectsChanged(cb: (change: ProjectsChange) => void): () => void {
+  changeListeners.add(cb);
+  getChannel();
+  return () => {
+    changeListeners.delete(cb);
+  };
+}
+
+/** Thrown by updateProject when the record no longer exists (deleted, e.g. in another tab). */
+export class ProjectDeletedError extends Error {
+  constructor() {
+    super('This project could not be found. It was deleted, possibly in another tab.');
+    this.name = 'ProjectDeletedError';
+  }
+}
+
+export function isProjectDeletedError(e: unknown): boolean {
+  return e instanceof ProjectDeletedError || (e as { name?: unknown } | null)?.name === 'ProjectDeletedError';
+}
 
 function openDb(): Promise<IDBDatabase> {
   if (dbPromise) return dbPromise;
@@ -118,6 +195,19 @@ async function withTx<T>(stores: string[], mode: IDBTransactionMode, fn: (tx: ID
   });
 }
 
+/**
+ * Ask the transaction to commit now instead of after the next round trip to this page. Matters while
+ * the page unloads: a write issued from beforeunload/pagehide then completes even if the page's event
+ * loop never runs again.
+ */
+function commitNow(tx: IDBTransaction): void {
+  try {
+    tx.commit?.();
+  } catch {
+    /* already committing / finished */
+  }
+}
+
 function req<T>(r: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     r.onsuccess = () => resolve(r.result);
@@ -153,25 +243,102 @@ export async function getProject(id: string): Promise<Project | null> {
   return p ?? null;
 }
 
-/** Insert or replace (bumps updatedAt unless `keepTimestamp`). */
-export async function saveProject(p: Project, keepTimestamp?: boolean): Promise<void> {
+/** Insert or replace (bumps updatedAt unless `keepTimestamp`). Resolves with the record as written. */
+export async function saveProject(p: Project, keepTimestamp?: boolean): Promise<Project> {
   const record: Project = keepTimestamp ? p : { ...p, updatedAt: Date.now() };
-  await withTx([PROJECTS], 'readwrite', (tx) => req(tx.objectStore(PROJECTS).put(record)));
+  await withTx([PROJECTS], 'readwrite', (tx) => {
+    const r = tx.objectStore(PROJECTS).put(record);
+    commitNow(tx);
+    return req(r);
+  });
+  notify({ type: 'saved', id: record.id });
+  return record;
+}
+
+/** What an editor last read from / wrote to storage (see updateProject). */
+export interface SaveBase {
+  updatedAt: number;
+  name: string;
+}
+
+/**
+ * Autosave of an open project: check and write in ONE transaction so another tab's changes survive.
+ * - The record is gone (deleted elsewhere) → nothing is written; rejects with ProjectDeletedError.
+ * - The record changed since `base` (another tab wrote it) → fields the editor did not change keep the
+ *   stored value. Only `name` is edited outside the editor (library rename); the rest is the editor's.
+ * Bumps updatedAt. Resolves with the record as written.
+ */
+export async function updateProject(p: Project, base: SaveBase): Promise<Project> {
+  const record = await withTx([PROJECTS], 'readwrite', async (tx) => {
+    const store = tx.objectStore(PROJECTS);
+    const stored = (await req(store.get(p.id) as IDBRequest<Project | undefined>)) ?? null;
+    if (!stored) throw new ProjectDeletedError();
+    let next: Project = { ...p, updatedAt: Math.max(Date.now(), (stored.updatedAt ?? 0) + 1) };
+    if (stored.updatedAt !== base.updatedAt && stored.name !== base.name && p.name === base.name) {
+      next = { ...next, name: stored.name };
+    }
+    const r = store.put(next);
+    commitNow(tx);
+    await req(r);
+    return next;
+  });
+  notify({ type: 'saved', id: record.id });
+  return record;
+}
+
+/**
+ * Free storage a project no longer needs: assets its record lists but does not use (replaced background
+ * images) leave the record, and their blobs are deleted, as are `extraIds` (blobs stored during an
+ * editing session that the project may no longer reference) — except blobs some project still uses.
+ * Call it when no undo history can bring them back (opening/closing the project). Works for a project
+ * that is gone too (then only `extraIds` are considered). Resolves with the record (null if it is gone).
+ */
+export async function pruneProjectAssets(id: string, extraIds: readonly string[] = []): Promise<Project | null> {
+  let changed = false;
+  const result = await withTx([PROJECTS, MEDIA], 'readwrite', async (tx) => {
+    const projects = tx.objectStore(PROJECTS);
+    const all = await req(projects.getAll() as IDBRequest<Project[]>);
+    const target = all.find((p) => p.id === id) ?? null;
+    const candidates = new Set(extraIds);
+    let next = target;
+    if (target) {
+      const assets = Array.isArray(target.assets) ? target.assets : [];
+      const used = usedAssetIds(target);
+      const keep = assets.filter((a) => a && used.has(a.id));
+      if (keep.length !== assets.length) {
+        for (const a of assets) if (a?.id && !used.has(a.id)) candidates.add(a.id);
+        next = { ...target, assets: keep };
+        projects.put(next);
+        changed = true;
+      }
+    }
+    if (candidates.size > 0) {
+      const inUse = new Set<string>();
+      for (const p of all) for (const m of mediaIdsOf(p === target && next ? next : p)) inUse.add(m);
+      const media = tx.objectStore(MEDIA);
+      for (const m of candidates) if (!inUse.has(m)) media.delete(m);
+    }
+    return next;
+  });
+  if (changed) notify({ type: 'saved', id });
+  return result;
 }
 
 /** Delete the project and all media it references, unless another project still uses the same media id. */
 export async function deleteProject(id: string): Promise<void> {
-  await withTx([PROJECTS, MEDIA], 'readwrite', async (tx) => {
+  const deleted = await withTx([PROJECTS, MEDIA], 'readwrite', async (tx) => {
     const projects = tx.objectStore(PROJECTS);
     const target = (await req(projects.get(id) as IDBRequest<Project | undefined>)) ?? null;
-    if (!target) return;
+    if (!target) return false;
     const others = (await req(projects.getAll() as IDBRequest<Project[]>)).filter((p) => p.id !== id);
     const inUse = new Set<string>();
     for (const o of others) for (const m of mediaIdsOf(o)) inUse.add(m);
     projects.delete(id);
     const media = tx.objectStore(MEDIA);
     for (const m of mediaIdsOf(target)) if (!inUse.has(m)) media.delete(m);
+    return true;
   });
+  if (deleted) notify({ type: 'deleted', id });
 }
 
 /** Copy a project. Media blobs are shared by id (safe thanks to the reference check in deleteProject). */

@@ -2,7 +2,7 @@
  * OWNER: agent "editor-shell" (Phase 2). Editor layout: top bar, preview, inspector, timeline, shortcuts.
  * Lifecycle: opens the project in the editor store on mount and closes it (flushing autosave) on unmount.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useEditor } from '../../../state/editorStore';
 import { useEditorUI } from '../../../app/uiStore';
 import { getLocale, t, useT } from '../../../i18n';
@@ -29,6 +29,19 @@ function plural(base: string, count: number): string {
   const key = `${base}.${rule}`;
   const text = t(key, { count });
   return text === key ? t(`${base}.other`, { count }) : text;
+}
+
+/** Phone layout (mirrors the breakpoint in shell/editor.css): one column, one bottom panel at a time. */
+const PHONE_QUERY = '(max-width: 720px)';
+
+function subscribePhone(onChange: () => void): () => void {
+  const mq = window.matchMedia(PHONE_QUERY);
+  mq.addEventListener('change', onChange);
+  return () => mq.removeEventListener('change', onChange);
+}
+
+function usePhoneLayout(): boolean {
+  return useSyncExternalStore(subscribePhone, () => window.matchMedia(PHONE_QUERY).matches, () => false);
 }
 
 /** Toasts that belong to the open project: they must not outlive it (their actions act on "the" project). */
@@ -123,7 +136,11 @@ export function EditorScreen({ projectId }: { projectId: string }) {
   const kind = useEditor((s) => s.project?.kind);
   const exportOpen = useEditorUI((s) => s.exportOpen);
   const cropMode = useEditorUI((s) => s.cropMode);
-  const [inspectorOpen, setInspectorOpen] = useState(true);
+  const phone = usePhoneLayout();
+  // Until the user toggles it, the inspector is open except on phones while editing a video, where
+  // the timeline gets the bottom of the screen (screenshots open straight into their settings).
+  const [inspectorChoice, setInspectorChoice] = useState<boolean | null>(null);
+  const inspectorOpen = inspectorChoice ?? (!phone || kind === 'image');
 
   useProjectLifecycle(projectId);
   useDocumentTitle();
@@ -142,7 +159,7 @@ export function EditorScreen({ projectId }: { projectId: string }) {
       data-inspector={inspectorOpen ? 'open' : 'closed'}
       data-crop={cropMode || undefined}
     >
-      <TopBar inspectorOpen={inspectorOpen} onToggleInspector={() => setInspectorOpen((v) => !v)} />
+      <TopBar inspectorOpen={inspectorOpen} onToggleInspector={() => setInspectorChoice(!inspectorOpen)} />
       <div className="ed-main">
         <main className="ed-center" aria-label={tr('editor.workspace')}>
           <PreviewStage />

@@ -6,13 +6,14 @@ import { player } from '../../../../../app/player';
 import { formatTime } from '../../../../../core/timeline';
 import type { TextOverlay } from '../../../../../core/types';
 import { Hint, useSec } from '../shared';
+import { INK_LIGHT, fitInk } from '../selection/textInk';
 
 type Preset = { id: string; patch: Partial<TextOverlay> };
 
 const PRESETS: Preset[] = [
-  { id: 'callout', patch: { style: 'pill', size: 0.045, color: '#ffffff', background: 'rgba(17, 17, 24, 0.78)', position: { x: 0.5, y: 0.82 } } },
-  { id: 'caption', patch: { style: 'caption', size: 0.04, color: '#ffffff', background: 'rgba(0, 0, 0, 0.6)', position: { x: 0.5, y: 0.9 } } },
-  { id: 'title', patch: { style: 'title', size: 0.09, color: '#ffffff', background: 'rgba(0, 0, 0, 0)', position: { x: 0.5, y: 0.5 } } },
+  { id: 'callout', patch: { style: 'pill', size: 0.045, color: INK_LIGHT, background: 'rgba(17, 17, 24, 0.78)', position: { x: 0.5, y: 0.82 } } },
+  { id: 'caption', patch: { style: 'caption', size: 0.04, color: INK_LIGHT, background: 'rgba(0, 0, 0, 0.6)', position: { x: 0.5, y: 0.9 } } },
+  { id: 'title', patch: { style: 'title', size: 0.09, color: INK_LIGHT, background: 'rgba(0, 0, 0, 0)', position: { x: 0.5, y: 0.5 } } },
   { id: 'highlight', patch: { style: 'pill', size: 0.05, color: '#160b06', background: '#ffd36e', position: { x: 0.5, y: 0.14 } } },
 ];
 
@@ -25,9 +26,12 @@ export function TextTab() {
 
   const add = (patch?: Partial<TextOverlay>) => {
     const st = useEditor.getState();
-    st.addOverlayAtPlayhead(t('inspector.text.defaultText'));
+    st.addOverlayAtPlayhead(t('editor.defaultText'));
     const created = useEditor.getState().selection;
-    if (patch && created?.kind === 'overlay') st.updateOverlay(created.id, patch, { history: false });
+    if (created?.kind !== 'overlay') return;
+    if (patch) st.updateOverlay(created.id, patch, { history: false });
+    // White suits the dark boxes; a box-less title over a light screen gets dark ink instead.
+    fitInk(created.id);
   };
 
   return (

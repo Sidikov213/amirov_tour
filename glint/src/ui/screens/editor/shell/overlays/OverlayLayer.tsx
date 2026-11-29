@@ -432,9 +432,13 @@ function InlineTextEditor({ overlay, box, k, canvas }: { overlay: TextOverlay; b
   };
 
   const px = box.px * k;
-  const style: CSSProperties = {
+  // The wrapper is centred on the text and sized by the editor, so the hint follows it as it grows.
+  const wrapStyle: CSSProperties = {
     left: box.cx * k,
     top: box.cy * k,
+    maxWidth: canvas.w * 0.8 * k,
+  };
+  const style: CSSProperties = {
     fontWeight: spec.weight,
     fontSize: px,
     lineHeight: spec.line,
@@ -443,12 +447,11 @@ function InlineTextEditor({ overlay, box, k, canvas }: { overlay: TextOverlay; b
     background: spec.box ? overlay.background : 'transparent',
     padding: `${spec.padY * px}px ${spec.padX * px}px`,
     borderRadius: box.radius * k,
-    maxWidth: canvas.w * 0.8 * k,
     textShadow: overlay.style === 'title' ? '0 0.05em 0.3em rgba(0,0,0,0.3)' : undefined,
   };
 
   return (
-    <>
+    <div className="ed-text-editor-wrap" style={wrapStyle}>
       <div
         ref={ref}
         className="ed-text-editor"
@@ -478,10 +481,9 @@ function InlineTextEditor({ overlay, box, k, canvas }: { overlay: TextOverlay; b
           document.execCommand('insertText', false, text);
         }}
       />
-      {/* At the stage edge away from the text, so a growing multi-line editor never covers it. */}
-      <p className={cx('ed-text-editor__hint', box.cy > canvas.h / 2 ? 'is-top' : 'is-bottom')} aria-hidden="true">
+      <span className={cx('ed-text-editor__hint', box.y * k < 40 && 'is-below')} aria-hidden="true">
         {t('editor.text.finishHint')}
-      </p>
-    </>
+      </span>
+    </div>
   );
 }

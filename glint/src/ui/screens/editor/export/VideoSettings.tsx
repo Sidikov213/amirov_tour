@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Camera, Film, Globe, Image as ImageIcon, Download } from 'lucide-react';
+import { Camera, Film, Globe, Image as ImageIcon, Download, TriangleAlert } from 'lucide-react';
 import { Button, Segmented, Switch, cx } from '../../../kit';
 import { useT } from '../../../../i18n';
 import { useEditor } from '../../../../state/editorStore';
@@ -62,13 +62,16 @@ export function VideoSettings({ project, options, onChange, onExport, onSaveFram
 
   const estimate = useMemo(() => estimateExportBytes(project, opts), [project, opts, caps]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const codecLine = useMemo(() => {
-    if (opts.format === 'gif') return t('export.codec.gif');
-    const c = caps?.[opts.format];
-    if (!c) return null;
-    const audible = project.screen.hasAudio && !project.settings.audio.muted && project.settings.audio.volume > 0;
-    return audible && c.audio ? `${videoCodecLabel(c.video)} + ${audioCodecLabel(c.audio)}` : `${videoCodecLabel(c.video)} · ${t('export.codec.video')}`;
-  }, [caps, opts.format, project.screen.hasAudio, project.settings.audio, t]);
+  const audible = project.screen.hasAudio && !project.settings.audio.muted && project.settings.audio.volume > 0;
+  const codecs = opts.format === 'gif' ? null : (caps?.[opts.format] ?? null);
+  const codecLine = opts.format === 'gif' ? t('export.codec.gif') : !codecs ? null : audible && codecs.audio ? `${videoCodecLabel(codecs.video)} + ${audioCodecLabel(codecs.audio)}` : `${videoCodecLabel(codecs.video)} · ${t('export.codec.video')}`;
+
+  // The browser picks the codecs. Say so when the result won't play everywhere (an MP4 without
+  // H.264 / AAC, e.g. Opus sound from Chromium on Linux) or would silently lose its sound.
+  let compat: string | null = null;
+  if (codecs && audible && !codecs.audio) compat = t('export.compat.noAudio');
+  else if (codecs && opts.format === 'mp4' && codecs.video !== 'avc') compat = t('export.compat.mp4Video', { codec: videoCodecLabel(codecs.video) });
+  else if (codecs && opts.format === 'mp4' && audible && codecs.audio !== 'aac') compat = t('export.compat.mp4Audio', { codec: audioCodecLabel(codecs.audio ?? '') });
 
   const isGif = opts.format === 'gif';
   const gifSize = isGif ? size : null;
@@ -176,6 +179,13 @@ export function VideoSettings({ project, options, onChange, onExport, onSaveFram
           </>
         )}
       </div>
+
+      {compat && (
+        <p className="exp-callout exp-callout--warn" role="note">
+          <TriangleAlert size={16} aria-hidden="true" />
+          <span>{compat}</span>
+        </p>
+      )}
 
       <div className="exp-watermark">
         <Switch

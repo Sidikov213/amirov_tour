@@ -1,9 +1,10 @@
 /**
- * Transport row between the preview and the timeline: play/pause, jump to start/end, timecode,
- * auto-zoom status, loop, preview volume and fullscreen. Small components so the 60 fps playhead only
- * re-renders the timecode (and only when its text changes).
+ * Transport row between the preview and the timeline: play/pause, jump to start/end, timecode, loop,
+ * preview volume and fullscreen (auto-zoom progress is shown on the zoom lane, where its results
+ * appear). Small components so the 60 fps playhead only re-renders the timecode (and only when its
+ * text changes).
  */
-import { Maximize2, Minimize2, Pause, Play, Repeat, SkipBack, SkipForward, Sparkles, Volume1, Volume2, VolumeX } from 'lucide-react';
+import { Maximize2, Minimize2, Pause, Play, Repeat, SkipBack, SkipForward, Volume1, Volume2, VolumeX } from 'lucide-react';
 import { formatTime } from '../../../../core/timeline';
 import { useEditor } from '../../../../state/editorStore';
 import { player } from '../../../../app/player';
@@ -26,7 +27,6 @@ export function PlaybackBar() {
     <div className="ed-playbar" role="toolbar" aria-label={t('editor.playback.label')}>
       <div className="ed-playbar__left">
         <Timecode />
-        <AutoZoomChip />
       </div>
       <div className="ed-playbar__center">
         <IconButton
@@ -84,25 +84,6 @@ function Timecode() {
         /
       </span>
       <span className="ed-timecode__total">{total}</span>
-    </div>
-  );
-}
-
-function AutoZoomChip() {
-  const t = useT();
-  const status = useEditor((s) => s.autoZoom.status);
-  const percent = useEditor((s) => Math.round(s.autoZoom.progress * 100));
-  if (status !== 'running') return null;
-  return (
-    <div className="ed-az-chip" role="status" aria-live="polite">
-      <Sparkles className="ed-az-chip__icon" aria-hidden="true" />
-      <span className="ed-az-chip__label">{t('editor.autoZoom.running')}</span>
-      <span className="ed-az-chip__pct tabular" aria-hidden="true">
-        {percent}%
-      </span>
-      <span className="ed-az-chip__bar" aria-hidden="true">
-        <span style={{ transform: `scaleX(${Math.max(0.02, percent / 100)})` }} />
-      </span>
     </div>
   );
 }

@@ -200,6 +200,8 @@ export class ScreenRecorder {
   private micStream: MediaStream | null = null;
   private camStream: MediaStream | null = null;
   private previewStream: MediaStream | null = null;
+  /** Bumped by every preview start/stop: a getUserMedia that resolves after a newer call is stale. */
+  private previewEpoch = 0;
   private recordStream: MediaStream | null = null;
 
   private audioCtx: AudioContext | null = null;
@@ -249,15 +251,24 @@ export class ScreenRecorder {
 
   // --- camera preview -----------------------------------------------------
 
-  /** Webcam-only preview stream for the setup screen (does not record). */
+  /**
+   * Webcam-only preview stream for the setup screen (does not record). Rejects with an AbortError when a
+   * newer start/stop (or acquire) superseded this call while the camera was opening; that stream is stopped.
+   */
   async startCameraPreview(deviceId?: string): Promise<MediaStream> {
     this.stopCameraPreview();
+    const epoch = this.previewEpoch;
     const stream = await navigator.mediaDevices.getUserMedia({ video: this.cameraConstraints(deviceId) });
+    if (epoch !== this.previewEpoch) {
+      stopStream(stream); // nobody tracks it: leaving it open would keep the camera (and its light) on
+      throw abortError('Camera preview superseded');
+    }
     this.previewStream = stream;
     return stream;
   }
 
   stopCameraPreview(): void {
+    this.previewEpoch++;
     stopStream(this.previewStream);
     this.previewStream = null;
   }
@@ -373,11 +384,12 @@ export class ScreenRecorder {
       const track = prev.getVideoTracks()[0];
       const matches = !deviceId || track?.getSettings().deviceId === deviceId;
       if (track && track.readyState === 'live' && matches) {
+        this.previewEpoch++; // a preview still opening must not replace it
         this.previewStream = null; // ownership moves to the recorder
         return prev;
       }
-      this.stopCameraPreview();
     }
+    this.stopCameraPreview(); // also cancels a preview that is still opening
     try {
       return await navigator.mediaDevices.getUserMedia({ video: this.cameraConstraints(deviceId) });
     } catch (e) {

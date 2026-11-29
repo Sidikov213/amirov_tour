@@ -1,4 +1,4 @@
-/* Playback bar. Prefix: ed-playbar / ed-timecode / ed-az-chip / ed-volume */
+/* Playback bar. Prefix: ed-playbar / ed-timecode / ed-volume */
 
 .ed-playbar {
   display: grid;
@@ -68,60 +68,6 @@
   color: var(--text-3);
 }
 
-/* ---------- Auto-zoom chip ---------- */
-.ed-az-chip {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-6);
-  min-width: 0;
-  height: 26px;
-  padding: 0 var(--space-10) 0 var(--space-8);
-  overflow: hidden;
-  color: var(--text);
-  font-size: var(--fs-sm);
-  font-weight: var(--fw-medium);
-  white-space: nowrap;
-  background: var(--gradient-glint-soft);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-full);
-  animation: g-pop-in var(--dur-slow) var(--ease-out);
-}
-
-.ed-az-chip__icon {
-  flex: 0 0 auto;
-  width: 14px;
-  height: 14px;
-  color: var(--glint-gold);
-  animation: g-pulse 1.6s var(--ease-in-out) infinite;
-}
-
-.ed-az-chip__label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.ed-az-chip__pct {
-  color: var(--text-2);
-}
-
-.ed-az-chip__bar {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-}
-
-.ed-az-chip__bar > span {
-  display: block;
-  height: 100%;
-  background: var(--gradient-glint-h);
-  transform-origin: left center;
-  transition: transform var(--dur-slow) var(--ease-out);
-}
-
 /* ---------- Volume ---------- */
 .ed-volume {
   display: flex;
@@ -143,8 +89,18 @@
   }
 }
 
-@media (max-width: 1100px) {
-  .ed-az-chip__label {
+/* Phones: hardware buttons set the volume; keep mute, drop the slider so the timecode has room. */
+@media (max-width: 720px) {
+  .ed-playbar {
+    gap: var(--space-8);
+    padding: 0 var(--space-8) 0 var(--space-12);
+  }
+
+  .ed-timecode {
+    font-size: var(--fs-sm);
+  }
+
+  .ed-volume__slider {
     display: none;
   }
 }
