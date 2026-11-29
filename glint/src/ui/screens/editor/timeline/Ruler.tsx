@@ -8,7 +8,7 @@ import { clamp } from '../../../../core/ids';
 import { player } from '../../../../app/player';
 import { useEditor } from '../../../../state/editorStore';
 import { useT } from '../../../../i18n';
-import { readColors, useWindowedCanvas } from './canvasLayer';
+import { readColors, useWindowedCanvas, type CanvasWindow } from './canvasLayer';
 import { drawRuler } from './draw';
 import { startScrub } from './interaction';
 import { RULER_H, useView } from './view';
@@ -24,7 +24,7 @@ export const Ruler = memo(function Ruler({ duration }: { duration: number }) {
   const hoverLabelRef = useRef<HTMLSpanElement>(null);
 
   const draw = useCallback(
-    (ctx: CanvasRenderingContext2D, win: Parameters<Parameters<typeof useWindowedCanvas>[3]>[1]) => {
+    (ctx: CanvasRenderingContext2D, win: CanvasWindow) => {
       const c = readColors(rootRef.current);
       drawRuler(ctx, win, view.pps, duration, {
         text: c.text3,

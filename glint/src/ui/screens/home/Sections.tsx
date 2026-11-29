@@ -21,6 +21,7 @@ import {
   Film,
   HardDrive,
   CloudOff,
+  MousePointer2,
 } from 'lucide-react';
 import { useLocale, useT } from '../../../i18n';
 import { BACKGROUND_PRESETS, backgroundToCss } from '../../../core/render/backgrounds';
@@ -53,13 +54,23 @@ function ZoomVisual() {
   return (
     <div className="home-fv home-fv--zoom" aria-hidden="true">
       <MiniWindow className="home-fv__win">
-        <span className="home-fv__line home-fv__line--w60" />
-        <span className="home-fv__line home-fv__line--w40" />
-        <span className="home-fv__field">
-          <span className="home-fv__caret" />
-        </span>
-        <span className="home-fv__btn" />
-        <span className="home-fv__focus" />
+        <div className="home-fv__app">
+          <span className="home-fv__side">
+            <i />
+            <i />
+            <i />
+            <i />
+          </span>
+          <span className="home-fv__main">
+            <span className="home-fv__line home-fv__line--w60" />
+            <span className="home-fv__line home-fv__line--w40" />
+            <span className="home-fv__field">
+              <span className="home-fv__typed" />
+              <span className="home-fv__caret" />
+            </span>
+            <span className="home-fv__btn" />
+          </span>
+        </div>
       </MiniWindow>
     </div>
   );
@@ -171,7 +182,7 @@ function StepRecord() {
       </span>
       <span className="home-fv__line home-fv__line--w60" />
       <span className="home-fv__line home-fv__line--w40" />
-      <span className="home-step__cursor" />
+      <MousePointer2 size={18} className="home-step__cursor" />
     </MiniWindow>
   );
 }

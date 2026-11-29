@@ -1,0 +1,858 @@
+/*
+ * Timeline (bottom panel of the editor). Classes are prefixed "tl-".
+ * Block positions are pure CSS: left/width = f(--t0, --t1, --tl-pps), so zooming and scrolling never
+ * re-render React. --tl-pps / width are written by view.ts; --tl-dur by Timeline.tsx.
+ */
+
+.tl {
+  /* Geometry (mirrored by RULER_H / VIDEO_H / LANE_H in view.ts) */
+  --tl-ruler-h: 26px;
+  --tl-video-h: 58px;
+  --tl-lane-h: 28px;
+  --tl-gap: 6px;
+  --tl-gutter-w: 36px;
+  --tl-x0: 16px;
+  --tl-toolbar-h: 40px;
+
+  /* Track colours: brand hues, single colour each (the gradient is reserved for CTAs/progress). */
+  --tl-zoom-c: var(--glint-violet);
+  --tl-text-c: var(--glint-gold);
+  --tl-snap-c: var(--glint-gold);
+
+  /* Canvas colours (resolved to rgb by canvasLayer.readColors). */
+  --tl-wave: color-mix(in srgb, var(--text) 52%, transparent);
+  --tl-wave-muted: color-mix(in srgb, var(--text-3) 60%, transparent);
+  --tl-wave-bg: color-mix(in srgb, var(--bg) 62%, transparent);
+
+  container: tl / inline-size;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--surface-1);
+  color: var(--text);
+  font-size: var(--fs-md);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Toolbar                                                             */
+/* ------------------------------------------------------------------ */
+
+.tl-toolbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--tl-toolbar-h);
+  padding: 0 var(--space-8);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.tl-toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.tl-toolbar-spacer {
+  flex: 1 1 auto;
+  min-width: var(--space-8);
+}
+
+.tl-divider.g-divider--v {
+  height: 18px;
+  margin: 0 var(--space-6);
+  align-self: center;
+}
+
+.tl-tool.g-btn {
+  color: var(--text-2);
+}
+
+.tl-tool.g-btn:hover:not(.is-disabled) {
+  color: var(--text);
+}
+
+.tl-tool.is-disabled,
+.tl-tool-icon.is-disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.tl-tool.is-disabled:hover,
+.tl-tool-icon.is-disabled:hover {
+  background: transparent !important;
+}
+
+.tl-tool-icon.g-icon-btn {
+  color: var(--text-2);
+}
+
+.tl-tool-icon.g-icon-btn.is-active {
+  color: var(--accent-text);
+}
+
+.tl-chevron {
+  width: 12px !important;
+  height: 12px !important;
+  margin-left: calc(var(--space-2) * -1);
+  opacity: 0.55;
+}
+
+.tl-speed {
+  min-width: 70px;
+}
+
+.tl-speed.is-on {
+  color: var(--accent-text) !important;
+}
+
+.tl-sparkle {
+  color: var(--glint-gold);
+}
+
+.tl-auto.is-error .tl-sparkle {
+  color: var(--warning);
+}
+
+.tl-auto.is-running {
+  opacity: 1 !important;
+  color: var(--text) !important;
+}
+
+.tl-auto-pct {
+  min-width: 3.2ch;
+  margin-left: var(--space-2);
+  color: var(--accent-text);
+  font-weight: var(--fw-semibold);
+}
+
+.tl-zoom-slider {
+  width: 112px;
+  margin: 0 var(--space-4);
+}
+
+.tl-fit .tl-tool-label {
+  min-width: 0;
+}
+
+/* Narrow timelines: tools collapse to icons (their aria-label and tooltip keep the name). */
+@container tl (max-width: 1160px) {
+  .tl-tool-label {
+    display: none;
+  }
+  .tl-tool.g-btn {
+    --g-btn-px: 7px;
+  }
+  .tl-speed {
+    min-width: 0;
+  }
+  .tl-auto.is-running .tl-auto-pct {
+    display: inline;
+  }
+  .tl-zoom-slider {
+    width: 84px;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Body: gutter + scroller                                             */
+/* ------------------------------------------------------------------ */
+
+.tl-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+}
+
+.tl-gutter {
+  flex: 0 0 var(--tl-gutter-w);
+  display: flex;
+  flex-direction: column;
+  gap: var(--tl-gap);
+  border-right: 1px solid var(--border-subtle);
+}
+
+.tl-gutter-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-3);
+}
+
+.tl-gutter-cell svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}
+
+.tl-gutter-cell--ruler {
+  height: var(--tl-ruler-h);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.tl-gutter-cell--video {
+  height: var(--tl-video-h);
+}
+
+.tl-gutter-cell--lane {
+  height: var(--tl-lane-h);
+}
+
+.tl-gutter-cell--zoom {
+  color: color-mix(in srgb, var(--tl-zoom-c) 70%, var(--text-3));
+}
+
+.tl-gutter-cell--text {
+  color: color-mix(in srgb, var(--tl-text-c) 70%, var(--text-3));
+}
+
+.tl-scroller {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+
+.tl-content {
+  position: relative;
+  min-width: 100%;
+  min-height: 100%;
+  --tl-pps: 80px;
+  --tl-hold: 0;
+}
+
+.tl-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Ruler                                                               */
+/* ------------------------------------------------------------------ */
+
+.tl-ruler {
+  position: relative;
+  height: var(--tl-ruler-h);
+  border-bottom: 1px solid var(--border-subtle);
+  cursor: text;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.tl-ruler:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring-inset);
+  border-radius: var(--radius-xs);
+}
+
+.tl-skim {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 400px;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.tl-skim::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -0.5px;
+  width: 1px;
+  background: var(--text-3);
+  opacity: 0.55;
+}
+
+.tl-skim-label {
+  position: absolute;
+  top: 4px;
+  left: 6px;
+  height: 17px;
+  padding: 0 var(--space-6);
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-full);
+  background: var(--surface-3);
+  box-shadow: 0 0 0 1px var(--border);
+  color: var(--text-2);
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ */
+/* Tracks                                                              */
+/* ------------------------------------------------------------------ */
+
+.tl-tracks {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--tl-gap);
+  padding: var(--tl-gap) 0 var(--space-8);
+}
+
+.tl-track {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.tl-track--video {
+  height: var(--tl-video-h);
+}
+
+.tl-track--zoom,
+.tl-track--text {
+  height: var(--tl-lane-h);
+  display: flex;
+  align-items: center;
+  cursor: default;
+  touch-action: none;
+}
+
+/* Lane background across the video's extent. */
+.tl-track--zoom::before,
+.tl-track--text::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--tl-x0);
+  width: calc(var(--tl-dur) * var(--tl-pps));
+  border-radius: var(--radius-sm);
+  background: var(--input-bg);
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
+  pointer-events: none;
+}
+
+.tl-hint {
+  position: sticky;
+  left: calc(var(--tl-x0) + var(--space-10));
+  padding-left: calc(var(--tl-x0) + var(--space-10));
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Blocks (shared)                                                     */
+/* ------------------------------------------------------------------ */
+
+.tl-block {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--tl-x0) + var(--t0) * var(--tl-pps));
+  width: max(4px, calc((var(--t1) - var(--t0)) * var(--tl-pps)));
+  touch-action: none;
+}
+
+.tl-block.is-held {
+  transform: translate3d(calc(var(--tl-hold) * var(--tl-pps)), 0, 0);
+}
+
+.tl-block:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: 1px;
+  z-index: 4;
+}
+
+.tl-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: ew-resize;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.tl-handle--start {
+  left: 0;
+}
+
+.tl-handle--end {
+  right: 0;
+}
+
+.tl-handle::after {
+  content: '';
+  width: 2px;
+  height: 42%;
+  max-height: 20px;
+  border-radius: 1px;
+  background: var(--text);
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+
+.tl-block:hover .tl-handle::after {
+  opacity: 0.7;
+}
+
+/* ------------------------------------------------------------------ */
+/* Clips                                                               */
+/* ------------------------------------------------------------------ */
+
+.tl-clip {
+  left: calc(var(--tl-x0) + var(--t0) * var(--tl-pps) + 1px);
+  width: max(2px, calc((var(--t1) - var(--t0)) * var(--tl-pps) - 2px));
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.tl-clip:hover {
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 26%, transparent);
+}
+
+.tl-clip.is-selected {
+  z-index: 1;
+  box-shadow:
+    inset 0 0 0 2px var(--accent),
+    0 0 0 3px var(--accent-soft);
+}
+
+.tl-clip.is-selected .tl-handle {
+  background: var(--accent);
+}
+
+.tl-clip.is-selected .tl-handle--start {
+  border-radius: 7px 0 0 7px;
+}
+
+.tl-clip.is-selected .tl-handle--end {
+  border-radius: 0 7px 7px 0;
+}
+
+.tl-clip.is-selected .tl-handle::after {
+  opacity: 1;
+  background: var(--on-accent);
+}
+
+.tl-clip-badges {
+  position: absolute;
+  top: 5px;
+  left: 14px;
+  display: flex;
+  gap: var(--space-4);
+  pointer-events: none;
+}
+
+.tl-badge {
+  height: 18px;
+  padding: 0 var(--space-6);
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-full);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 0 0 1px var(--glass-border);
+  color: var(--text);
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-semibold);
+  line-height: 1;
+}
+
+.tl-badge--icon {
+  padding: 0 var(--space-4);
+}
+
+.tl-badge--icon svg {
+  width: 11px;
+  height: 11px;
+}
+
+.tl-cut {
+  position: absolute;
+  top: -5px;
+  left: calc(var(--tl-x0) + var(--t0) * var(--tl-pps));
+  width: 0;
+  height: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.tl-cut::before {
+  content: '';
+  position: absolute;
+  left: -3px;
+  top: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  transform: rotate(45deg);
+  background: var(--text-3);
+}
+
+.tl-cut.is-held {
+  transform: translate3d(calc(var(--tl-hold) * var(--tl-pps)), 0, 0);
+}
+
+/* ------------------------------------------------------------------ */
+/* Zoom + text segments                                                */
+/* ------------------------------------------------------------------ */
+
+.tl-seg {
+  --tl-c: var(--tl-zoom-c);
+  --tl-lo: color-mix(in srgb, var(--tl-c) 12%, var(--surface-2));
+  --tl-hi: color-mix(in srgb, var(--tl-c) 26%, var(--surface-2));
+  top: 2px;
+  bottom: 2px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--tl-hi);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tl-c) 46%, transparent);
+  color: color-mix(in srgb, var(--tl-c) 55%, var(--text));
+  cursor: grab;
+  animation: g-pop-in var(--dur-slow) var(--ease-out);
+  transition:
+    box-shadow var(--dur-fast) var(--ease-out),
+    filter var(--dur-fast) var(--ease-out);
+}
+
+.tl-seg--zoom {
+  /* Ease-in / hold / ease-out of the camera, drawn as soft ramps. */
+  --tl-ramp: min(30%, calc(var(--ramp, 0) * var(--tl-pps)));
+  background: linear-gradient(
+    90deg,
+    var(--tl-lo) 0,
+    var(--tl-hi) var(--tl-ramp),
+    var(--tl-hi) calc(100% - var(--tl-ramp)),
+    var(--tl-lo) 100%
+  );
+}
+
+.tl-seg--overlay {
+  --tl-c: var(--tl-text-c);
+}
+
+.tl-seg:hover {
+  filter: brightness(1.14);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tl-c) 70%, transparent);
+}
+
+.tl-seg.is-selected {
+  z-index: 3;
+  box-shadow:
+    inset 0 0 0 2px var(--accent),
+    0 0 0 3px var(--accent-soft);
+}
+
+.tl-seg .tl-handle {
+  width: 8px;
+}
+
+.tl-seg.is-selected .tl-handle::after {
+  opacity: 0.9;
+}
+
+.tl-seg-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: 0 var(--space-10);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.tl-seg-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+.tl-seg-icon svg {
+  width: 12px;
+  height: 12px;
+}
+
+.tl-seg-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.tl-seg--overlay .tl-seg-text {
+  font-weight: var(--fw-medium);
+  color: var(--text);
+}
+
+.tl-seg-sparkle {
+  flex: 0 0 auto;
+  width: 11px;
+  height: 11px;
+  color: var(--glint-gold);
+}
+
+/* ------------------------------------------------------------------ */
+/* Auto-zoom analysis state                                            */
+/* ------------------------------------------------------------------ */
+
+.tl-track--zoom.is-analyzing .tl-seg.is-auto {
+  opacity: 0.35;
+}
+
+.tl-analyzing {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--tl-x0);
+  width: calc(var(--tl-dur) * var(--tl-pps));
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background:
+    linear-gradient(
+        100deg,
+        transparent 30%,
+        color-mix(in srgb, var(--tl-zoom-c) 22%, transparent) 50%,
+        transparent 70%
+      )
+      0 0 / 60% 100% no-repeat,
+    color-mix(in srgb, var(--tl-zoom-c) 7%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tl-zoom-c) 30%, transparent);
+  animation: g-shimmer 1.8s linear infinite;
+  pointer-events: none;
+}
+
+.tl-analyzing-label {
+  position: sticky;
+  left: var(--space-8);
+  margin-left: var(--space-8);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  height: 20px;
+  padding: 0 var(--space-8);
+  border-radius: var(--radius-full);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 0 0 1px var(--glass-border);
+  color: var(--text);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+}
+
+.tl-analyzing-label svg {
+  width: 12px;
+  height: 12px;
+  color: var(--glint-gold);
+  animation: g-pulse 1.4s var(--ease-in-out) infinite;
+}
+
+.tl-analyzing-pct {
+  color: var(--text-2);
+}
+
+.tl-analyzing-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--gradient-glint-h);
+  transform-origin: left center;
+  transition: transform var(--dur-slow) var(--ease-out);
+}
+
+/* ------------------------------------------------------------------ */
+/* Playhead, snap guide, readout                                       */
+/* ------------------------------------------------------------------ */
+
+.tl-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  z-index: 6;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.tl-playhead-line {
+  position: absolute;
+  top: 15px;
+  bottom: 0;
+  left: -1px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent-soft);
+}
+
+.tl-playhead-grip {
+  position: absolute;
+  top: 0;
+  left: -11px;
+  width: 22px;
+  height: var(--tl-ruler-h);
+  display: flex;
+  justify-content: center;
+  pointer-events: auto;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.tl-playhead-head {
+  margin-top: 1px;
+  fill: var(--accent);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.tl-playhead-grip:hover .tl-playhead-head,
+.tl-playhead.is-scrubbing .tl-playhead-head {
+  transform: scale(1.12);
+}
+
+.tl-playhead-time {
+  position: absolute;
+  top: 4px;
+  left: 18px;
+  height: 17px;
+  padding: 0 var(--space-6);
+  display: none;
+  align-items: center;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+  box-shadow: var(--shadow-sm);
+}
+
+.tl-playhead-grip:hover .tl-playhead-time,
+.tl-playhead.is-scrubbing .tl-playhead-time {
+  display: inline-flex;
+}
+
+.tl-snapline {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.tl-snapline::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -0.5px;
+  width: 1px;
+  background: var(--tl-snap-c);
+  box-shadow: 0 0 6px var(--tl-snap-c);
+}
+
+.tl-readout {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  z-index: 7;
+  height: 18px;
+  padding: 0 var(--space-6);
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-full);
+  background: var(--tooltip-bg);
+  color: var(--tooltip-text);
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-semibold);
+  white-space: nowrap;
+  box-shadow: var(--shadow-md);
+  pointer-events: none;
+}
+
+.tl-readout[hidden],
+.tl-snapline[hidden],
+.tl-skim[hidden] {
+  display: none;
+}
+
+/* While dragging: one cursor everywhere, no text selection. */
+html.tl-is-dragging,
+html.tl-is-dragging * {
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+
+html.tl-is-dragging body * {
+  cursor: inherit !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* Loading skeleton                                                    */
+/* ------------------------------------------------------------------ */
+
+.tl--loading .tl-toolbar--skeleton {
+  gap: var(--space-8);
+}
+
+.tl-sk {
+  display: block;
+}
+
+.tl-sk--btn {
+  width: 64px;
+  height: 22px;
+}
+
+.tl-sk-tracks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tl-gap);
+  padding: var(--space-4) var(--space-12) var(--space-12) calc(var(--tl-gutter-w) + var(--space-16));
+}
+
+.tl-sk--ruler {
+  height: 14px;
+  width: 100%;
+  opacity: 0.6;
+}
+
+.tl-sk--video {
+  height: var(--tl-video-h);
+  width: 100%;
+  border-radius: 7px;
+}
+
+.tl-sk--lane {
+  height: var(--tl-lane-h);
+  width: 100%;
+}

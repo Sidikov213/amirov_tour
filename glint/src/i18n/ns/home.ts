@@ -11,6 +11,7 @@ const messages: Messages = {
   en: {
     // Nav
     'home.nav.label': 'Main',
+    'home.skip': 'Skip to content',
     'home.nav.home': 'Glint — home',
     'home.nav.features': 'Features',
     'home.nav.how': 'How it works',
@@ -153,7 +154,7 @@ const messages: Messages = {
 
     // How it works
     'home.how.eyebrow': 'How it works',
-    'home.how.title': 'From raw capture to share-ready in three steps',
+    'home.how.title': 'From raw capture to share‑ready in three steps',
     'home.how.step1.title': 'Record',
     'home.how.step1.body': 'Pick a screen, window or tab. Add your mic and webcam if you like.',
     'home.how.step2.title': 'Polish',
@@ -203,6 +204,7 @@ const messages: Messages = {
   ru: {
     // Nav
     'home.nav.label': 'Основная навигация',
+    'home.skip': 'Перейти к содержимому',
     'home.nav.home': 'Glint — на главную',
     'home.nav.features': 'Возможности',
     'home.nav.how': 'Как это работает',

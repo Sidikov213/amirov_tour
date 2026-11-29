@@ -1,0 +1,277 @@
+/* Crop editor over the screen content + floating toolbar. Prefix: ed-crop */
+
+.ed-crop {
+  position: absolute;
+  pointer-events: auto;
+}
+
+/* The dim layer is clipped to the content; the box and its handles are not (handles hang over the edge). */
+.ed-crop__dim {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ed-crop__hole {
+  position: absolute;
+  box-shadow: 0 0 0 100vmax rgba(5, 5, 9, 0.62);
+}
+
+.ed-crop__box {
+  position: absolute;
+  cursor: move;
+  touch-action: none;
+  outline: 1px solid rgba(255, 255, 255, 0.92);
+  outline-offset: -1px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
+}
+
+.ed-crop__box:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: -2px;
+}
+
+/* Rule of thirds */
+.ed-crop__grid {
+  position: absolute;
+  background: rgba(255, 255, 255, 0.45);
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.16);
+  pointer-events: none;
+}
+
+.ed-crop__grid--v1,
+.ed-crop__grid--v2 {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+
+.ed-crop__grid--v1 {
+  left: 33.333%;
+}
+
+.ed-crop__grid--v2 {
+  left: 66.666%;
+}
+
+.ed-crop__grid--h1,
+.ed-crop__grid--h2 {
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+
+.ed-crop__grid--h1 {
+  top: 33.333%;
+}
+
+.ed-crop__grid--h2 {
+  top: 66.666%;
+}
+
+/* Handles: 28px hit areas; the visible part is drawn with ::before. */
+.ed-crop__handle {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  touch-action: none;
+}
+
+.ed-crop__handle::before {
+  content: '';
+  position: absolute;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.ed-crop__handle:hover::before {
+  transform: scale(1.12);
+}
+
+.ed-crop__handle--nw {
+  left: 0;
+  top: 0;
+  cursor: nwse-resize;
+}
+.ed-crop__handle--n {
+  left: 50%;
+  top: 0;
+  cursor: ns-resize;
+}
+.ed-crop__handle--ne {
+  left: 100%;
+  top: 0;
+  cursor: nesw-resize;
+}
+.ed-crop__handle--e {
+  left: 100%;
+  top: 50%;
+  cursor: ew-resize;
+}
+.ed-crop__handle--se {
+  left: 100%;
+  top: 100%;
+  cursor: nwse-resize;
+}
+.ed-crop__handle--s {
+  left: 50%;
+  top: 100%;
+  cursor: ns-resize;
+}
+.ed-crop__handle--sw {
+  left: 0;
+  top: 100%;
+  cursor: nesw-resize;
+}
+.ed-crop__handle--w {
+  left: 0;
+  top: 50%;
+  cursor: ew-resize;
+}
+
+/* Corner brackets (L shapes, 3px thick, hugging the inside of the frame). */
+.ed-crop__handle.is-corner::before {
+  width: 18px;
+  height: 18px;
+  border: 3px solid #fff;
+}
+
+.ed-crop__handle--nw::before {
+  left: 13px;
+  top: 13px;
+  border-right: 0 !important;
+  border-bottom: 0 !important;
+  border-top-left-radius: 3px;
+}
+
+.ed-crop__handle--ne::before {
+  right: 13px;
+  top: 13px;
+  border-left: 0 !important;
+  border-bottom: 0 !important;
+  border-top-right-radius: 3px;
+}
+
+.ed-crop__handle--se::before {
+  right: 13px;
+  bottom: 13px;
+  border-left: 0 !important;
+  border-top: 0 !important;
+  border-bottom-right-radius: 3px;
+}
+
+.ed-crop__handle--sw::before {
+  left: 13px;
+  bottom: 13px;
+  border-right: 0 !important;
+  border-top: 0 !important;
+  border-bottom-left-radius: 3px;
+}
+
+/* Edge pills */
+.ed-crop__handle.is-edge::before {
+  left: 50%;
+  top: 50%;
+  background: #fff;
+  border-radius: var(--radius-full);
+}
+
+.ed-crop__handle--n::before,
+.ed-crop__handle--s::before {
+  width: 24px;
+  height: 4px;
+  margin: -2px 0 0 -12px;
+}
+
+.ed-crop__handle--e::before,
+.ed-crop__handle--w::before {
+  width: 4px;
+  height: 24px;
+  margin: -12px 0 0 -2px;
+}
+
+.ed-crop__handle--n::before {
+  margin-top: 0;
+}
+.ed-crop__handle--s::before {
+  margin-top: -4px;
+}
+.ed-crop__handle--w::before {
+  margin-left: 0;
+}
+.ed-crop__handle--e::before {
+  margin-left: -4px;
+}
+
+.ed-crop__size {
+  position: absolute;
+  left: 50%;
+  bottom: var(--space-10);
+  padding: var(--space-2) var(--space-8);
+  color: var(--text);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-full);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* ---------- Toolbar ---------- */
+.ed-crop-bar {
+  position: absolute;
+  top: var(--space-16);
+  left: 50%;
+  z-index: var(--z-raised);
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  max-width: calc(100% - var(--space-24));
+  padding: var(--space-6) var(--space-6) var(--space-6) var(--space-14);
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--highlight-strong), var(--shadow-lg);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+  transform: translateX(-50%);
+  animation: g-pop-in var(--dur-slow) var(--ease-out);
+  white-space: nowrap;
+}
+
+.ed-crop-bar__title {
+  margin-right: var(--space-6);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+}
+
+.ed-crop-bar__sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 var(--space-2);
+  background: var(--border);
+}
+
+.ed-crop-hint {
+  position: absolute;
+  left: 50%;
+  bottom: var(--space-16);
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+@media (max-width: 1100px) {
+  .ed-crop-bar__title,
+  .ed-crop-hint {
+    display: none;
+  }
+}

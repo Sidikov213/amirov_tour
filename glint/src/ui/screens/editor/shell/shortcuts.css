@@ -1,0 +1,63 @@
+/* Keyboard shortcuts modal. Prefix: ed-keys */
+
+.ed-keys {
+  columns: 2 260px;
+  column-gap: var(--space-32);
+}
+
+.ed-keys__group {
+  min-width: 0;
+  margin-bottom: var(--space-24);
+  break-inside: avoid;
+}
+
+.ed-keys__group:last-child {
+  margin-bottom: 0;
+}
+
+.ed-keys__title {
+  margin-bottom: var(--space-8);
+}
+
+.ed-keys__list {
+  display: flex;
+  flex-direction: column;
+}
+
+.ed-keys__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  min-height: 34px;
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.ed-keys__row:last-child {
+  border-bottom: 0;
+}
+
+.ed-keys__label {
+  min-width: 0;
+  color: var(--text-2);
+  font-size: var(--fs-md);
+}
+
+.ed-keys__keys {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.ed-keys__combo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.ed-keys__or {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}

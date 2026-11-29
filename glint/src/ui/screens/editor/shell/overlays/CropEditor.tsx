@@ -175,6 +175,9 @@ export function CropEditor() {
       style={{ left: content.x, top: content.y, width: content.w, height: content.h }}
       data-ed-interactive=""
     >
+      <div className="ed-crop__dim" aria-hidden="true">
+        <span className="ed-crop__hole" style={boxStyle} />
+      </div>
       <div
         ref={boxRef}
         className="ed-crop__box"
@@ -204,7 +207,7 @@ export function CropEditor() {
             onPointerCancel={end}
           />
         ))}
-        <span className={cx('ed-crop__size', 'tabular', rect.y + rect.h > 0.92 && 'is-inside')} aria-hidden="true">
+        <span className="ed-crop__size tabular" aria-hidden="true">
           {t('editor.crop.size', { w: pxW, h: pxH })}
         </span>
       </div>

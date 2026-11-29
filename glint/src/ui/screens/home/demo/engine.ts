@@ -186,11 +186,13 @@ export class DemoEngine {
     // New overlay objects → the compositor builds fresh text sprites (its cache is keyed by identity).
     const o1 = createOverlayAt(1.6, LOOP, this.copy.callouts[0]);
     o1.end = 4.6;
-    o1.position = { x: 0.5, y: 0.86 };
+    o1.position = { x: 0.5, y: 0.87 };
+    o1.size = 0.036;
     const o2 = createOverlayAt(8.4, LOOP, this.copy.callouts[1]);
     o2.start = 8.4;
     o2.end = 10.4;
-    o2.position = { x: 0.5, y: 0.86 };
+    o2.position = { x: 0.5, y: 0.87 };
+    o2.size = 0.036;
     this.overlays = [o1, o2];
   }
 

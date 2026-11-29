@@ -158,11 +158,14 @@ export function overlayPositionBounds(o: TextOverlay, out: Size): { minX: number
   };
 }
 
-/** Overlays visible at output time t (image projects show all of them). */
-export function visibleOverlayIds(p: Project, t: number): string {
+/**
+ * Overlays that get an interactive handle at output time t: the visible ones, plus the selected one
+ * while the playhead is inside its time range (it may still be fading in). Image projects: all.
+ */
+export function visibleOverlayIds(p: Project, t: number, selectedId: string | null): string {
   if (p.kind === 'image') return p.overlays.map((o) => o.id).join('|');
   return activeOverlays(p.overlays, t)
-    .filter((a) => a.appear > 0.05)
+    .filter((a) => a.appear > 0.05 || a.overlay.id === selectedId)
     .map((a) => a.overlay.id)
     .join('|');
 }

@@ -104,12 +104,12 @@ const ProjectCard = memo(function ProjectCard({ project: p, edited, onRename, on
           <span className="home-card__meta">
             <span>{edited}</span>
             {p.width > 0 && p.height > 0 && (
-              <>
-                <span aria-hidden="true">·</span>
+              <span className="home-card__res">
+                <span aria-hidden="true">· </span>
                 <span className="tabular">
                   {p.width}×{p.height}
                 </span>
-              </>
+              </span>
             )}
           </span>
         </div>

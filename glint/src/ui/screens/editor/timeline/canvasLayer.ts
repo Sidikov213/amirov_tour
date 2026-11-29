@@ -98,22 +98,43 @@ export function useWindowedCanvas(
   return { invalidate, renderNow };
 }
 
-/** Reads the theme tokens a canvas needs (re-read on each draw: cheap, follows theme switches). */
-export function readColors(el: Element | null): Record<string, string> {
-  const cs = el ? getComputedStyle(el) : null;
-  const v = (name: string, fallback: string) => (cs?.getPropertyValue(name).trim() || fallback);
-  return {
-    text2: v('--text-2', '#a1a1b5'),
-    text3: v('--text-3', '#6b6b80'),
-    border: v('--border', 'rgba(255,255,255,0.08)'),
-    borderStrong: v('--border-strong', 'rgba(255,255,255,0.14)'),
-    surface2: v('--surface-2', '#17171f'),
-    surface3: v('--surface-3', '#1e1e28'),
-    surface4: v('--surface-4', '#262632'),
-    accent: v('--accent', '#ff7a59'),
-    wave: v('--tl-wave', 'rgba(255,255,255,0.62)'),
-    waveMuted: v('--tl-wave-muted', 'rgba(255,255,255,0.2)'),
-    waveBg: v('--tl-wave-bg', 'rgba(0,0,0,0.38)'),
-    font: v('--font-sans', 'system-ui, sans-serif'),
-  };
+const COLOR_VARS = {
+  text2: '--text-2',
+  text3: '--text-3',
+  border: '--border',
+  borderStrong: '--border-strong',
+  surface2: '--surface-2',
+  surface3: '--surface-3',
+  surface4: '--surface-4',
+  accent: '--accent',
+  wave: '--tl-wave',
+  waveMuted: '--tl-wave-muted',
+  waveBg: '--tl-wave-bg',
+} as const;
+
+export type CanvasColors = Record<keyof typeof COLOR_VARS | 'font', string>;
+
+let colorCache: { theme: string; colors: CanvasColors } | null = null;
+
+/**
+ * Theme tokens resolved to concrete rgb() strings for canvas drawing (tokens may use var() and
+ * color-mix(), which canvas cannot parse). Cached per theme; `el` must be inside `.tl`.
+ */
+export function readColors(el: Element | null): CanvasColors {
+  const theme = document.documentElement.getAttribute('data-theme') ?? 'dark';
+  if (colorCache && colorCache.theme === theme) return colorCache.colors;
+  const host = el ?? document.body;
+  const probe = document.createElement('span');
+  probe.style.display = 'none';
+  host.appendChild(probe);
+  const out = {} as CanvasColors;
+  for (const [k, v] of Object.entries(COLOR_VARS) as [keyof typeof COLOR_VARS, string][]) {
+    probe.style.color = '';
+    probe.style.color = `var(${v})`;
+    out[k] = getComputedStyle(probe).color;
+  }
+  out.font = getComputedStyle(host).getPropertyValue('--font-sans').trim() || 'system-ui, sans-serif';
+  host.removeChild(probe);
+  if (el) colorCache = { theme, colors: out };
+  return out;
 }

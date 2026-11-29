@@ -4,7 +4,7 @@
  */
 import { clampSpeed, clipOutputDuration, formatTime } from '../../../../core/timeline';
 import type { Clip, Rect } from '../../../../core/types';
-import type { CanvasWindow } from './canvasLayer';
+import type { CanvasColors, CanvasWindow } from './canvasLayer';
 import { frameAt, peakIn, type Filmstrip, type Waveform } from './mediaCache';
 import { CLIP_GAP, X0, type HoldState } from './view';
 
@@ -62,7 +62,7 @@ export function drawRuler(
   ctx.font = `500 10px ${st.font}`;
   ctx.textBaseline = 'alphabetic';
   // Widest plausible label at this duration + breathing room → labels can never overlap.
-  const sample = (tenths: boolean) => ctx.measureText(formatTime(Math.max(duration, 59), tenths)).width + 18;
+  const sample = (tenths: boolean) => ctx.measureText(formatTime(Math.max(duration, 59), tenths)).width + 40;
   const { major, minor } = pickRulerStep(pps, sample);
   const t0 = Math.max(0, (win.x - X0) / pps - major);
   const t1 = Math.min(duration, (win.x + win.w - X0) / pps + major);
@@ -120,7 +120,7 @@ export interface VideoDrawInput {
   crop: Rect | null;
   audioDimmed: (c: Clip) => boolean;
   hold: HoldState | null;
-  colors: Record<string, string>;
+  colors: CanvasColors;
 }
 
 const RADIUS = 7;
@@ -189,7 +189,7 @@ function drawWaveform(ctx: CanvasRenderingContext2D, win: CanvasWindow, s: Strip
   const pitch = 3;
   const visA = Math.max(s.x, win.x);
   const visB = Math.min(s.x + s.w, win.x + win.w);
-  const amp = (wh - 4) / 2;
+  const amp = (wh - 6) / 2;
   const startK = Math.floor((visA - s.x) / pitch);
   for (let lx = startK * pitch; s.x + lx < visB; lx += pitch) {
     const a = s.srcAt(lx);

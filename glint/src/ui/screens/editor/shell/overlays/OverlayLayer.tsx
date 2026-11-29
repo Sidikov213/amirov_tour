@@ -17,6 +17,8 @@ import './overlays.css';
 
 const DRAG_THRESHOLD = 3; // CSS px before a press becomes a drag
 const SNAP_DISTANCE = 0.08; // × output diagonal
+/** Each drag gesture is its own undo step (moves within one gesture coalesce). */
+let gestureSeq = 0;
 
 export function OverlayLayer() {
   return (
@@ -33,6 +35,7 @@ export function OverlayLayer() {
 
 interface WebcamDrag {
   pointerId: number;
+  key: string;
   sx: number;
   sy: number;
   start: Point;
@@ -99,8 +102,8 @@ function WebcamHandle() {
     return best;
   };
 
-  const setCenter = (center: Point) => {
-    useEditor.getState().updateSettings({ webcam: { customPosition: center } }, { coalesceKey: 'webcam-drag' });
+  const setCenter = (center: Point, key = `webcam-drag:${++gestureSeq}`) => {
+    useEditor.getState().updateSettings({ webcam: { customPosition: center } }, { coalesceKey: key });
   };
 
   const clampCenter = (p: Point, D: number): Point => {
@@ -118,6 +121,7 @@ function WebcamHandle() {
     e.currentTarget.focus({ preventScroll: true });
     drag.current = {
       pointerId: e.pointerId,
+      key: `webcam-drag:${++gestureSeq}`,
       sx: e.clientX,
       sy: e.clientY,
       start: { x: (r.x + r.w / 2) / canvas.w, y: (r.y + r.h / 2) / canvas.h },
@@ -137,7 +141,7 @@ function WebcamHandle() {
       setDragging(true);
     }
     const center = clampCenter({ x: d.start.x + mx / css.w, y: d.start.y + my / css.h }, d.D);
-    setCenter(center);
+    setCenter(center, d.key);
     setSnap(nearestCorner(center, d.D));
   };
 
@@ -155,7 +159,7 @@ function WebcamHandle() {
       );
       const corner = nearestCorner(center, d.D);
       if (corner && !cancelled) {
-        useEditor.getState().updateSettings({ webcam: { corner, customPosition: null } }, { coalesceKey: 'webcam-drag' });
+        useEditor.getState().updateSettings({ webcam: { corner, customPosition: null } }, { coalesceKey: d.key });
       }
     }
     setDragging(false);
@@ -176,7 +180,7 @@ function WebcamHandle() {
     if (!r) return;
     e.preventDefault();
     const c = { x: (r.x + r.w / 2) / canvas.w + v[0] * step, y: (r.y + r.h / 2) / canvas.h + v[1] * step };
-    setCenter(clampCenter(c, r.w));
+    setCenter(clampCenter(c, r.w), 'webcam-nudge');
   };
 
   const D = rectRef.current.w || computeRect()?.w || 0;
@@ -219,7 +223,9 @@ function WebcamHandle() {
 // ---------------------------------------------------------------------------
 
 function TextHandles() {
-  const visibleKey = useEditor((s) => (s.project ? visibleOverlayIds(s.project, s.playhead) : ''));
+  const visibleKey = useEditor((s) =>
+    s.project ? visibleOverlayIds(s.project, s.playhead, s.selection?.kind === 'overlay' ? s.selection.id : null) : '',
+  );
   const overlays = useEditor((s) => s.project?.overlays ?? null);
   const selection = useEditor((s) => s.selection);
   const editing = usePreview((s) => s.editingOverlay);
@@ -263,6 +269,7 @@ function TextHandles() {
 
 interface TextDrag {
   pointerId: number;
+  key: string;
   sx: number;
   sy: number;
   start: Point;
@@ -298,10 +305,10 @@ function TextHandle({
     borderRadius: box.radius > 0 ? box.radius * k + extra : 'var(--radius-xs)',
   };
 
-  const move = (to: Point) => {
+  const move = (to: Point, key: string) => {
     const b = overlayPositionBounds(overlay, canvas);
     const position = { x: Math.min(Math.max(to.x, b.minX), b.maxX), y: Math.min(Math.max(to.y, b.minY), b.maxY) };
-    useEditor.getState().updateOverlay(overlay.id, { position }, { coalesceKey: `overlay-move:${overlay.id}` });
+    useEditor.getState().updateOverlay(overlay.id, { position }, { coalesceKey: key });
   };
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
@@ -312,6 +319,7 @@ function TextHandle({
     e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = {
       pointerId: e.pointerId,
+      key: `overlay-move:${overlay.id}:${++gestureSeq}`,
       sx: e.clientX,
       sy: e.clientY,
       // Start from where the box is drawn (the renderer clamps positions near the edges).
@@ -330,7 +338,7 @@ function TextHandle({
       d.moved = true;
       setDragging(true);
     }
-    move({ x: d.start.x + mx / css.w, y: d.start.y + my / css.h });
+    move({ x: d.start.x + mx / css.w, y: d.start.y + my / css.h }, d.key);
   };
 
   const onPointerEnd = (e: PointerEvent<HTMLDivElement>) => {
@@ -357,7 +365,7 @@ function TextHandle({
     if (!v || e.metaKey || e.ctrlKey || e.altKey) return;
     e.preventDefault();
     const step = e.shiftKey ? 0.05 : 0.01;
-    move({ x: box.cx / canvas.w + v[0] * step, y: box.cy / canvas.h + v[1] * step });
+    move({ x: box.cx / canvas.w + v[0] * step, y: box.cy / canvas.h + v[1] * step }, `overlay-nudge:${overlay.id}`);
   };
 
   return (

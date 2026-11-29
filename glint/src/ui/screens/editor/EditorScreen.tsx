@@ -15,7 +15,7 @@ import { PreviewStage } from './shell/PreviewStage';
 import { PlaybackBar } from './shell/PlaybackBar';
 import { ShortcutsModal, useEditorShortcuts } from './shell/shortcuts';
 import { EditorError, EditorSkeleton } from './shell/EditorStates';
-import { resetPreview, stopEditingOverlay } from './shell/previewStore';
+import { resetPreview, stopEditingOverlay, usePreview } from './shell/previewStore';
 import './shell/editor.css';
 
 /** "Auto-zoom added 3 zooms" with proper plural forms (EN: one/other, RU: one/few/many). */
@@ -100,7 +100,8 @@ function useAutoZoomToast(): void {
           } else {
             toast.info(t('editor.autoZoom.none'), { id: 'ed-autozoom' });
           }
-        } else if (cur === 'error') {
+        } else if (cur === 'error' && !usePreview.getState().loadError) {
+          // (When the recording itself can't be decoded the stage already explains it.)
           toast.error(t('editor.autoZoom.error'), { id: 'ed-autozoom', description: t('editor.autoZoom.errorHint') });
         }
       }),

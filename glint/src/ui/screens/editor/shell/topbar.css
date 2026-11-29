@@ -1,0 +1,195 @@
+/* Editor top bar. Prefix: ed-topbar / ed-name / ed-save */
+
+.ed-topbar {
+  position: relative;
+  z-index: var(--z-raised);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+  min-width: 0;
+  padding: 0 var(--space-12) 0 var(--space-8);
+  background: var(--surface-1);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.ed-topbar__left,
+.ed-topbar__right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.ed-topbar__left {
+  flex: 1 1 auto;
+}
+
+.ed-topbar__right {
+  flex: 0 0 auto;
+}
+
+.ed-topbar__group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ed-topbar__logo {
+  display: inline-flex;
+  flex: 0 0 auto;
+  padding: var(--space-4);
+  border-radius: var(--radius-control);
+  transition: transform var(--dur-base) var(--ease-spring);
+}
+
+.ed-topbar__logo:hover {
+  transform: rotate(-8deg) scale(1.06);
+}
+
+.ed-topbar__divider {
+  flex: 0 0 auto;
+  width: 1px;
+  height: 20px;
+  margin: 0 var(--space-6);
+  background: var(--border);
+}
+
+.ed-topbar__export {
+  margin-left: var(--space-6);
+}
+
+@media (min-width: 1200px) {
+  .ed-topbar__inspector-toggle {
+    display: none;
+  }
+}
+
+/* ---------- Project name ---------- */
+.ed-name {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  min-width: 0;
+  max-width: min(420px, 36vw);
+  height: var(--control-md);
+  padding: 0 var(--space-8);
+  color: var(--text);
+  font-size: var(--fs-base);
+  font-weight: var(--fw-medium);
+  letter-spacing: var(--tracking-snug);
+  border-radius: var(--radius-control);
+  transition: background var(--dur-fast) var(--ease-out);
+}
+
+button.ed-name:hover {
+  background: var(--hover);
+}
+
+.ed-name__text {
+  min-width: 0;
+}
+
+.ed-name__icon {
+  flex: 0 0 auto;
+  width: 13px;
+  height: 13px;
+  color: var(--text-3);
+  opacity: 0;
+  transform: translateX(-2px);
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
+}
+
+.ed-name:hover .ed-name__icon,
+.ed-name:focus-visible .ed-name__icon {
+  opacity: 1;
+  transform: none;
+}
+
+/* Auto-sizing input: an invisible sizer span sets the width, the input overlays it. */
+.ed-name--editing {
+  display: inline-grid;
+  padding: 0;
+}
+
+.ed-name__sizer,
+.ed-name__input {
+  grid-area: 1 / 1;
+  min-width: 80px;
+  padding: 0 var(--space-8);
+  font: inherit;
+  letter-spacing: inherit;
+  white-space: pre;
+}
+
+.ed-name__sizer {
+  visibility: hidden;
+  overflow: hidden;
+}
+
+.ed-name__input {
+  width: 100%;
+  height: var(--control-md);
+  color: var(--text);
+  background: var(--input-bg);
+  border: 1px solid var(--border-focus);
+  border-radius: var(--radius-control);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  outline: none;
+}
+
+/* ---------- Save status ---------- */
+.ed-save {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-6);
+  height: 24px;
+  padding: 0 var(--space-8);
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  border-radius: var(--radius-full);
+  transition: color var(--dur-base) var(--ease-out);
+}
+
+.ed-save:focus-visible {
+  outline-offset: 0;
+}
+
+.ed-save__icon {
+  width: 14px;
+  height: 14px;
+}
+
+.ed-save--saving {
+  color: var(--text-2);
+}
+
+.ed-save__dot {
+  width: 6px;
+  height: 6px;
+  margin: 0 var(--space-4);
+  background: var(--accent);
+  border-radius: var(--radius-full);
+  animation: g-pulse 1.2s var(--ease-in-out) infinite;
+}
+
+.ed-save--error {
+  color: var(--danger-text);
+  background: var(--danger-soft);
+}
+
+@media (max-width: 1100px) {
+  .ed-save--saved .ed-save__label,
+  .ed-save--saving .ed-save__label {
+    display: none;
+  }
+
+  .ed-name {
+    max-width: 28vw;
+  }
+}

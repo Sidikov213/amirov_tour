@@ -97,7 +97,9 @@ function AutoZoomChip() {
     <div className="ed-az-chip" role="status" aria-live="polite">
       <Sparkles className="ed-az-chip__icon" aria-hidden="true" />
       <span className="ed-az-chip__label">{t('editor.autoZoom.running')}</span>
-      <span className="ed-az-chip__pct tabular">{percent}%</span>
+      <span className="ed-az-chip__pct tabular" aria-hidden="true">
+        {percent}%
+      </span>
       <span className="ed-az-chip__bar" aria-hidden="true">
         <span style={{ transform: `scaleX(${Math.max(0.02, percent / 100)})` }} />
       </span>
@@ -138,7 +140,6 @@ function VolumeControl() {
       />
       <Slider
         className="ed-volume__slider"
-        layout="inline"
         showValue={false}
         min={0}
         max={1}

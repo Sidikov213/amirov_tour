@@ -4,6 +4,7 @@
  * layer (menu, popover, modal) is open.
  */
 import { useEffect } from 'react';
+import { OVERLAY_FADE } from '../../../../core/timeline';
 import { useEditor } from '../../../../state/editorStore';
 import { useEditorUI } from '../../../../app/uiStore';
 import { player } from '../../../../app/player';
@@ -44,8 +45,14 @@ export function addTextAtPlayhead(): void {
   if (!s.project || s.project.kind !== 'video') return;
   if (s.playing) player.pause();
   s.addOverlayAtPlayhead(t('editor.defaultText'));
-  const sel = useEditor.getState().selection;
-  if (sel?.kind === 'overlay') startEditingOverlay(sel.id, true);
+  const after = useEditor.getState();
+  const sel = after.selection;
+  if (sel?.kind !== 'overlay') return;
+  const o = after.project?.overlays.find((x) => x.id === sel.id);
+  // New overlays start at the playhead and fade in from there: step past the fade so the text is
+  // fully visible in the paused preview once typing is done.
+  if (o && after.playhead < o.start + OVERLAY_FADE && o.start + OVERLAY_FADE < o.end) player.seek(o.start + OVERLAY_FADE);
+  startEditingOverlay(sel.id, true);
 }
 
 export function useEditorShortcuts(): void {
