@@ -670,13 +670,23 @@
   font-weight: var(--fw-semibold);
 }
 
+/* One line: the relative time truncates first, the resolution never wraps onto a line of its own. */
 .home-card__meta {
   display: flex;
-  flex-wrap: wrap;
-  column-gap: var(--space-6);
+  min-width: 0;
   white-space: nowrap;
   color: var(--text-3);
   font-size: var(--fs-sm);
+}
+
+.home-card__res {
+  flex: none;
+}
+
+.home-card__res::before {
+  content: '·';
+  content: '·' / '';
+  margin-inline: var(--space-6);
 }
 
 .home-card__menu {

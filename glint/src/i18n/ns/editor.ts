@@ -60,7 +60,8 @@ const messages: Messages = {
     'editor.webcam.hint': 'Drag to move · drop near a corner to snap',
     'editor.text.label': 'Text: {text}',
     'editor.text.hint': 'Double-click to edit',
-    'editor.text.editLabel': 'Edit text. Enter to finish, Shift+Enter for a new line, Esc to cancel',
+    'editor.text.editLabel': 'Edit text. Enter or Esc to finish, Shift+Enter for a new line',
+    'editor.text.finishHint': 'Enter or Esc to finish · Shift+Enter for a new line',
     'editor.defaultText': 'Your text here',
 
     // Playback bar
@@ -120,7 +121,7 @@ const messages: Messages = {
     'editor.shortcuts.redo': 'Redo',
     'editor.shortcuts.timelineZoom': 'Zoom timeline in / out',
     'editor.shortcuts.export': 'Export',
-    'editor.shortcuts.escape': 'Deselect · leave crop mode',
+    'editor.shortcuts.escape': 'Deselect / exit crop',
     'editor.shortcuts.help': 'Show this list',
   },
   ru: {
@@ -170,8 +171,9 @@ const messages: Messages = {
     'editor.webcam.hint': 'Перетащите, чтобы переместить · у угла окно примагнитится',
     'editor.text.label': 'Текст: {text}',
     'editor.text.hint': 'Двойной клик — изменить',
-    'editor.text.editLabel': 'Редактирование текста. Enter — готово, Shift+Enter — новая строка, Esc — отмена',
-    'editor.defaultText': 'Ваш текст',
+    'editor.text.editLabel': 'Редактирование текста. Enter или Esc — готово, Shift+Enter — новая строка',
+    'editor.text.finishHint': 'Enter или Esc — готово · Shift+Enter — новая строка',
+    'editor.defaultText': 'Ваш текст здесь',
 
     'editor.playback.label': 'Воспроизведение',
     'editor.playback.play': 'Воспроизвести',
@@ -228,7 +230,7 @@ const messages: Messages = {
     'editor.shortcuts.redo': 'Повторить',
     'editor.shortcuts.timelineZoom': 'Масштаб таймлайна: крупнее / мельче',
     'editor.shortcuts.export': 'Экспорт',
-    'editor.shortcuts.escape': 'Снять выделение · выйти из обрезки',
+    'editor.shortcuts.escape': 'Снять выделение / выйти из обрезки',
     'editor.shortcuts.help': 'Показать этот список',
   },
 };

@@ -305,8 +305,13 @@ export function useIndicator(
     const raf = requestAnimationFrame(() => {
       c.dataset.ready = 'true';
     });
+    // Watch the items too, not just the container: content-sized items reflow on their own when a
+    // label changes (locale switch, web font swap) while the container keeps its width.
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
     ro?.observe(c);
+    for (const item of Array.from(c.children)) {
+      if (item.getAttribute('aria-hidden') !== 'true') ro?.observe(item);
+    }
     return () => {
       cancelAnimationFrame(raf);
       ro?.disconnect();

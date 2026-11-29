@@ -4,8 +4,17 @@
  */
 import { useId, useState, type KeyboardEvent } from 'react';
 import { Check } from 'lucide-react';
-import { useT } from '../../i18n';
-import { colorFormatOf, displayColor, formatColor, luminance, parseColor, sameColor, toHex6 } from './color';
+import { useT, type Params } from '../../i18n';
+import {
+  colorFormatOf,
+  describeColor,
+  displayColor,
+  formatColor,
+  luminance,
+  parseColor,
+  sameColor,
+  toHex6,
+} from './color';
 import { cx } from './utils';
 
 export interface ColorInputProps {
@@ -21,6 +30,18 @@ export interface ColorInputProps {
   disabled?: boolean;
   'aria-label'?: string;
   className?: string;
+}
+
+/** "light orange", "white, 18% opacity": swatches are announced by name, not by their CSS value. */
+function colorName(t: (key: string, params?: Params) => string, value: string): string {
+  const c = parseColor(value);
+  if (!c) return value;
+  const d = describeColor(c);
+  const base = t(`common.color.${d.name}`);
+  const toned = d.tone ? t(`common.color.${d.tone}`, { color: base }) : base;
+  return d.opacity < 100 && d.name !== 'transparent'
+    ? t('common.color.translucent', { color: toned, opacity: d.opacity })
+    : toned;
 }
 
 export function ColorInput({
@@ -109,15 +130,16 @@ export function ColorInput({
             const c = parseColor(s);
             const selected = sameColor(s, value);
             const dark = c ? luminance(c) > 0.55 && c.a > 0.5 : false;
+            const name = colorName(t, s);
             return (
               <button
                 key={s}
                 type="button"
                 className={cx('g-color__preset', selected && 'is-selected')}
                 style={{ ['--g-swatch' as string]: s }}
-                aria-label={t('common.useColor', { color: s })}
+                aria-label={t('common.useColor', { color: name })}
                 aria-pressed={selected}
-                title={s}
+                title={`${name} (${displayColor(s)})`}
                 disabled={disabled}
                 onClick={() => {
                   onChange(s);

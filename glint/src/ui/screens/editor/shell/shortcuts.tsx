@@ -4,7 +4,6 @@
  * layer (menu, popover, modal) is open.
  */
 import { useEffect } from 'react';
-import { OVERLAY_FADE } from '../../../../core/timeline';
 import { useEditor } from '../../../../state/editorStore';
 import { useEditorUI } from '../../../../app/uiStore';
 import { player } from '../../../../app/player';
@@ -12,7 +11,8 @@ import { t, useT } from '../../../../i18n';
 import { Kbd, Modal, openLayerCount } from '../../../kit';
 import { applyCrop, cancelCrop } from './overlays/CropEditor';
 import { toggleFullscreen } from './PlaybackBar';
-import { startEditingOverlay, stopEditingOverlay, usePreview } from './previewStore';
+import { addTextAt, addZoomAt } from '../timeline/actions';
+import { stopEditingOverlay, usePreview } from './previewStore';
 import './shortcuts.css';
 
 const FRAME = 1 / 30;
@@ -30,6 +30,34 @@ function isTypingTarget(el: EventTarget | null): boolean {
   return false;
 }
 
+const NAV_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown']);
+const VALUE_ROLES = ['slider', 'spinbutton'];
+const NAV_ROLES = [...VALUE_ROLES, 'radio', 'tab', 'option', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'treeitem', 'gridcell'];
+const NAV_CONTAINERS = '[role="radiogroup"],[role="tablist"],[role="listbox"],[role="menu"],[role="menubar"],[role="tree"],[role="grid"]';
+
+/** Value controls (sliders, spinners): their keys adjust the value, never the timeline or selection. */
+function isValueControl(el: HTMLElement): boolean {
+  if (el.tagName === 'INPUT') return (el as HTMLInputElement).type === 'range';
+  const role = el.getAttribute('role');
+  return !!role && VALUE_ROLES.includes(role);
+}
+
+/**
+ * Does the focused element handle `key` itself? Native range/radio inputs move their value with the
+ * arrow keys without calling preventDefault(), so the global handler must step aside or keyboard
+ * users could never adjust a slider. Composite widgets (radio groups, tabs, menus) own arrows too,
+ * and Delete/Backspace on a value control must not delete the selected clip or zoom.
+ */
+function ownsKey(el: EventTarget | null, key: string): boolean {
+  if (!(el instanceof HTMLElement)) return false;
+  if (key === 'Delete' || key === 'Backspace') return isValueControl(el);
+  if (!NAV_KEYS.has(key)) return false;
+  if (isValueControl(el)) return true;
+  if (el.tagName === 'INPUT' && (el as HTMLInputElement).type === 'radio') return true;
+  const role = el.getAttribute('role');
+  return (!!role && NAV_ROLES.includes(role)) || !!el.closest(NAV_CONTAINERS);
+}
+
 /** Elements whose own Space/Enter activation must win over "play/pause". */
 function ownsSpace(el: EventTarget | null): boolean {
   if (!(el instanceof HTMLElement)) return false;
@@ -37,22 +65,6 @@ function ownsSpace(el: EventTarget | null): boolean {
   if (role && ['switch', 'checkbox', 'radio', 'slider', 'option', 'menuitem', 'menuitemcheckbox', 'tab', 'spinbutton'].includes(role)) return true;
   const tag = el.tagName;
   return tag === 'INPUT' || tag === 'A';
-}
-
-/** Add a text overlay at the playhead with a translated default and start typing into it. */
-export function addTextAtPlayhead(): void {
-  const s = useEditor.getState();
-  if (!s.project || s.project.kind !== 'video') return;
-  if (s.playing) player.pause();
-  s.addOverlayAtPlayhead(t('editor.defaultText'));
-  const after = useEditor.getState();
-  const sel = after.selection;
-  if (sel?.kind !== 'overlay') return;
-  const o = after.project?.overlays.find((x) => x.id === sel.id);
-  // New overlays start at the playhead and fade in from there: step past the fade so the text is
-  // fully visible in the paused preview once typing is done.
-  if (o && after.playhead < o.start + OVERLAY_FADE && o.start + OVERLAY_FADE < o.end) player.seek(o.start + OVERLAY_FADE);
-  startEditingOverlay(sel.id, true);
 }
 
 export function useEditorShortcuts(): void {
@@ -64,7 +76,7 @@ export function useEditorShortcuts(): void {
       if (openLayerCount() > 0) return;
       const ui = useEditorUI.getState();
       if (ui.exportOpen || ui.shortcutsOpen) return;
-      if (isTypingTarget(e.target)) return;
+      if (isTypingTarget(e.target) || ownsKey(e.target, e.key)) return;
       const ed = useEditor.getState();
       const project = ed.project;
       if (!project || ed.status !== 'ready') return;
@@ -189,12 +201,12 @@ export function useEditorShortcuts(): void {
       }
       if (lower === 'z' && !e.shiftKey) {
         handled();
-        ed.addZoomAtPlayhead();
+        addZoomAt(ed.playhead);
         return;
       }
       if (lower === 't' && !e.shiftKey) {
         handled();
-        addTextAtPlayhead();
+        addTextAt(ed.playhead);
         return;
       }
       if (key === '+' || key === '=') {

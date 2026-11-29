@@ -31,10 +31,14 @@ function plural(base: string, count: number): string {
   return text === key ? t(`${base}.other`, { count }) : text;
 }
 
+/** Toasts that belong to the open project: they must not outlive it (their actions act on "the" project). */
+const PROJECT_TOASTS = ['ed-autozoom', 'ed-playback-error', 'tl-zoom-full'];
+
 function useProjectLifecycle(projectId: string): void {
   useEffect(() => {
     void useEditor.getState().open(projectId);
     return () => {
+      for (const id of PROJECT_TOASTS) toast.dismiss(id);
       const ui = useEditorUI.getState();
       ui.setCropMode(false);
       ui.setExportOpen(false);
@@ -84,6 +88,7 @@ function useAutoZoomToast(): void {
           const count = s.autoZoom.found;
           if (count > 0) {
             const produced = s.project;
+            const projectId = produced?.id;
             toast.success(plural('editor.autoZoom.added', count), {
               id: 'ed-autozoom',
               description: t('editor.autoZoom.addedHint'),
@@ -91,6 +96,8 @@ function useAutoZoomToast(): void {
                 label: t('common.undo'),
                 onClick: () => {
                   const st = useEditor.getState();
+                  // A stale toast must never touch another project (it is also dismissed on close).
+                  if (!st.project || st.project.id !== projectId) return;
                   // Undo exactly the auto-zoom step if nothing else happened since; otherwise just remove auto zooms.
                   if (st.project === produced) st.undo();
                   else st.clearAutoZooms();

@@ -3,13 +3,14 @@ import { Badge, Button, ColorInput, IconButton, Segmented, Slider, Switch, TextA
 import { useT } from '../../../../../i18n';
 import { useEditor } from '../../../../../state/editorStore';
 import { player } from '../../../../../app/player';
-import { clipOutputDuration, clipOutputStarts, formatTime, sourceToOutput } from '../../../../../core/timeline';
+import { MAX_SPEED, clipOutputDuration, clipOutputStarts, formatTime } from '../../../../../core/timeline';
 import type { OverlayStyle, Point, TextOverlay, ZoomMode, ZoomSegment } from '../../../../../core/types';
 import { clampCenter } from '../../../../../core/camera';
 import { FocusPicker } from './FocusPicker';
-import { useSec } from '../shared';
+import { num, times, useSec, zoomOutputRange } from '../shared';
 
-const SPEEDS = [0.5, 1, 1.5, 2, 4, 8];
+/** Quick picks; any other speed (e.g. set from the timeline menu) is shown as "custom" under them. */
+const SPEEDS = [0.5, 1, 1.5, 2, 4, 8, MAX_SPEED];
 const OVERLAY_SWATCHES = ['#ffffff', '#111118', '#ffd36e', '#ff7a59', '#b45cff', '#3dd68c', '#7aa7ff'];
 const BG_SWATCHES = ['rgba(17, 17, 24, 0.78)', 'rgba(0, 0, 0, 0.6)', 'rgba(255, 255, 255, 0.9)', '#ffd36e', '#ff7a59', '#b45cff', 'rgba(0, 0, 0, 0)'];
 const GRID_X = [0.2, 0.5, 0.8];
@@ -68,7 +69,8 @@ function ZoomPanel({ id }: { id: string }) {
   const z = useEditor((s) => s.project?.zooms.find((x) => x.id === id));
   const clips = useEditor((s) => s.project?.clips);
   if (!z || !clips) return null;
-  const out = sourceToOutput(clips, z.start);
+  // Zooms live in source time; show them in output time, as on the timeline (sped-up clips shorten them).
+  const range = zoomOutputRange(clips, z);
   const update = (patch: Partial<ZoomSegment>) => useEditor.getState().updateZoom(id, patch);
   return (
     <Card
@@ -87,9 +89,9 @@ function ZoomPanel({ id }: { id: string }) {
         value={Math.min(4, Math.max(1.1, z.scale))}
         min={1.1}
         max={4}
-        step={0.05}
+        step={0.1}
         defaultValue={1.8}
-        format={(v) => `${v.toFixed(2).replace(/0$/, '')}×`}
+        format={(v) => times(v)}
         onChange={(scale) => update({ scale, focus: clampCenter(z.focus, scale) })}
       />
       <div className="insp-field-col">
@@ -112,11 +114,12 @@ function ZoomPanel({ id }: { id: string }) {
         <FocusPicker zoomId={id} scale={z.scale} focus={z.focus} time={z.start} />
       </div>
       <div className="insp-readouts">
-        <Readout label={t('inspector.sel.start')} value={formatTime(out ?? z.start)} />
-        <Readout label={t('inspector.sel.duration')} value={sec(z.end - z.start)} />
+        <Readout label={t('inspector.sel.start')} value={range ? formatTime(range.start) : '—'} />
+        <Readout label={t('inspector.sel.duration')} value={range ? sec(range.end - range.start) : '—'} />
       </div>
+      {!range && <p className="insp-hint">{t('inspector.zoom.cutOut')}</p>}
       <div className="insp-row insp-row--between">
-        <Button size="sm" variant="secondary" icon={<ArrowRightToLine size={14} />} onClick={() => player.seek(out ?? 0)}>
+        <Button size="sm" variant="secondary" icon={<ArrowRightToLine size={14} />} disabled={!range} onClick={() => range && player.seek(range.start)}>
           {t('inspector.sel.jump')}
         </Button>
         <DeleteButton label={t('inspector.sel.delete')} onClick={() => useEditor.getState().removeZoom(id)} />
@@ -146,10 +149,10 @@ function ClipPanel({ id }: { id: string }) {
           size="sm"
           aria-label={t('inspector.clip.speed')}
           value={clip.speed}
-          options={SPEEDS.map((s) => ({ value: s, label: `${s}×` }))}
+          options={SPEEDS.map((s) => ({ value: s, label: times(s, 2) }))}
           onChange={(speed) => useEditor.getState().setClipSpeed(id, speed)}
         />
-        {!known && <p className="insp-hint">{t('inspector.clip.customSpeed', { speed: Math.round(clip.speed * 100) / 100 })}</p>}
+        {!known && <p className="insp-hint">{t('inspector.clip.customSpeed', { speed: num(clip.speed, 2) })}</p>}
       </div>
       <Switch checked={!!clip.muted} onChange={() => useEditor.getState().toggleClipMute(id)} label={t('inspector.clip.mute')} description={hasAudio ? undefined : t('inspector.clip.noAudio')} disabled={!hasAudio} />
       <div className="insp-readouts">
@@ -198,7 +201,7 @@ function OverlayPanel({ id }: { id: string }) {
           onChange={(style) => update({ style })}
         />
       </div>
-      <Slider label={t('inspector.text.size')} value={Math.round(o.size * 1000) / 10} min={2} max={15} step={0.5} defaultValue={4.5} format={(v) => `${v}%`} onChange={(v) => update({ size: v / 100 })} />
+      <Slider label={t('inspector.text.size')} value={Math.round(o.size * 1000) / 10} min={2} max={15} step={0.5} defaultValue={4.5} format={(v) => `${num(v, 1)}%`} onChange={(v) => update({ size: v / 100 })} />
       <div className="insp-colors">
         <div className="insp-field-col">
           <span className="insp-label">{t('inspector.text.color')}</span>

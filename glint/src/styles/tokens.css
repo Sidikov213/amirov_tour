@@ -79,7 +79,7 @@
 
   --text: #ededf3;
   --text-2: #a1a1b5;
-  --text-3: #6b6b80;
+  --text-3: #84849a; /* >= 4.5:1 on --bg … --surface-3 and popovers (WCAG AA small text) */
   --text-disabled: #4a4a5a;
   --text-inverse: #0a0a0f;
 
@@ -264,7 +264,7 @@
 
   --text: #14141b;
   --text-2: #55556a;
-  --text-3: #8a8a9e;
+  --text-3: #6a6a7e; /* >= 4.5:1 on every light surface */
   --text-disabled: #b6b6c4;
   --text-inverse: #ffffff;
 

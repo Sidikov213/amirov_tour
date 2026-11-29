@@ -1,13 +1,13 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Plus, Sparkles, Trash2, WandSparkles } from 'lucide-react';
 import { Badge, Button, Progress, Section, Segmented, Switch, cx } from '../../../../kit';
 import { useT } from '../../../../../i18n';
 import { useEditor } from '../../../../../state/editorStore';
 import { player } from '../../../../../app/player';
 import { ease } from '../../../../../core/camera';
-import { formatTime, sourceToOutput } from '../../../../../core/timeline';
+import { formatTime } from '../../../../../core/timeline';
 import type { ZoomEasing } from '../../../../../core/types';
-import { Hint, ScaledSlider, patchSettings, useRafLoop, useReducedMotion } from '../shared';
+import { Hint, ScaledSlider, num, patchSettings, plural, times, useRafLoop, useReducedMotion, zoomOutputRange } from '../shared';
 
 const EASINGS: ZoomEasing[] = ['smooth', 'snappy', 'cinematic', 'linear'];
 
@@ -45,6 +45,13 @@ function AutoZoomCard() {
   const autoCount = useEditor((s) => s.project?.zooms.filter((z) => z.auto).length ?? 0);
   const [sens, setSens] = useState(sensitivityMemory);
   const running = auto.status === 'running';
+  // Status line under the buttons: progress, the error, or what auto-zoom put on the timeline
+  // (also after a reload, when the run itself is long gone). Empty otherwise, and then collapsed.
+  let status: ReactNode = null;
+  if (running) status = <Progress value={auto.progress} size="xs" label={t('inspector.camera.analyzing')} />;
+  else if (auto.status === 'error') status = <span className="insp-status insp-status--err">{t('inspector.camera.autoError')}</span>;
+  else if (autoCount > 0) status = <span className="insp-status insp-status--ok">{plural('inspector.camera.onTimeline', autoCount)}</span>;
+  else if (auto.status === 'done' && auto.found === 0) status = <span className="insp-status">{t('inspector.camera.foundNone')}</span>;
   return (
     <Section title={t('inspector.camera.auto')} icon={<Sparkles size={14} />}>
       <div className="insp-autocard">
@@ -73,9 +80,7 @@ function AutoZoomCard() {
           </Button>
         </div>
         <div aria-live="polite" className="insp-autostatus">
-          {running && <Progress value={auto.progress} size="xs" label={t('inspector.camera.analyzing')} />}
-          {!running && auto.status === 'done' && <span className="insp-status insp-status--ok">{t('inspector.camera.found', { count: autoCount })}</span>}
-          {!running && auto.status === 'error' && <span className="insp-status insp-status--err">{t('inspector.camera.autoError')}</span>}
+          {status}
         </div>
       </div>
     </Section>
@@ -118,7 +123,7 @@ function CurvePreview({ easing, duration }: { easing: ZoomEasing; duration: numb
   };
   useRafLoop(frame, !reduced);
   return (
-    <div className="insp-curve" role="img" aria-label={t('inspector.camera.curveLabel', { name: t(`inspector.camera.easing.${easing}`), s: duration.toFixed(2) })}>
+    <div className="insp-curve" role="img" aria-label={t('inspector.camera.curveLabel', { name: t(`inspector.camera.easing.${easing}`), s: num(duration, 2) })}>
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
         <line x1={X0} y1={H - 8} x2={X1} y2={H - 8} className="insp-curve__axis" />
         <line x1={X0} y1={8} x2={X1} y2={8} className="insp-curve__axis" />
@@ -136,7 +141,6 @@ function ZoomList() {
   const zooms = useEditor((s) => s.project?.zooms);
   const clips = useEditor((s) => s.project?.clips);
   const sel = useEditor((s) => s.selection);
-  const outStart = (start: number) => (clips ? sourceToOutput(clips, start) : null);
   return (
     <Section title={t('inspector.camera.zooms')} actions={zooms?.length ? <Badge size="sm">{zooms.length}</Badge> : undefined}>
       <Button size="sm" variant="secondary" fullWidth icon={<Plus size={14} />} onClick={() => useEditor.getState().addZoomAtPlayhead()}>
@@ -147,7 +151,7 @@ function ZoomList() {
       ) : (
         <ul className="insp-list" aria-label={t('inspector.camera.zooms')}>
           {zooms.map((z) => {
-            const out = outStart(z.start);
+            const out = clips ? zoomOutputRange(clips, z) : null;
             const selected = sel?.kind === 'zoom' && sel.id === z.id;
             return (
               <li key={z.id}>
@@ -157,12 +161,12 @@ function ZoomList() {
                   aria-current={selected || undefined}
                   onClick={() => {
                     useEditor.getState().select({ kind: 'zoom', id: z.id });
-                    player.seek(out ?? 0);
+                    if (out) player.seek(out.start);
                   }}
                 >
-                  <span className="insp-listitem__time tabular">{formatTime(out ?? z.start)}</span>
+                  <span className="insp-listitem__time tabular">{out ? formatTime(out.start) : '—'}</span>
                   <span className="insp-listitem__main">
-                    <span className="tabular">{z.scale.toFixed(1)}×</span>
+                    <span className="tabular">{times(z.scale)}</span>
                     <span className="insp-listitem__sub">{z.mode === 'follow' ? t('inspector.zoom.mode.follow') : t('inspector.zoom.mode.fixed')}</span>
                   </span>
                   {z.auto && (

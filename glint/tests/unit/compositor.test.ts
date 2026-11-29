@@ -9,7 +9,7 @@ import {
   type Ctx2D,
 } from '../../src/core/render/compositor';
 import { BACKGROUND_PRESETS, backgroundToCss, getPreset, meshBlobs } from '../../src/core/render/backgrounds';
-import { chromeRatio, sourceCropRect } from '../../src/core/render/layout';
+import { autoStandardAspect, chromeRatio, sourceCropRect } from '../../src/core/render/layout';
 import { parseColor } from '../../src/core/render/color';
 import type { AspectRatio, CameraState, Layout, ProjectSettings, Rect, Size, TextOverlay, WindowChrome } from '../../src/core/types';
 
@@ -64,16 +64,34 @@ describe('getOutputSize', () => {
     expect(getOutputSize(settings({ aspect }), SCREEN, 1080)).toEqual(expected);
   });
 
-  it('auto: short side is the target, card keeps the source aspect with equal padding on every side', () => {
+  it('auto: a 16:9 recording exports a standard 16:9 canvas, padding fitted inside', () => {
     const s = settings();
-    const out = getOutputSize(s, SCREEN, 1080);
-    expect(out.h).toBe(1080);
-    expect(isEven(out.w)).toBe(true);
-    // Card 16:9 filling 1080·(1-2p) in height, plus 2·p·1080 horizontally.
-    expect(out.w).toBe(2 * Math.round((1080 * 0.84 * (16 / 9) + 2 * 0.08 * 1080) / 2));
-    const l = computeLayout(s, SCREEN, out);
+    expect(getOutputSize(s, SCREEN, 1080)).toEqual({ w: 1920, h: 1080 });
+    expect(autoStandardAspect(s, SCREEN)?.label).toBe('16:9');
+    const l = computeLayout(s, SCREEN, { w: 1920, h: 1080 });
+    // Card keeps the source aspect, fills the padded height and is centered horizontally.
+    expect(l.content.w / l.content.h).toBeCloseTo(16 / 9, 6);
     expect(l.card.y).toBeCloseTo(0.08 * 1080, 6);
-    expect(Math.abs(l.card.x - 0.08 * 1080)).toBeLessThan(1);
+    expect(l.card.x).toBeGreaterThanOrEqual(0.08 * 1080 - 1e-6);
+    expect(l.card.x * 2 + l.card.w).toBeCloseTo(1920, 6);
+  });
+
+  it.each<[Size, string, Size]>([
+    [{ w: 1440, h: 900 }, '16:10', { w: 1728, h: 1080 }],
+    [{ w: 1366, h: 768 }, '16:9', { w: 1920, h: 1080 }],
+    [{ w: 2560, h: 1664 }, '16:10', { w: 1728, h: 1080 }],
+    [{ w: 1024, h: 768 }, '4:3', { w: 1440, h: 1080 }],
+    [{ w: 1000, h: 1000 }, '1:1', { w: 1080, h: 1080 }],
+    [{ w: 1080, h: 1920 }, '9:16', { w: 1080, h: 1920 }],
+  ])('auto: %o snaps to %s', (screen, label, expected) => {
+    const s = settings({}, { chrome: 'macos-dark' });
+    expect(autoStandardAspect(s, screen)?.label).toBe(label);
+    expect(getOutputSize(s, screen, 1080)).toEqual(expected);
+  });
+
+  it('auto: a crop close to 16:9 (menu bar cut off) still snaps to 16:9', () => {
+    const s = settings({ crop: { x: 0, y: 0.03, w: 1, h: 0.97 } });
+    expect(getOutputSize(s, SCREEN, 1080)).toEqual({ w: 1920, h: 1080 });
   });
 
   it('auto with no padding equals the source size', () => {
@@ -90,14 +108,17 @@ describe('getOutputSize', () => {
     expect(l.content.w / l.content.h).toBeCloseTo(480 / 1080, 6);
   });
 
-  it('auto: chrome adds room so the content keeps its exact aspect', () => {
+  it('auto: a non-standard (ultra-wide) source keeps its aspect, with room for padding and chrome', () => {
+    const wide: Size = { w: 2560, h: 1080 };
     const s = settings({}, { chrome: 'macos-dark' });
-    const out = getOutputSize(s, SCREEN, 1080);
-    const l = computeLayout(s, SCREEN, out);
-    expect(l.content.w / l.content.h).toBeCloseTo(16 / 9, 6);
-    expect(l.chromeHeight).toBeCloseTo(0.042 * l.card.w, 6);
-    // Fills the height exactly (padding top & bottom), width within rounding.
-    expect(l.card.y).toBeCloseTo(0.08 * 1080, 6);
+    expect(autoStandardAspect(s, wide)).toBeNull();
+    const out = getOutputSize(s, wide, 1080);
+    expect(out.h).toBe(1080);
+    const l = computeLayout(s, wide, out);
+    expect(l.content.w / l.content.h).toBeCloseTo(2560 / 1080, 6);
+    expect(l.chromeHeight).toBeCloseTo(chromeRatio('macos-dark', 2560 / 1080) * l.card.w, 6);
+    // Equal padding on every side (within the even-pixel rounding of the width).
+    expect(Math.abs(l.card.y - 0.08 * 1080)).toBeLessThan(1);
     expect(Math.abs(l.card.x - 0.08 * 1080)).toBeLessThan(1);
   });
 

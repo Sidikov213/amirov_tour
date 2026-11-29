@@ -72,6 +72,24 @@ export function t(key: string, params?: Params): string {
   return raw.replace(/\{(\w+)\}/g, (_, k: string) => (k in params ? String(params[k]) : `{${k}}`));
 }
 
+/**
+ * File size in the current locale with binary steps: 195_584 → "191 KB" / "191 КБ",
+ * 4_404_019 → "4.2 MB" / "4,2 МБ". At most three integer digits; one decimal below 100.
+ */
+export function formatBytes(bytes: number): string {
+  const units = t('common.units.bytes').split('|');
+  let v = Number.isFinite(bytes) ? Math.max(0, bytes) : 0;
+  let i = 0;
+  while (Math.round(v) >= 1000 && i < units.length - 1) {
+    v /= 1024;
+    i++;
+  }
+  const digits = i === 0 || v >= 100 ? 0 : 1;
+  const num = new Intl.NumberFormat(current, { maximumFractionDigits: digits }).format(v);
+  // No-break space: the number and its unit never wrap apart.
+  return `${num}\u00a0${units[i]}`;
+}
+
 /** Re-renders the component when the locale changes. */
 export function useLocale(): [Locale, (l: Locale) => void] {
   const l = useSyncExternalStore(subscribe, getLocale, getLocale);

@@ -1178,12 +1178,14 @@
 }
 
 .g-seg--sm .g-seg__opt {
-  padding: 0 9px;
+  padding: 0 8px;
   font-size: var(--fs-sm);
 }
 
+/* Content-sized options that share the spare room. An equal split (`flex-basis: 0`) would ellipsize
+   the longest label ("Cinematic") in a narrow inspector while short ones ("Linear") sit half empty. */
 .g-seg--full .g-seg__opt {
-  flex: 1 1 0;
+  flex: 1 1 auto;
 }
 
 .g-seg__opt--icon {

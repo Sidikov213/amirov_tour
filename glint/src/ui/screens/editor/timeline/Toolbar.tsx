@@ -25,7 +25,7 @@ import { MIN_CLIP_DURATION, clampSpeed, clipIndexAtOutput } from '../../../../co
 import { useEditor } from '../../../../state/editorStore';
 import { useT } from '../../../../i18n';
 import { Button, Divider, IconButton, Menu, Slider, Spinner, Tooltip, cx, type MenuItem } from '../../../kit';
-import { addZoomAt, targetClip } from './actions';
+import { addTextAt, addZoomAt, targetClip } from './actions';
 import { formatSpeed } from './format';
 import { MAX_PPS, ppsToSlider, sliderToPps, useView } from './view';
 
@@ -284,7 +284,7 @@ export const TimelineToolbar = memo(function TimelineToolbar() {
           label={t('timeline.addText')}
           hint={t('timeline.addTextHint')}
           shortcut="T"
-          onClick={() => useEditor.getState().addOverlayAtPlayhead(t('timeline.defaultText'))}
+          onClick={() => addTextAt(useEditor.getState().playhead)}
         />
       </div>
 

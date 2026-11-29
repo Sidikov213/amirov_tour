@@ -1,9 +1,10 @@
 /** Small helpers shared by every inspector panel: store access, scaled sliders, hints. */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Slider, cx, formatNumber } from '../../../kit';
-import { useT } from '../../../../i18n';
+import { Slider, cx } from '../../../kit';
+import { getLocale, t, useT } from '../../../../i18n';
 import { useEditor, type DeepPartial } from '../../../../state/editorStore';
-import type { Background, ProjectSettings } from '../../../../core/types';
+import { sourceRangeToOutputRanges, type OutputRange } from '../../../../core/timeline';
+import type { Background, Clip, ProjectSettings, ZoomSegment } from '../../../../core/types';
 import './inspector.css';
 
 /** Update project settings; consecutive calls with the same key collapse into one undo step. */
@@ -19,10 +20,52 @@ export function setBackground(bg: Background, key?: string): void {
   );
 }
 
-/** Seconds formatter with a localized unit: sec(2.5) → "2.5 s" / "2,5 с" style. */
+const numberFormats = new Map<string, Intl.NumberFormat>();
+
+/**
+ * Locale-aware number (decimal comma in Russian). `maxDigits` fraction digits at most, `minDigits`
+ * at least: num(2.06, 1) → "2.1" / "2,1"; num(4, 1, 1) → "4.0" / "4,0".
+ * Components that call it re-render on a locale change through useT().
+ */
+export function num(v: number, maxDigits: number, minDigits = 0): string {
+  const locale = getLocale();
+  const key = `${locale}:${minDigits}:${maxDigits}`;
+  let f = numberFormats.get(key);
+  if (!f) {
+    f = new Intl.NumberFormat(locale === 'ru' ? 'ru-RU' : 'en-US', { minimumFractionDigits: minDigits, maximumFractionDigits: maxDigits, useGrouping: false });
+    numberFormats.set(key, f);
+  }
+  return f.format(Number.isFinite(v) ? v : 0);
+}
+
+/** Zoom factor / speed label: 2.06 → "2.1×", 0.5 → "0.5×" (ru: "0,5×"). */
+export const times = (v: number, digits = 1): string => `${num(v, digits)}×`;
+
+/** Seconds formatter with a localized unit: sec(2.5) → "2.5 s" / "2,5 с". Always `digits` decimals. */
 export function useSec(): (v: number, digits?: number) => string {
   const unit = useT()('inspector.unit.s');
-  return (v, digits = 1) => `${v.toFixed(digits)} ${unit}`;
+  return (v, digits = 1) => `${num(v, digits, digits)} ${unit}`;
+}
+
+/** Pick `base.one|few|many|other` by the current locale's plural rules (falls back to `.other`). */
+export function plural(base: string, count: number): string {
+  let rule = 'other';
+  try {
+    rule = new Intl.PluralRules(getLocale() === 'ru' ? 'ru-RU' : 'en-US').select(count);
+  } catch {
+    /* Intl unavailable: keep "other" */
+  }
+  const key = `${base}.${rule}`;
+  const text = t(key, { count });
+  return text === key ? t(`${base}.other`, { count }) : text;
+}
+
+/**
+ * Where a zoom shows up on the OUTPUT timeline (zooms are anchored to source time), exactly like the
+ * timeline draws it: the first visible piece. Null when the zoom lies entirely in a cut-out part.
+ */
+export function zoomOutputRange(clips: Clip[], z: Pick<ZoomSegment, 'start' | 'end'>): OutputRange | null {
+  return sourceRangeToOutputRanges(clips, z.start, z.end)[0] ?? null;
 }
 
 export const round = (v: number, digits = 3): number => {
@@ -61,7 +104,7 @@ export function ScaledSlider({ label, value, min, max, scale = 1, step = 1, unit
       step={step}
       defaultValue={defaultValue === undefined ? undefined : defaultValue * scale}
       disabled={disabled}
-      format={format ?? ((v) => `${formatNumber(v, prec)}${unit}`)}
+      format={format ?? ((v) => `${num(v, prec)}${unit}`)}
       onChange={(d) => onValue(Math.min(max, Math.max(min, d / scale)))}
     />
   );

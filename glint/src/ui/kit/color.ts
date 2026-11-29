@@ -143,3 +143,66 @@ export function luminance(c: RGBA): number {
   };
   return 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
 }
+
+export type ColorName =
+  | 'transparent'
+  | 'white'
+  | 'gray'
+  | 'black'
+  | 'red'
+  | 'orange'
+  | 'yellow'
+  | 'green'
+  | 'cyan'
+  | 'blue'
+  | 'purple'
+  | 'pink';
+
+export interface ColorDescription {
+  name: ColorName;
+  /** Light / dark variant ("light orange", "dark gray"); null for the plain hue. */
+  tone: 'light' | 'dark' | null;
+  /** Opacity in whole percent (100 = opaque). */
+  opacity: number;
+}
+
+/** Hue buckets (upper bound in degrees, exclusive); anything ≥ 345° wraps back to red. */
+const HUES: ReadonlyArray<[number, ColorName]> = [
+  [10, 'red'],
+  [40, 'orange'],
+  [70, 'yellow'],
+  [165, 'green'],
+  [195, 'cyan'],
+  [255, 'blue'],
+  [290, 'purple'],
+  [345, 'pink'],
+  [360, 'red'],
+];
+
+/**
+ * A coarse human name for a color, so preset swatches can be announced as "light orange" or
+ * "white, 18% opacity" (localized by the caller) instead of "#ffe2d6" / "rgba(255,255,255,0.18)".
+ */
+export function describeColor(c: RGBA): ColorDescription {
+  const opacity = Math.round(c.a * 100);
+  if (opacity === 0) return { name: 'transparent', tone: null, opacity: 0 };
+  const r = c.r / 255;
+  const g = c.g / 255;
+  const b = c.b / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const chroma = max - min;
+  const l = (max + min) / 2;
+  if (chroma < 0.1) {
+    if (l > 0.9) return { name: 'white', tone: null, opacity };
+    if (l < 0.13) return { name: 'black', tone: null, opacity };
+    return { name: 'gray', tone: l > 0.65 ? 'light' : l < 0.35 ? 'dark' : null, opacity };
+  }
+  let h: number;
+  if (max === r) h = ((g - b) / chroma + 6) % 6;
+  else if (max === g) h = (b - r) / chroma + 2;
+  else h = (r - g) / chroma + 4;
+  const deg = h * 60;
+  const name = HUES.find(([end]) => deg < end)?.[1] ?? 'red';
+  return { name, tone: l > 0.8 ? 'light' : l < 0.3 ? 'dark' : null, opacity };
+}

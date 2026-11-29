@@ -3,7 +3,7 @@
  * shortcuts help, inspector toggle (narrow screens) and the primary Export button.
  */
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { ArrowLeft, CircleAlert, CloudCheck, Download, Keyboard, PanelRightClose, PanelRightOpen, Pencil, Redo2, Undo2 } from 'lucide-react';
+import { ArrowLeft, CircleAlert, CircleCheck, Download, Keyboard, PanelRightClose, PanelRightOpen, Pencil, Redo2, Undo2 } from 'lucide-react';
 import { useEditor } from '../../../../state/editorStore';
 import { useEditorUI } from '../../../../app/uiStore';
 import { navigate } from '../../../../app/router';
@@ -136,6 +136,8 @@ function ProjectName() {
 
   useEffect(() => {
     if (editing) {
+      // A cancelled edit unmounts the input without a blur, so its "skip" flag would leak into this one.
+      skipCommit.current = false;
       inputRef.current?.focus();
       inputRef.current?.select();
     }
@@ -205,7 +207,7 @@ function SaveStatus() {
     <Tooltip content={hint} side="bottom">
       <span className={cx('ed-save', `ed-save--${status}`)} role="status" aria-live="polite" tabIndex={0}>
         {status === 'saving' && <span className="ed-save__dot" aria-hidden="true" />}
-        {status === 'saved' && <CloudCheck className="ed-save__icon" aria-hidden="true" />}
+        {status === 'saved' && <CircleCheck className="ed-save__icon" aria-hidden="true" />}
         {status === 'error' && <CircleAlert className="ed-save__icon" aria-hidden="true" />}
         <span className="ed-save__label">{label}</span>
       </span>

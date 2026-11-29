@@ -30,9 +30,9 @@ const messages: Messages = {
     'timeline.addZoom': 'Zoom',
     'timeline.addZoomHint': 'Add a zoom at the playhead',
     'timeline.addZoomFull': 'No room for a zoom here — move the playhead to a free spot',
+    'timeline.addZoomExisting': 'A zoom already covers this moment — it’s selected so you can edit it',
     'timeline.addText': 'Text',
     'timeline.addTextHint': 'Add text at the playhead',
-    'timeline.defaultText': 'Your text',
 
     // Auto-zoom
     'timeline.autoZoom': 'Auto-zoom',
@@ -107,9 +107,9 @@ const messages: Messages = {
     'timeline.addZoom': 'Зум',
     'timeline.addZoomHint': 'Добавить зум в позиции курсора',
     'timeline.addZoomFull': 'Здесь нет места для зума — переместите курсор на свободный участок',
+    'timeline.addZoomExisting': 'Здесь уже есть зум — он выделен, его можно настроить',
     'timeline.addText': 'Текст',
     'timeline.addTextHint': 'Добавить текст в позиции курсора',
-    'timeline.defaultText': 'Ваш текст',
 
     'timeline.autoZoom': 'Автозум',
     'timeline.autoZoomHint': 'Автозум сам найдёт главное и приблизит его',

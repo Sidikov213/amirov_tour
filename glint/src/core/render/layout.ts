@@ -88,15 +88,60 @@ function contentAspect(settings: ProjectSettings, screenSize: Size): number {
   return crop.w / crop.h;
 }
 
+/** A platform-friendly output ratio that aspect 'auto' snaps to. */
+export interface StandardAspect {
+  /** Display label, e.g. '16:9'. */
+  label: string;
+  /** w / h */
+  ratio: number;
+}
+
+/** Ratios players and social sites show without bars; 'auto' snaps to the nearest one when the source is close. */
+export const STANDARD_ASPECTS: readonly StandardAspect[] = [
+  { label: '16:9', ratio: 16 / 9 },
+  { label: '16:10', ratio: 16 / 10 },
+  { label: '4:3', ratio: 4 / 3 },
+  { label: '1:1', ratio: 1 },
+  { label: '4:5', ratio: 4 / 5 },
+  { label: '3:4', ratio: 3 / 4 },
+  { label: '10:16', ratio: 10 / 16 },
+  { label: '9:16', ratio: 9 / 16 },
+];
+/**
+ * How far (relative) the cropped source aspect may be from a standard ratio for 'auto' to snap to it.
+ * 8 % covers a 16:9 screen with a cropped menu bar / dock, a 1366×768 laptop or a 16:10 MacBook.
+ */
+export const AUTO_SNAP_TOLERANCE = 0.08;
+
+/**
+ * The standard ratio aspect 'auto' resolves to for this source/crop, or null when the source is not close to
+ * one (then the output follows the source aspect plus room for padding & chrome).
+ */
+export function autoStandardAspect(settings: ProjectSettings, screenSize: Size): StandardAspect | null {
+  const a = contentAspect(settings, screenSize);
+  let best: StandardAspect | null = null;
+  let bestDist = Math.log(1 + AUTO_SNAP_TOLERANCE);
+  for (const std of STANDARD_ASPECTS) {
+    const d = Math.abs(Math.log(a / std.ratio));
+    if (d <= bestDist) {
+      best = std;
+      bestDist = d;
+    }
+  }
+  return best;
+}
+
 /**
  * Output canvas size for the given settings.
- * - aspect 'auto' → aspect of the CROPPED source (+ room for padding & chrome so the card keeps the source aspect).
+ * - aspect 'auto' → the standard ratio closest to the CROPPED source (16:9 for a 16:9 recording; padding and chrome
+ *   fit inside it), or, for sources far from every standard ratio, the source aspect + room for padding & chrome
+ *   so the card keeps the source aspect.
  * - otherwise the fixed ratio.
  * `shortSide` is the target length of the shorter side in px (e.g. 1080). Both dimensions are rounded to EVEN integers.
  */
 export function getOutputSize(settings: ProjectSettings, screenSize: Size, shortSide: number): Size {
   const short = even(clamp(fin(shortSide, 1080) > 0 ? fin(shortSide, 1080) : 1080, MIN_SHORT_SIDE, MAX_SHORT_SIDE));
-  const fixed = settings.aspect !== 'auto' ? FIXED_ASPECTS[settings.aspect] : undefined;
+  const fixed = settings.aspect !== 'auto' ? FIXED_ASPECTS[settings.aspect] : autoStandardAspect(settings, screenSize)?.ratio;
 
   let ratio: number; // output w / h
   if (fixed !== undefined) {

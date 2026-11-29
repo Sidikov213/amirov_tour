@@ -119,6 +119,9 @@ function WebcamHandle() {
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
     e.currentTarget.focus({ preventScroll: true });
+    // Pressing the bubble (click or drag) makes the webcam the thing being edited.
+    useEditor.getState().select(null);
+    useEditorUI.getState().setInspectorTab('webcam');
     drag.current = {
       pointerId: e.pointerId,
       key: `webcam-drag:${++gestureSeq}`,
@@ -150,9 +153,7 @@ function WebcamHandle() {
     if (!d || d.pointerId !== e.pointerId) return;
     drag.current = null;
     if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
-    if (!d.moved) {
-      if (!cancelled) useEditorUI.getState().setInspectorTab('webcam');
-    } else {
+    if (d.moved) {
       const center = clampCenter(
         { x: d.start.x + (e.clientX - d.sx) / css.w, y: d.start.y + (e.clientY - d.sy) / css.h },
         d.D,
@@ -430,11 +431,6 @@ function InlineTextEditor({ overlay, box, k, canvas }: { overlay: TextOverlay; b
     stopEditingOverlay();
   };
 
-  const cancel = () => {
-    done.current = true;
-    stopEditingOverlay();
-  };
-
   const px = box.px * k;
   const style: CSSProperties = {
     left: box.cx * k,
@@ -452,35 +448,40 @@ function InlineTextEditor({ overlay, box, k, canvas }: { overlay: TextOverlay; b
   };
 
   return (
-    <div
-      ref={ref}
-      className="ed-text-editor"
-      style={style}
-      data-ed-interactive=""
-      contentEditable="plaintext-only"
-      suppressContentEditableWarning
-      role="textbox"
-      aria-multiline="true"
-      aria-label={t('editor.text.editLabel')}
-      spellCheck={false}
-      onBlur={commit}
-      onPointerDown={(e) => e.stopPropagation()}
-      onKeyDown={(e) => {
-        e.stopPropagation();
-        if (e.key === 'Enter' && !e.shiftKey) {
+    <>
+      <div
+        ref={ref}
+        className="ed-text-editor"
+        style={style}
+        data-ed-interactive=""
+        contentEditable="plaintext-only"
+        suppressContentEditableWarning
+        role="textbox"
+        aria-multiline="true"
+        aria-label={t('editor.text.editLabel')}
+        spellCheck={false}
+        onBlur={commit}
+        onPointerDown={(e) => e.stopPropagation()}
+        onKeyDown={(e) => {
+          e.stopPropagation();
+          // Esc finishes too (as in Figma or Keynote): dropping what was typed would silently leave
+          // the placeholder in the video.
+          if ((e.key === 'Enter' && !e.shiftKey) || e.key === 'Escape') {
+            e.preventDefault();
+            commit();
+          }
+        }}
+        onPaste={(e) => {
+          // Plain text only (browsers without plaintext-only contentEditable).
           e.preventDefault();
-          commit();
-        } else if (e.key === 'Escape') {
-          e.preventDefault();
-          cancel();
-        }
-      }}
-      onPaste={(e) => {
-        // Plain text only (browsers without plaintext-only contentEditable).
-        e.preventDefault();
-        const text = e.clipboardData.getData('text/plain');
-        document.execCommand('insertText', false, text);
-      }}
-    />
+          const text = e.clipboardData.getData('text/plain');
+          document.execCommand('insertText', false, text);
+        }}
+      />
+      {/* At the stage edge away from the text, so a growing multi-line editor never covers it. */}
+      <p className={cx('ed-text-editor__hint', box.cy > canvas.h / 2 ? 'is-top' : 'is-bottom')} aria-hidden="true">
+        {t('editor.text.finishHint')}
+      </p>
+    </>
   );
 }

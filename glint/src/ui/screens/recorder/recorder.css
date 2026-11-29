@@ -451,17 +451,20 @@
   box-shadow: var(--shadow-xl), var(--highlight);
   overflow: hidden;
 }
+/* A 16:9 stage capped at 56vh: the live video is letterboxed inside it (never sized by its own
+   intrinsic height), so it can't spill over the control bar on short screens. */
 .rec-hud__screen {
   position: relative;
   background: #050507;
   aspect-ratio: 16 / 9;
   max-height: 56vh;
   width: 100%;
-  display: grid;
-  place-items: center;
+  overflow: hidden;
   border-bottom: 1px solid var(--border);
 }
 .rec-hud__video {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: contain;

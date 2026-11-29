@@ -99,7 +99,7 @@ const messages: Messages = {
     'recorder.processingBody': 'Optimising the video so it scrubs smoothly. This stays on your device.',
     'recorder.processingFinishing': 'Wrapping up the capture…',
     'recorder.processingImport': 'Importing your video…',
-    'recorder.processingProgress': 'Preparing your recording… {pct}%',
+    'recorder.processingProgress': '{pct}%',
     'recorder.processingDone': 'Opening the editor…',
 
     // Errors / edge states
@@ -212,7 +212,7 @@ const messages: Messages = {
     'recorder.processingBody': 'Оптимизируем видео, чтобы оно плавно перематывалось. Всё происходит на вашем устройстве.',
     'recorder.processingFinishing': 'Завершаем захват…',
     'recorder.processingImport': 'Импортируем видео…',
-    'recorder.processingProgress': 'Готовим вашу запись… {pct}%',
+    'recorder.processingProgress': '{pct}%',
     'recorder.processingDone': 'Открываем редактор…',
 
     'recorder.errorTitle': 'Что-то пошло не так',

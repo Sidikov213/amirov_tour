@@ -52,16 +52,20 @@ export function RecordingHud({ rec, state, showMic, pipSupported, pipOpen, onTog
       <div className="rec-hud__card">
         <div className="rec-hud__screen" aria-label={t('recorder.hudLiveLabel')}>
           <video ref={screenRef} muted playsInline autoPlay className="rec-hud__video" />
-          <span className="rec-hud__live">
-            <RecDot paused={paused} />
-            {paused ? t('recorder.hudPaused') : t('recorder.hudRecording')}
-          </span>
           {rec.webcamStream && (
             <div className="rec-hud__bubble">
               <video ref={camRef} muted playsInline autoPlay aria-label={t('recorder.webcamBubble')} />
             </div>
           )}
-          {paused && <div className="rec-hud__paused">{t('recorder.hudPaused')}</div>}
+          {/* While paused the dimmed overlay carries the status; the corner pill would only sit blurred under it. */}
+          {paused ? (
+            <div className="rec-hud__paused">{t('recorder.hudPaused')}</div>
+          ) : (
+            <span className="rec-hud__live">
+              <RecDot paused={false} />
+              {t('recorder.hudRecording')}
+            </span>
+          )}
         </div>
 
         <div className="rec-hud__bar">

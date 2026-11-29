@@ -4,7 +4,7 @@
  * file picker) with a progress dialog.
  */
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
-import { BadgeCheck, ClipboardPaste, CircleDot, Info, MousePointerClick, ShieldCheck, Upload, WifiOff, Droplet, MonitorPlay } from 'lucide-react';
+import { ClipboardPaste, CircleDot, Info, MousePointerClick, ShieldCheck, Upload, WifiOff, Droplet, MonitorPlay } from 'lucide-react';
 import type { ProjectSummary } from '../../../core/types';
 import { t, useLocale, useT } from '../../../i18n';
 import { navigate } from '../../../app/router';
@@ -161,10 +161,6 @@ function Hero({ onRecord, onImport, onPaste, recordingSupported }: { onRecord: (
                 {t('home.hero.chipPaste')}
                 <Kbd shortcut="Mod+V" size="sm" />
               </button>
-            </li>
-            <li className="home-chip">
-              <BadgeCheck size={14} aria-hidden="true" />
-              {t('home.hero.chipNoSignup')}
             </li>
           </ul>
         </div>

@@ -11,7 +11,15 @@ import {
   stepPrecision,
 } from '../../src/ui/kit/utils';
 import { computePlacement } from '../../src/ui/kit/position';
-import { colorFormatOf, displayColor, formatColor, parseColor, sameColor, toHex6 } from '../../src/ui/kit/color';
+import {
+  colorFormatOf,
+  describeColor,
+  displayColor,
+  formatColor,
+  parseColor,
+  sameColor,
+  toHex6,
+} from '../../src/ui/kit/color';
 import {
   dismissToast,
   getToasts,
@@ -23,6 +31,7 @@ import {
 } from '../../src/ui/kit/toastStore';
 import { openLayerCount, pushLayer } from '../../src/ui/kit/layers';
 import common from '../../src/i18n/ns/common';
+import { formatBytes, getLocale, setLocale } from '../../src/i18n';
 
 describe('kit utils', () => {
   it('cx joins truthy classes', () => {
@@ -203,6 +212,29 @@ describe('color helpers', () => {
     expect(sameColor('#ffffff80', 'rgba(255,255,255,0.5)')).toBe(true);
     expect(sameColor('#fff', '#ffe')).toBe(false);
   });
+
+  it('names colors coarsely for swatch labels', () => {
+    const name = (s: string) => describeColor(parseColor(s)!);
+    expect(name('#ffffff')).toEqual({ name: 'white', tone: null, opacity: 100 });
+    expect(name('#f4f1ea').name).toBe('white');
+    expect(name('#0b0b12').name).toBe('black');
+    expect(name('#1a1a1d').name).toBe('black');
+    expect(name('#808080')).toEqual({ name: 'gray', tone: null, opacity: 100 });
+    expect(name('#cccccc').tone).toBe('light');
+    expect(name('#ff0000').name).toBe('red');
+    expect(name('#e5484d').name).toBe('red');
+    expect(name('#ff7a59').name).toBe('orange');
+    expect(name('#ffe2d6')).toEqual({ name: 'orange', tone: 'light', opacity: 100 });
+    expect(name('#ffd36e').name).toBe('yellow');
+    expect(name('#3dd68c').name).toBe('green');
+    expect(name('#00bcd4').name).toBe('cyan');
+    expect(name('#3b82f6').name).toBe('blue');
+    expect(name('#000080')).toEqual({ name: 'blue', tone: 'dark', opacity: 100 });
+    expect(name('#b45cff').name).toBe('purple');
+    expect(name('#ff4fa3').name).toBe('pink');
+    expect(name('rgba(255,255,255,0.18)')).toEqual({ name: 'white', tone: null, opacity: 18 });
+    expect(name('rgba(0, 0, 0, 0)')).toEqual({ name: 'transparent', tone: null, opacity: 0 });
+  });
 });
 
 describe('toast store', () => {
@@ -290,5 +322,25 @@ describe('i18n common namespace', () => {
     expect(en.every((k) => k.startsWith('common.'))).toBe(true);
     expect(Object.keys(common.ru).sort()).toEqual([...en].sort());
     expect(Object.values(common.ru).every((v) => v.trim().length > 0)).toBe(true);
+  });
+});
+
+describe('formatBytes', () => {
+  const initial = getLocale();
+  afterEach(() => setLocale(initial));
+
+  it('uses binary steps, at most three integer digits and the locale’s units', () => {
+    setLocale('en');
+    expect(formatBytes(0)).toBe('0\u00a0B');
+    expect(formatBytes(512)).toBe('512\u00a0B');
+    expect(formatBytes(1000)).toBe('1\u00a0KB');
+    expect(formatBytes(195_584)).toBe('191\u00a0KB');
+    expect(formatBytes(4_404_019)).toBe('4.2\u00a0MB');
+    expect(formatBytes(1023.6 * 1024)).toBe('1\u00a0MB');
+    expect(formatBytes(10 * 1024 ** 3)).toBe('10\u00a0GB');
+    expect(formatBytes(Number.NaN)).toBe('0\u00a0B');
+    setLocale('ru');
+    expect(formatBytes(195_584)).toBe('191\u00a0КБ');
+    expect(formatBytes(4_404_019)).toBe('4,2\u00a0МБ');
   });
 });

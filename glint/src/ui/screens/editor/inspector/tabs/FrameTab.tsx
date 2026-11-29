@@ -1,8 +1,10 @@
+import { useId } from 'react';
 import { Crop, RotateCcw, Sparkles } from 'lucide-react';
 import { Button, ColorInput, Field, Section, Switch, TextInput, cx } from '../../../../kit';
 import { useT } from '../../../../../i18n';
 import { useEditor } from '../../../../../state/editorStore';
 import { useEditorUI } from '../../../../../app/uiStore';
+import { DEFAULT_BROWSER_TITLE } from '../../../../../core/render/chrome';
 import type { AspectRatio, WindowChrome } from '../../../../../core/types';
 import { Dimmed, Group, Hint, ScaledSlider, patchSettings } from '../shared';
 
@@ -17,11 +19,15 @@ const ASPECTS: { id: AspectRatio; w: number; h: number; label: string }[] = [
 
 const CHROMES: WindowChrome[] = ['none', 'macos-light', 'macos-dark', 'browser-light', 'browser-dark'];
 
+const ASPECT_HINT: Record<AspectRatio, string> = { auto: 'auto', '16:9': '169', '9:16': '916', '1:1': '11', '4:5': '45', '4:3': '43' };
+
 const BORDER_SWATCHES = ['rgba(255,255,255,0.18)', 'rgba(255,255,255,0.6)', '#ffffff', '#000000', 'rgba(0,0,0,0.3)', '#ff7a59', '#b45cff'];
 
 export function FrameTab() {
   const t = useT();
   const settings = useEditor((s) => s.project?.settings);
+  const isImage = useEditor((s) => s.project?.kind === 'image');
+  const titleId = useId();
   if (!settings) return null;
   const { frame, aspect, crop, watermark } = settings;
 
@@ -56,7 +62,7 @@ export function FrameTab() {
             );
           })}
         </div>
-        <Hint>{t(`inspector.frame.aspectHint.${aspect === '16:9' ? '169' : aspect === '9:16' ? '916' : aspect === '1:1' ? '11' : aspect === '4:5' ? '45' : aspect === '4:3' ? '43' : 'auto'}`)}</Hint>
+        <Hint>{aspect === 'auto' && isImage ? t('inspector.frame.aspectHint.autoImage') : t(`inspector.frame.aspectHint.${ASPECT_HINT[aspect] ?? 'auto'}`)}</Hint>
       </Section>
 
       <Section title={t('inspector.frame.card')}>
@@ -98,12 +104,14 @@ export function FrameTab() {
           ))}
         </div>
         {frame.chrome !== 'none' && (
-          <Field label={t('inspector.frame.chromeTitle')} layout="column">
+          <Field label={t('inspector.frame.chromeTitle')} htmlFor={titleId} layout="column">
             <TextInput
+              id={titleId}
               fullWidth
               size="sm"
               value={frame.chromeTitle ?? ''}
-              placeholder={t('inspector.frame.chromeTitlePlaceholder')}
+              // An empty title draws the default address in a browser bar and nothing on a macOS bar.
+              placeholder={frame.chrome.startsWith('browser') ? DEFAULT_BROWSER_TITLE : t('inspector.frame.chromeTitlePlaceholder')}
               maxLength={80}
               onValueChange={(chromeTitle) => patchSettings({ frame: { chromeTitle } }, 'frame:chromeTitle')}
             />

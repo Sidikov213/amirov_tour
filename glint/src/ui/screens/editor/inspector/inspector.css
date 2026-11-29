@@ -546,6 +546,12 @@
   min-height: 16px;
 }
 
+/* Nothing to report: collapse the slot and the card gap above it (the live region stays in the DOM). */
+.insp-autostatus:empty {
+  min-height: 0;
+  margin-top: calc(-1 * var(--space-12));
+}
+
 .insp-curve {
   padding: var(--space-8) var(--space-12);
   border-radius: var(--radius-md);
