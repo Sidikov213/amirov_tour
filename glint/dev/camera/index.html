@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Glint camera lab</title>
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0; padding: 16px; background: #0d0f14; color: #d8dbe4; font: 13px/1.4 system-ui, sans-serif; }
+      h2 { font-size: 14px; margin: 18px 0 6px; font-weight: 600; }
+      .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-start; }
+      canvas { background: #151922; border-radius: 8px; display: block; }
+      .controls { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }
+      label { display: inline-flex; gap: 6px; align-items: center; }
+      #status { color: #8a93a6; }
+    </style>
+  </head>
+  <body>
+    <div class="controls">
+      <label>Scenario <select id="scenario"></select></label>
+      <label>Easing <select id="easing"><option>smooth</option><option>snappy</option><option>cinematic</option><option>linear</option></select></label>
+      <label>Transition <input id="transition" type="range" min="0.15" max="2" step="0.05" value="0.8" /><span id="trv">0.8</span>s</label>
+      <label><input id="play" type="checkbox" /> play</label>
+      <span id="status"></span>
+    </div>
+    <h2>Curves (scale, center x/y, velocity, zoomAmount) over source time</h2>
+    <canvas id="curves" width="1200" height="300"></canvas>
+    <h2>Easings</h2>
+    <canvas id="easings" width="300" height="300"></canvas>
+    <h2>Frames through the camera (every 0.5 s)</h2>
+    <canvas id="strip" width="1200" height="680"></canvas>
+    <h2>Live</h2>
+    <canvas id="live" width="640" height="360"></canvas>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Glint compositor lab</title>
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0; padding: 16px; background: #0d0f14; color: #d8dbe4; font: 13px/1.4 system-ui, sans-serif; }
+      h2 { font-size: 14px; margin: 22px 0 8px; font-weight: 600; }
+      .grid { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-start; }
+      figure { margin: 0; }
+      figcaption { color: #8a93a6; font-size: 12px; margin-top: 4px; }
+      canvas { display: block; }
+      .swatch { width: 160px; height: 90px; border-radius: 8px; }
+      #perf { white-space: pre; font: 12px/1.5 ui-monospace, monospace; color: #b9c0d0; }
+    </style>
+  </head>
+  <body>
+    <div id="status">loading…</div>
+    <h2>Configurations</h2>
+    <div id="configs" class="grid"></div>
+    <h2>Background presets (canvas render, then CSS swatch)</h2>
+    <div id="presets" class="grid"></div>
+    <div id="swatches" class="grid" style="margin-top: 10px"></div>
+    <h2>Worker (OffscreenCanvas) render</h2>
+    <div id="worker" class="grid"></div>
+    <h2>Performance (1080p)</h2>
+    <div id="perf"></div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
