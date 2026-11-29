@@ -1,5 +1,224 @@
-/** OWNER: agent "export-ui" (Phase 2). */
+/**
+ * Export dialog: settings → progress → done (video) or inline actions (image projects).
+ * Wraps core/export/exporter.ts. State machine lives here; views are in sibling files.
+ */
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Modal, toast } from '../../../kit';
+import { useT } from '../../../../i18n';
+import { useEditor } from '../../../../state/editorStore';
+import { exportImage, exportVideo, isAbortError, ExportError, suggestFileName } from '../../../../core/export/exporter';
+import type { ExportOptions, ExportProgress, ExportResult, ImageExportOptions } from '../../../../core/types';
+import { getOutputDuration } from '../../../../core/timeline';
+import { loadPrefs, savePrefs, triggerDownload } from './prefs';
+import { VideoSettings } from './VideoSettings';
+import { ImageSettings } from './ImageSettings';
+import { ProgressView } from './ProgressView';
+import { DoneView } from './DoneView';
+import { ErrorView } from './ErrorView';
+import './export.css';
+
+type Phase =
+  | { name: 'settings' }
+  | { name: 'running'; confirmCancel: boolean }
+  | { name: 'done'; result: ExportResult; url: string; options: ExportOptions; duration: number }
+  | { name: 'error'; error: unknown };
+
+const IDLE_PROGRESS: ExportProgress = { stage: 'preparing', progress: 0 };
+
 export function ExportDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
-  if (!open) return null;
-  return <div onClick={onClose}>Export</div>;
+  const t = useT();
+  const project = useEditor((s) => s.project);
+  const media = useEditor((s) => s.media);
+
+  const [video, setVideo] = useState<ExportOptions>(() => loadPrefs().video);
+  const [image, setImage] = useState<ImageExportOptions>(() => loadPrefs().image);
+  const [phase, setPhase] = useState<Phase>({ name: 'settings' });
+  const [progress, setProgress] = useState<ExportProgress>(IDLE_PROGRESS);
+  const [frameBusy, setFrameBusy] = useState(false);
+
+  const abortRef = useRef<AbortController | null>(null);
+  const wakeRef = useRef<WakeLockSentinel | null>(null);
+  const urlRef = useRef<string | null>(null);
+
+  useEffect(() => savePrefs(video, image), [video, image]);
+
+  const releaseWake = useCallback(() => {
+    const w = wakeRef.current;
+    wakeRef.current = null;
+    w?.release().catch(() => undefined);
+  }, []);
+
+  const revokeUrl = useCallback(() => {
+    if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+    urlRef.current = null;
+  }, []);
+
+  // Reset to a clean state each time the dialog closes (also revokes the preview URL).
+  useEffect(() => {
+    if (open) return;
+    abortRef.current?.abort();
+    abortRef.current = null;
+    releaseWake();
+    revokeUrl();
+    setPhase({ name: 'settings' });
+    setProgress(IDLE_PROGRESS);
+  }, [open, releaseWake, revokeUrl]);
+
+  useEffect(
+    () => () => {
+      abortRef.current?.abort();
+      wakeRef.current?.release().catch(() => undefined);
+      if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+    },
+    [],
+  );
+
+  // Re-acquire the wake lock if the tab was hidden and comes back mid-export.
+  const running = phase.name === 'running';
+  useEffect(() => {
+    if (!running) return;
+    const onVis = () => {
+      if (document.visibilityState === 'visible' && !wakeRef.current) void acquireWake();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+
+    async function acquireWake() {
+      try {
+        wakeRef.current = (await navigator.wakeLock?.request('screen')) ?? null;
+        wakeRef.current?.addEventListener('release', () => (wakeRef.current = null));
+      } catch {
+        /* denied / unsupported */
+      }
+    }
+  }, [running]);
+
+  const isImage = project?.kind === 'image';
+
+  const startVideo = useCallback(async () => {
+    if (!project || !media) return;
+    const ctl = new AbortController();
+    abortRef.current = ctl;
+    setProgress(IDLE_PROGRESS);
+    setPhase({ name: 'running', confirmCancel: false });
+    try {
+      wakeRef.current = (await navigator.wakeLock?.request('screen').catch(() => null)) ?? null;
+    } catch {
+      /* unsupported */
+    }
+    // Freeze what is being exported so edits after starting can't desync the "done" info.
+    const snapshot = project;
+    try {
+      const result = await exportVideo(snapshot, media, video, {
+        signal: ctl.signal,
+        onProgress: (p) => !ctl.signal.aborted && setProgress(p),
+      });
+      if (ctl.signal.aborted) return;
+      revokeUrl();
+      const url = URL.createObjectURL(result.blob);
+      urlRef.current = url;
+      setPhase({ name: 'done', result, url, options: video, duration: getOutputDuration(snapshot.clips ?? []) });
+    } catch (e) {
+      if (isAbortError(e) || ctl.signal.aborted) {
+        setPhase({ name: 'settings' });
+      } else {
+        console.error('[export]', e);
+        setPhase({ name: 'error', error: e });
+      }
+    } finally {
+      releaseWake();
+      if (abortRef.current === ctl) abortRef.current = null;
+    }
+  }, [project, media, video, releaseWake, revokeUrl]);
+
+  const cancel = useCallback(() => {
+    abortRef.current?.abort();
+  }, []);
+
+  const requestClose = useCallback(() => {
+    if (phase.name === 'running') {
+      setPhase({ name: 'running', confirmCancel: true });
+      return;
+    }
+    onClose();
+  }, [phase.name, onClose]);
+
+  const saveFrame = useCallback(async () => {
+    if (!project || !media || frameBusy) return;
+    setFrameBusy(true);
+    try {
+      const at = useEditor.getState().playhead;
+      const r = await exportImage(project, media, { format: 'png', scale: 1 }, at);
+      triggerDownload(r.blob, r.fileName || suggestFileName(project, 'png'));
+      toast.success(t('export.frameSaved'));
+    } catch (e) {
+      console.error('[export] frame', e);
+      toast.error(t('export.frameFailed'), { description: e instanceof ExportError ? t(`export.error.${e.code}`) : undefined });
+    } finally {
+      setFrameBusy(false);
+    }
+  }, [project, media, frameBusy, t]);
+
+  const backToSettings = useCallback(() => {
+    revokeUrl();
+    setPhase({ name: 'settings' });
+  }, [revokeUrl]);
+
+  const title = ((): string => {
+    if (!project) return t('export.title');
+    if (isImage) return t('export.titleImage');
+    if (phase.name === 'running') return t('export.progress.title');
+    if (phase.name === 'done') return phase.options.format === 'gif' ? t('export.done.titleGif') : t('export.done.title');
+    if (phase.name === 'error') return t('export.error.title');
+    return t('export.title');
+  })();
+
+  const locked = phase.name === 'running';
+
+  let body: React.ReactNode = null;
+  if (!project || !media) {
+    body = null;
+  } else if (isImage) {
+    body = <ImageSettings project={project} media={media} options={image} onChange={setImage} onDone={onClose} />;
+  } else if (phase.name === 'settings') {
+    body = <VideoSettings project={project} options={video} onChange={setVideo} onExport={startVideo} onSaveFrame={saveFrame} frameBusy={frameBusy} />;
+  } else if (phase.name === 'running') {
+    body = (
+      <ProgressView
+        progress={progress}
+        confirmCancel={phase.confirmCancel}
+        onAskCancel={() => setPhase({ name: 'running', confirmCancel: true })}
+        onKeep={() => setPhase({ name: 'running', confirmCancel: false })}
+        onCancel={cancel}
+      />
+    );
+  } else if (phase.name === 'done') {
+    body = (
+      <DoneView
+        result={phase.result}
+        url={phase.url}
+        options={phase.options}
+        duration={phase.duration}
+        onAgain={backToSettings}
+        onClose={onClose}
+      />
+    );
+  } else {
+    body = <ErrorView error={phase.error} onRetry={startVideo} onBack={backToSettings} />;
+  }
+
+  return (
+    <Modal
+      open={open}
+      onClose={requestClose}
+      title={title}
+      description={phase.name === 'settings' || isImage ? t('export.desc') : undefined}
+      size={isImage ? 'md' : 'lg'}
+      closeOnBackdrop={!locked}
+      className="exp-modal"
+      aria-label={t('export.title')}
+    >
+      {body}
+    </Modal>
+  );
 }

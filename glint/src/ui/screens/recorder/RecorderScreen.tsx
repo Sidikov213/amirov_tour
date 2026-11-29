@@ -1,4 +1,293 @@
-/** OWNER: agent "recorder-ui" (Phase 2). Recording setup, countdown, HUD, floating controls. */
+/** Recorder screen: setup → (picker) → countdown → recording HUD → processing → editor. */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
+import { Badge, Button, Logo, ThemeToggle, openLayerCount, toast } from '../../kit';
+import { useT } from '../../../i18n';
+import { navigate } from '../../../app/router';
+import { createFromRecording, importFile } from '../../../app/projectService';
+import { ScreenRecorder, isRecordingSupported, type RecorderOptions, type RecordingResult } from '../../../recorder/recorder';
+import { SetupView } from './SetupView';
+import { Countdown } from './Countdown';
+import { PipPortal, RecordingHud, usePip } from './Hud';
+import { DeniedView, ErrorView, ProcessingView, UnsupportedView } from './StatusViews';
+import { loadOptions, saveOptions, isAbort } from './options';
+import { useRecorderState } from './hooks';
+import './recorder.css';
+
+type View =
+  | { kind: 'main' }
+  | { kind: 'processing'; message?: 'import' }
+  | { kind: 'error'; message: string; raw?: RecordingResult }
+  | { kind: 'denied' | 'notfound' };
+
 export function RecorderScreen() {
-  return <div>Recorder</div>;
+  const t = useT();
+  const [rec] = useState(() => new ScreenRecorder());
+  const state = useRecorderState(rec);
+  const [options, setOptions] = useState<RecorderOptions>(loadOptions);
+  const [view, setView] = useState<View>({ kind: 'main' });
+  const [progress, setProgress] = useState<number | null>(null);
+  const [starting, setStarting] = useState(false);
+  const supported = useMemo(() => isRecordingSupported(), []);
+
+  const mounted = useRef(true);
+  const finishing = useRef(false);
+  const startingRef = useRef(false);
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
+
+  const pip = usePip(() => undefined);
+  const closePip = pip.close;
+
+  const patchOptions = useCallback((patch: Partial<RecorderOptions>) => {
+    setOptions((o) => {
+      const next = { ...o, ...patch };
+      saveOptions(next);
+      return next;
+    });
+  }, []);
+
+  // A persisted "on" for mic/camera must not trigger a permission prompt on page load.
+  useEffect(() => {
+    const o = optionsRef.current;
+    const check = async (name: 'microphone' | 'camera', patch: Partial<RecorderOptions>) => {
+      try {
+        const s = await navigator.permissions.query({ name: name as PermissionName });
+        if (s.state !== 'granted' && mounted.current) patchOptions(patch);
+      } catch {
+        if (mounted.current) patchOptions(patch);
+      }
+    };
+    if (o.mic) void check('microphone', { mic: false });
+    if (o.webcam) void check('camera', { webcam: false });
+  }, [patchOptions]);
+
+  // Cleanup on unmount: cancel any capture unless a finished recording is being handed to the editor.
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      if (!finishing.current) rec.cancel();
+      rec.stopCameraPreview();
+    };
+  }, [rec]);
+  useEffect(() => () => closePip(), [closePip]);
+
+  // --- finishing a recording -------------------------------------------------
+  const finish = useCallback(
+    async (result: RecordingResult) => {
+      if (finishing.current) return;
+      finishing.current = true;
+      closePip();
+      setProgress(0);
+      setView({ kind: 'processing' });
+      try {
+        const project = await createFromRecording(result, (p) => mounted.current && setProgress(p));
+        navigate({ name: 'edit', id: project.id }, true);
+      } catch (e) {
+        console.error('[recorder] createFromRecording failed', e);
+        finishing.current = false;
+        if (!mounted.current) return;
+        const msg = e instanceof Error && /empty|nothing was captured/i.test(e.message) ? t('recorder.errorEmpty') : t('recorder.errorGeneric');
+        setView({ kind: 'error', message: msg, raw: result });
+      }
+    },
+    [closePip, t],
+  );
+
+  useEffect(() => {
+    if (state === 'done' && rec.result) void finish(rec.result);
+    if (state === 'error' && !finishing.current) {
+      closePip();
+      setView({ kind: 'error', message: t('recorder.errorEmpty') });
+    }
+  }, [state, rec, finish, closePip, t]);
+
+  // The share ending before the recording started comes through as an AbortError event.
+  useEffect(
+    () =>
+      rec.on('error', (e) => {
+        if (isAbort(e)) toast.info(t('recorder.shareEnded'), { id: 'rec-share-ended' });
+        else console.error('[recorder]', e);
+      }),
+    [rec, t],
+  );
+
+  // --- actions ----------------------------------------------------------------
+  const resetToSetup = useCallback(() => {
+    finishing.current = false;
+    startingRef.current = false;
+    setStarting(false);
+    setView({ kind: 'main' });
+  }, []);
+
+  const start = useCallback(async () => {
+    if (startingRef.current || !['idle', 'done', 'error'].includes(rec.state)) return;
+    startingRef.current = true;
+    setStarting(true);
+    setView({ kind: 'main' });
+    const t0 = performance.now();
+    try {
+      // getDisplayMedia is called synchronously inside acquire(), so the click's user activation is used for it first.
+      const acquiring = rec.acquire(optionsRef.current);
+      if (pip.supported) void pip.open();
+      await acquiring;
+      await rec.start();
+    } catch (e) {
+      closePip();
+      if (!mounted.current) return;
+      if (rec.state !== 'idle') rec.cancel();
+      const name = e instanceof Error ? e.name : '';
+      const message = e instanceof Error ? e.message : '';
+      if (name === 'NotAllowedError' || name === 'SecurityError') {
+        // A dismissed picker also reports NotAllowedError; only treat quick / system-level refusals as "blocked".
+        const blocked = /system/i.test(message) || performance.now() - t0 < 350;
+        if (blocked) setView({ kind: 'denied' });
+      } else if (name === 'NotFoundError' || name === 'NotReadableError') {
+        setView({ kind: 'notfound' });
+      } else if (!isAbort(e)) {
+        console.error('[recorder] start failed', e);
+        setView({ kind: 'error', message: t('recorder.errorGeneric') });
+      }
+    } finally {
+      startingRef.current = false;
+      if (mounted.current) setStarting(false);
+    }
+  }, [rec, pip, closePip, t]);
+
+  const stop = useCallback(async () => {
+    try {
+      const result = await rec.stop();
+      await finish(result);
+    } catch (e) {
+      if (!isAbort(e) && rec.state !== 'done') console.error('[recorder] stop failed', e);
+    }
+  }, [rec, finish]);
+
+  const discard = useCallback(() => {
+    closePip();
+    rec.cancel();
+    resetToSetup();
+  }, [rec, closePip, resetToSetup]);
+
+  const cancelCountdown = useCallback(() => rec.cancel(), [rec]);
+
+  const actions = useMemo(
+    () => ({ onPause: () => rec.pause(), onResume: () => rec.resume(), onStop: () => void stop(), onDiscard: discard }),
+    [rec, stop, discard],
+  );
+
+  const importVideo = useCallback(
+    async (file: File) => {
+      setProgress(0);
+      setView({ kind: 'processing', message: 'import' });
+      try {
+        const project = await importFile(file, (p) => mounted.current && setProgress(p));
+        navigate({ name: 'edit', id: project.id }, true);
+      } catch (e) {
+        console.error('[recorder] import failed', e);
+        if (mounted.current) {
+          toast.error(t('recorder.importFailed'));
+          setView({ kind: 'main' });
+        }
+      }
+    },
+    [t],
+  );
+
+  // Enter / Space start the recording when nothing else has focus.
+  useEffect(() => {
+    if (view.kind !== 'main' || state !== 'idle' || !supported) return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.key !== 'Enter' && e.key !== ' ') || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+      const el = document.activeElement;
+      if (el && el !== document.body && el.tagName !== 'HTML') return;
+      if (openLayerCount() > 0) return;
+      e.preventDefault();
+      void start();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [view.kind, state, supported, start]);
+
+  const active = state === 'countdown' || state === 'recording' || state === 'paused';
+  useEffect(() => {
+    if (!active) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = t('recorder.beforeUnload');
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [active, t]);
+
+  const saveRaw = (raw: RecordingResult) => {
+    const url = URL.createObjectURL(raw.screen);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `glint-recording.${raw.screenMimeType.includes('mp4') ? 'mp4' : 'webm'}`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  };
+
+  // --- render -----------------------------------------------------------------
+  let body: React.ReactNode;
+  if (view.kind === 'processing') {
+    body = <ProcessingView progress={progress} message={view.message === 'import' ? t('recorder.processingImport') : undefined} />;
+  } else if (view.kind === 'error') {
+    const raw = view.raw;
+    body = <ErrorView message={view.message} onRetry={() => { rec.cancel(); resetToSetup(); }} onSaveRaw={raw ? () => saveRaw(raw) : undefined} />;
+  } else if (view.kind === 'denied' || view.kind === 'notfound') {
+    body = <DeniedView kind={view.kind} onRetry={() => { resetToSetup(); void start(); }} onBack={resetToSetup} />;
+  } else if (!supported) {
+    body = <UnsupportedView onImport={(f) => void importVideo(f)} />;
+  } else if (state === 'stopping' || state === 'done') {
+    body = <ProcessingView progress={null} message={t('recorder.processingFinishing')} />;
+  } else if (state === 'recording' || state === 'paused') {
+    body = (
+      <RecordingHud
+        rec={rec}
+        state={state}
+        showMic={options.mic && !rec.warnings.some((w) => /icrophone/.test(w))}
+        pipSupported={pip.supported}
+        pipOpen={!!pip.win}
+        onTogglePip={() => (pip.win ? pip.close() : void pip.open())}
+        {...actions}
+      />
+    );
+  } else {
+    body = <SetupView rec={rec} options={options} onChange={patchOptions} busy={starting || state === 'acquiring' || state === 'ready' || state === 'countdown'} onStart={() => void start()} />;
+  }
+
+  const showNav = !active && view.kind !== 'processing' && state !== 'stopping' && state !== 'done';
+
+  return (
+    <div className="rec-page">
+      <header className="rec-top">
+        <div className="rec-top__left">
+          {showNav ? (
+            <>
+              <a href="#/" className="rec-top__logo" aria-label="Glint">
+                <Logo size={26} wordmark />
+              </a>
+              <Button variant="ghost" size="sm" icon={<ArrowLeft size={15} />} onClick={() => navigate({ name: 'home' })}>
+                {t('recorder.back')}
+              </Button>
+            </>
+          ) : (
+            <Logo size={26} wordmark />
+          )}
+        </div>
+        <div className="rec-top__right">
+          <Badge tone="neutral" dot>
+            {t('common.privateBadge')}
+          </Badge>
+          <ThemeToggle />
+        </div>
+      </header>
+      <div className="rec-body">{body}</div>
+      {state === 'countdown' && <Countdown rec={rec} initial={options.countdown} onCancel={cancelCountdown} />}
+      {pip.win && <PipPortal win={pip.win} rec={rec} state={state} actions={actions} />}
+    </div>
+  );
 }

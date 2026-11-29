@@ -1,0 +1,81 @@
+import { Plus, Type } from 'lucide-react';
+import { Button, Section, cx } from '../../../../kit';
+import { useT } from '../../../../../i18n';
+import { useEditor } from '../../../../../state/editorStore';
+import { player } from '../../../../../app/player';
+import { formatTime } from '../../../../../core/timeline';
+import type { TextOverlay } from '../../../../../core/types';
+import { Hint } from '../shared';
+
+type Preset = { id: string; patch: Partial<TextOverlay> };
+
+const PRESETS: Preset[] = [
+  { id: 'callout', patch: { style: 'pill', size: 0.045, color: '#ffffff', background: 'rgba(17, 17, 24, 0.78)', position: { x: 0.5, y: 0.82 } } },
+  { id: 'caption', patch: { style: 'caption', size: 0.04, color: '#ffffff', background: 'rgba(0, 0, 0, 0.6)', position: { x: 0.5, y: 0.9 } } },
+  { id: 'title', patch: { style: 'title', size: 0.09, color: '#ffffff', background: 'rgba(0, 0, 0, 0)', position: { x: 0.5, y: 0.5 } } },
+  { id: 'highlight', patch: { style: 'pill', size: 0.05, color: '#160b06', background: '#ffd36e', position: { x: 0.5, y: 0.14 } } },
+];
+
+export function TextTab() {
+  const t = useT();
+  const overlays = useEditor((s) => s.project?.overlays);
+  const sel = useEditor((s) => s.selection);
+  if (!overlays) return null;
+
+  const add = (patch?: Partial<TextOverlay>) => {
+    const st = useEditor.getState();
+    st.addOverlayAtPlayhead(t('inspector.text.defaultText'));
+    const created = useEditor.getState().selection;
+    if (patch && created?.kind === 'overlay') st.updateOverlay(created.id, patch, { history: false });
+  };
+
+  return (
+    <>
+      <Section title={t('inspector.text.add')} collapsible={false}>
+        <Button variant="secondary" size="sm" fullWidth icon={<Plus size={14} />} onClick={() => add()}>
+          {t('inspector.text.addButton')}
+        </Button>
+        <div className="insp-presets" aria-label={t('inspector.text.presets')} role="group">
+          {PRESETS.map((p) => (
+            <button key={p.id} type="button" className={cx('insp-preset', `insp-preset--${p.id}`)} onClick={() => add(p.patch)}>
+              <span className="insp-preset__demo" aria-hidden="true">
+                <span>Aa</span>
+              </span>
+              <span className="insp-preset__label">{t(`inspector.text.preset.${p.id}`)}</span>
+            </button>
+          ))}
+        </div>
+      </Section>
+      <Section title={t('inspector.text.list')} icon={<Type size={14} />}>
+        {!overlays.length ? (
+          <Hint>{t('inspector.text.empty')}</Hint>
+        ) : (
+          <ul className="insp-list">
+            {[...overlays]
+              .sort((a, b) => a.start - b.start)
+              .map((o) => {
+                const selected = sel?.kind === 'overlay' && sel.id === o.id;
+                return (
+                  <li key={o.id}>
+                    <button
+                      type="button"
+                      className={cx('insp-listitem', selected && 'is-selected')}
+                      aria-current={selected || undefined}
+                      onClick={() => {
+                        useEditor.getState().select({ kind: 'overlay', id: o.id });
+                        player.seek(o.start);
+                      }}
+                    >
+                      <span className="insp-listitem__time tabular">{formatTime(o.start)}</span>
+                      <span className="insp-listitem__main truncate">{o.text.trim() || t('inspector.text.untitled')}</span>
+                      <span className="insp-listitem__sub tabular">{(o.end - o.start).toFixed(1)} s</span>
+                    </button>
+                  </li>
+                );
+              })}
+          </ul>
+        )}
+      </Section>
+    </>
+  );
+}

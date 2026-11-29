@@ -1,0 +1,127 @@
+/** Small helpers shared by every inspector panel: store access, scaled sliders, hints. */
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Slider, cx, formatNumber } from '../../../kit';
+import { useEditor, type DeepPartial } from '../../../../state/editorStore';
+import type { Background, ProjectSettings } from '../../../../core/types';
+import './inspector.css';
+
+/** Update project settings; consecutive calls with the same key collapse into one undo step. */
+export function patchSettings(patch: DeepPartial<ProjectSettings>, key?: string): void {
+  useEditor.getState().updateSettings(patch, key ? { coalesceKey: key } : undefined);
+}
+
+/** Replace the whole background object (needed to drop stale fields such as presetId). */
+export function setBackground(bg: Background, key?: string): void {
+  useEditor.getState().mutate(
+    (p) => ({ ...p, settings: { ...p.settings, background: bg } }),
+    key ? { coalesceKey: key } : undefined,
+  );
+}
+
+export const round = (v: number, digits = 3): number => {
+  const k = 10 ** digits;
+  return Math.round(v * k) / k;
+};
+
+interface ScaledSliderProps {
+  label: ReactNode;
+  /** Stored value. */
+  value: number;
+  /** Stored-value bounds. */
+  min: number;
+  max: number;
+  /** Display = stored * scale. */
+  scale?: number;
+  /** Step in display units. */
+  step?: number;
+  unit?: string;
+  decimals?: number;
+  onValue: (stored: number) => void;
+  defaultValue?: number;
+  disabled?: boolean;
+  format?: (display: number) => string;
+}
+
+/** Slider whose stored unit (fractions) differs from what the user sees (percent, px…). */
+export function ScaledSlider({ label, value, min, max, scale = 1, step = 1, unit = '', decimals, onValue, defaultValue, disabled, format }: ScaledSliderProps) {
+  const prec = decimals ?? (step < 1 ? (step < 0.1 ? 2 : 1) : 0);
+  return (
+    <Slider
+      label={label}
+      value={round(value * scale, 4)}
+      min={round(min * scale, 4)}
+      max={round(max * scale, 4)}
+      step={step}
+      defaultValue={defaultValue === undefined ? undefined : defaultValue * scale}
+      disabled={disabled}
+      format={format ?? ((v) => `${formatNumber(v, prec)}${unit}`)}
+      onChange={(d) => onValue(Math.min(max, Math.max(min, d / scale)))}
+    />
+  );
+}
+
+export function Hint({ children, className }: { children: ReactNode; className?: string }) {
+  return <p className={cx('insp-hint', className)}>{children}</p>;
+}
+
+/** Group of related rows inside a Section with a tiny uppercase caption. */
+export function Group({ title, children, className }: { title?: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <div className={cx('insp-group', className)}>
+      {title && <div className="insp-group__title">{title}</div>}
+      {children}
+    </div>
+  );
+}
+
+/** Wraps controls that are inactive (e.g. webcam disabled): dims them and removes them from the tab order. */
+export function Dimmed({ off, children }: { off: boolean; children: ReactNode }) {
+  return (
+    <div className={cx('insp-dimmed', off && 'is-off')} inert={off}>
+      {children}
+    </div>
+  );
+}
+
+/** Max length of an in-memory thumbnail cache. */
+const CACHE_LIMIT = 32;
+
+export function makeCache<V>() {
+  const map = new Map<string, V>();
+  return {
+    get: (k: string) => map.get(k),
+    set: (k: string, v: V) => {
+      map.delete(k);
+      map.set(k, v);
+      if (map.size > CACHE_LIMIT) map.delete(map.keys().next().value as string);
+    },
+  };
+}
+
+/** requestAnimationFrame loop that stops when unmounted or when the user prefers reduced motion. */
+export function useRafLoop(fn: (ms: number) => void, enabled = true): void {
+  const ref = useRef(fn);
+  ref.current = fn;
+  useEffect(() => {
+    if (!enabled) return;
+    let raf = 0;
+    const tick = (ms: number) => {
+      ref.current(ms);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [enabled]);
+}
+
+export function useReducedMotion(): boolean {
+  const [r, setR] = useState(() => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  useEffect(() => {
+    if (typeof matchMedia !== 'function') return;
+    const mq = matchMedia('(prefers-reduced-motion: reduce)');
+    const on = () => setR(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  return r;
+}
