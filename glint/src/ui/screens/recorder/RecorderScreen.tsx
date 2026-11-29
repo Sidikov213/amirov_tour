@@ -111,6 +111,7 @@ export function RecorderScreen() {
       if (finishing.current) {
         /* a finished recording is being handed to the editor */
       } else if (rec.state === 'recording' || rec.state === 'paused' || rec.state === 'stopping') {
+        finishing.current = true; // a Stop already in flight must not create a second project via finish()
         void keepInBackground(rec);
       } else {
         rec.cancel();
