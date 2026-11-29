@@ -174,7 +174,12 @@ export function endGesture(): void {
 
 if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
   window.addEventListener('pointerdown', beginGesture, true);
-  for (const type of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(type, endGesture, true);
+  window.addEventListener('pointerup', endGesture, true);
+  window.addEventListener('pointercancel', endGesture, true);
+  // The window itself losing focus (not an element blur, which also reaches a capturing listener).
+  window.addEventListener('blur', (e) => {
+    if (e.target === window) endGesture();
+  });
 }
 
 const isPlain = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
