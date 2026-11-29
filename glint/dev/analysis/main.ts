@@ -2,9 +2,10 @@
  * Dev harness for the "analysis" module (not shipped). Open /dev/analysis/ on the dev server.
  * Results are also published on window.__glint (window.__glintDone = true when finished) for Playwright.
  */
-import { ALL_FORMATS, BlobSource, BufferTarget, Conversion, Input, Output, WebMOutputFormat } from 'mediabunny';
+import { ALL_FORMATS, BlobSource, BufferTarget, Conversion, Input, Output, VideoSampleSink, WebMOutputFormat } from 'mediabunny';
+import { FrameReader, analysisSize, toCropRectangle } from '../../src/core/analysis/frameReader';
 import { analyzeActivity, autoZoom, lastAnalysisInfo } from '../../src/core/analysis/autozoom';
-import { classifyActivity, detectZooms, type ActivityKind } from '../../src/core/analysis/motion';
+import { classifyActivity, computeActivity, detectZooms, type ActivityKind, type GrayFrame } from '../../src/core/analysis/motion';
 import { planSampling, runSampling } from '../../src/core/analysis/sampler';
 import {
   extractFilmstrip,
@@ -51,6 +52,32 @@ async function fetchFile(url: string): Promise<File> {
 }
 
 const strip = (zs: ZoomSegment[]): unknown[] => zs.map(({ id: _id, ...rest }) => rest);
+
+/** Activity through the canvas fallback of FrameReader (normally only used for exotic pixel formats). */
+async function canvasPathActivity(blob: Blob, sampleFps: number): Promise<ActivitySample[]> {
+  const input = new Input({ source: new BlobSource(blob), formats: ALL_FORMATS });
+  try {
+    const track = (await input.getPrimaryVideoTrack())!;
+    const dw = await track.getDisplayWidth();
+    const dh = await track.getDisplayHeight();
+    const end = await track.computeDuration();
+    const size = analysisSize(160, dw, dh, toCropRectangle(null, dw, dh));
+    const reader = new FrameReader(size, null, undefined, true);
+    const times = Array.from({ length: Math.ceil(end * sampleFps - 1e-9) }, (_, i) => i / sampleFps);
+    const frames: GrayFrame[] = [];
+    let i = 0;
+    for await (const s of new VideoSampleSink(track).samplesAtTimestamps(times)) {
+      const data = new Uint8Array(size.w * size.h);
+      if (s && (await reader.read(s, data))) frames.push({ t: times[i], w: size.w, h: size.h, data });
+      s?.close();
+      i++;
+    }
+    if (reader.stats.copy !== 0) throw new Error('canvas-only reader used the copy path');
+    return computeActivity(frames);
+  } finally {
+    input.dispose();
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Drawing
@@ -188,6 +215,14 @@ async function analyzeVideoFile(url: string): Promise<void> {
   const a = await runSampling(file, { plan, from: 0, to: half, width: 160, crop: null });
   const b = await runSampling(file, { plan, from: half, to: plan.count, width: 160, crop: null });
   check(`${url}: chunked sampling stitches to the same series`, JSON.stringify([...a.samples, ...b.samples]) === JSON.stringify(samples));
+
+  // The canvas fallback (exotic pixel formats, rotated videos) must find the same segments.
+  const viaCanvas = detectZooms(await canvasPathActivity(file, 6), info.duration);
+  r.canvasPathZooms = strip(viaCanvas);
+  const agree =
+    viaCanvas.length === zooms.length &&
+    viaCanvas.every((z, k) => Math.abs(z.start - zooms[k].start) < 0.25 && Math.abs(z.end - zooms[k].end) < 0.25 && Math.hypot(z.focus.x - zooms[k].focus.x, z.focus.y - zooms[k].focus.y) < 0.03 && Math.abs(z.scale - zooms[k].scale) < 0.2);
+  check(`${url}: canvas fallback path finds the same segments`, agree, r.canvasPathZooms);
 
   // Crop: analyzing only the right half expresses the top-right focus in crop space
   // (full-frame x ≈ 0.8 → crop x ≈ 0.6). The bottom-left box only peeks over the crop's left edge.
@@ -369,6 +404,15 @@ async function edgeCases(): Promise<void> {
   (report as Json).mediaRecorder = r;
   pre(section, r);
   check('prepareRecording gives MediaRecorder output a real duration', fixed !== rec && Number.isFinite(after) && after > 2 && after < 3.5, { before: String(before), after });
+
+  // Auto-zoom works on the raw MediaRecorder file (no duration/cues) and on the remuxed one alike.
+  // The recorded box wanders around x ≈ 0.69, y ≈ 0.21 of the 640×360 canvas.
+  const rawZooms = await autoZoom(rec, probe.duration, { minDuration: 0.5 });
+  const fixedZooms = await autoZoom(fixed, probe.duration, { minDuration: 0.5 });
+  r.rawZooms = strip(rawZooms);
+  r.fixedZooms = strip(fixedZooms);
+  const near = (zs: ZoomSegment[]): boolean => zs.length >= 1 && Math.abs(zs[0].focus.x - 0.69) < 0.1 && Math.abs(zs[0].focus.y - 0.21) < 0.1;
+  check('auto-zoom on raw and remuxed MediaRecorder output', near(rawZooms) && near(fixedZooms), { raw: r.rawZooms, fixed: r.fixedZooms });
 }
 
 /** ?perf=1&files=...: only the worker analysis, with 1 worker and with automatic parallelism. */

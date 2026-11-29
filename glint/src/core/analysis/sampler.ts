@@ -1,20 +1,21 @@
 /**
  * OWNER: agent "analysis" (Phase 1).
  * Decoding side of motion analysis, shared by the Web Worker (autozoom.worker.ts) and the main-thread
- * fallback: mediabunny CanvasSink at low resolution (mediabunny mip-maps strong downscales, so every
- * analysis pixel is a proper area average) → getImageData → luminance → frame differences.
+ * fallback: mediabunny VideoSampleSink → FrameReader (luma plane box-filtered to ~160 px wide, every
+ * analysis pixel a proper area average) → frame differences.
  *
  * A video is sampled at `t0 + i·step` for i ∈ [0, count). A job covers an index range [from, to); it
  * decodes one extra frame before `from` so that its first sample is a real difference — this lets the
  * driver split long videos into chunks analyzed by parallel workers with results identical to a
  * single pass.
  */
-import { ALL_FORMATS, BlobSource, CanvasSink, EncodedPacketSink, Input, UnsupportedInputFormatError } from 'mediabunny';
-import type { CropRectangle, InputVideoTrack } from 'mediabunny';
+import { ALL_FORMATS, BlobSource, EncodedPacketSink, Input, UnsupportedInputFormatError, VideoSampleSink } from 'mediabunny';
+import type { InputVideoTrack } from 'mediabunny';
 import type { ActivitySample, Rect, Size } from '../types';
 import { clamp } from '../ids';
 import { MediaFileError, abortError, isAbortError, type MediaErrorCode } from '../media/errors';
-import { diffFrames, toGrayInto, type GrayFrame } from './motion';
+import { FrameReader, analysisSize, toCropRectangle } from './frameReader';
+import { diffFrames, type GrayFrame } from './motion';
 
 export interface SamplingPlan {
   /** Time of sample 0: the video track's first timestamp (>= 0). */
@@ -47,6 +48,8 @@ export interface SamplingResult {
   samples: ActivitySample[];
   /** Pixel size of the analysis frames; its aspect is the (cropped) content aspect. */
   size: Size;
+  /** How many frames were read by copying their luma plane vs. through a canvas (diagnostics). */
+  reads?: { copy: number; canvas: number };
 }
 
 export interface SamplingHooks {
@@ -106,18 +109,6 @@ async function requireVideoTrack(input: Input): Promise<InputVideoTrack> {
   return track;
 }
 
-/** Normalized crop → display-pixel crop for CanvasSink (undefined = no crop). */
-function toCropRectangle(crop: Rect | null, dw: number, dh: number): CropRectangle | undefined {
-  if (!crop || ![crop.x, crop.y, crop.w, crop.h].every(Number.isFinite)) return undefined;
-  const left = Math.floor(clamp(crop.x, 0, 1) * dw);
-  const top = Math.floor(clamp(crop.y, 0, 1) * dh);
-  const right = Math.ceil(clamp(crop.x + crop.w, 0, 1) * dw);
-  const bottom = Math.ceil(clamp(crop.y + crop.h, 0, 1) * dh);
-  if (right - left < 2 || bottom - top < 2) return undefined;
-  if (left === 0 && top === 0 && right >= dw && bottom >= dh) return undefined;
-  return { left, top, width: right - left, height: bottom - top };
-}
-
 /**
  * Sample times, how many, and — for videos at least `keyframeProbeMinSpan` seconds long — whether key
  * frames are dense enough for chunked decoding.
@@ -154,13 +145,6 @@ export async function planSampling(blob: Blob, sampleFps: number, keyframeProbeM
   }
 }
 
-type Readable2D = { getImageData(sx: number, sy: number, sw: number, sh: number): ImageData };
-
-/** The 2D context mediabunny drew into (HTMLCanvasElement on the main thread, OffscreenCanvas in workers). */
-function context2d(canvas: HTMLCanvasElement | OffscreenCanvas): Readable2D | null {
-  return (canvas as OffscreenCanvas).getContext('2d') as Readable2D | null;
-}
-
 const emptySample = (t: number): ActivitySample => ({ t, changed: 0, bbox: null, centroid: null });
 
 /** Decode the job's frames and turn them into activity samples. */
@@ -169,18 +153,17 @@ export async function runSampling(blob: Blob, job: SamplingJob, hooks: SamplingH
   const from = clamp(Math.floor(job.from), 0, plan.count);
   const to = clamp(Math.floor(job.to), from, plan.count);
   const samples: ActivitySample[] = [];
-  let size: Size = { w: 0, h: 0 };
-  if (to <= from) return { samples, size };
+  if (to <= from) return { samples, size: { w: 0, h: 0 } };
 
   const input = openInput(blob);
   try {
     const track = await requireVideoTrack(input);
     const dw = await track.getDisplayWidth();
     const dh = await track.getDisplayHeight();
-    const crop = toCropRectangle(job.crop, dw, dh);
-    const sourceWidth = crop ? crop.width : dw;
-    const width = Math.max(1, Math.min(Math.round(job.width), sourceWidth));
-    const sink = new CanvasSink(track, { width, crop, poolSize: 2 });
+    const cropRect = toCropRectangle(job.crop, dw, dh);
+    const size = analysisSize(job.width, dw, dh, cropRect);
+    const reader = new FrameReader(size, job.crop, cropRect);
+    const sink = new VideoSampleSink(track);
 
     const first = Math.max(0, from - 1);
     const times = function* (): Generator<number> {
@@ -188,34 +171,33 @@ export async function runSampling(blob: Blob, job: SamplingJob, hooks: SamplingH
     };
 
     // Two alternating luminance buffers: the current frame never overwrites the previous one.
-    const buffers = [new Uint8Array(0), new Uint8Array(0)];
+    const n = size.w * size.h;
+    const buffers = [new Uint8Array(n), new Uint8Array(n)];
     let flip = 0;
     let prev: GrayFrame | null = null;
     let i = first;
-    for await (const wrapped of sink.canvasesAtTimestamps(times())) {
-      if (hooks.isAborted?.()) throw abortError();
-      const t = plan.t0 + i * plan.step;
+    for await (const sample of sink.samplesAtTimestamps(times())) {
       let cur: GrayFrame | null = null;
-      const ctx = wrapped ? context2d(wrapped.canvas) : null;
-      if (wrapped && ctx) {
-        const w = wrapped.canvas.width;
-        const h = wrapped.canvas.height;
-        const pixels = ctx.getImageData(0, 0, w, h).data;
-        if (buffers[flip].length < w * h) buffers[flip] = new Uint8Array(w * h);
-        cur = toGrayInto(pixels, w, h, t, null, buffers[flip]);
-        flip ^= 1;
-        size = { w, h };
-      }
-      if (i >= from) {
-        samples.push(cur && prev ? diffFrames(prev, cur) : emptySample(t));
-        hooks.onSample?.(samples.length);
+      try {
+        if (hooks.isAborted?.()) throw abortError();
+        const t = plan.t0 + i * plan.step;
+        if (sample && (await reader.read(sample, buffers[flip]))) {
+          cur = { t, w: size.w, h: size.h, data: buffers[flip] };
+          flip ^= 1;
+        }
+        if (i >= from) {
+          samples.push(cur && prev ? diffFrames(prev, cur) : emptySample(t));
+          hooks.onSample?.(samples.length);
+        }
+      } finally {
+        sample?.close();
       }
       if (cur) prev = cur;
       if (++i >= to) break;
     }
     // Defensive: the sink yields one entry per timestamp, but never return a short series.
     for (; i < to; i++) if (i >= from) samples.push(emptySample(plan.t0 + i * plan.step));
-    return { samples, size };
+    return { samples, size, reads: { ...reader.stats } };
   } finally {
     input.dispose();
   }

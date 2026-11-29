@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Glint playback lab</title>
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0; padding: 16px; background: #0d0f14; color: #d8dbe4; font: 13px/1.4 system-ui, sans-serif; }
+      #stage { width: 960px; height: 540px; display: grid; place-items: center; background: #07080b; border-radius: 8px; }
+      #stage canvas { display: block; }
+      .row { display: flex; gap: 8px; align-items: center; margin: 10px 0; flex-wrap: wrap; }
+      button { background: #1d2230; color: inherit; border: 1px solid #2c3346; border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+      input[type=range] { width: 420px; }
+      #hud { white-space: pre; font: 12px/1.5 ui-monospace, monospace; color: #b9c0d0; }
+    </style>
+  </head>
+  <body>
+    <div id="stage"><canvas id="c"></canvas></div>
+    <div class="row">
+      <button id="play">Play / Pause</button>
+      <input id="scrub" type="range" min="0" max="1000" value="0" />
+      <span id="time">0.00</span>
+      <button data-scenario="cut">Cut + 2x</button>
+      <button data-scenario="split">Contiguous split</button>
+      <button data-scenario="image">Screenshot</button>
+      <button id="bg">Next background</button>
+    </div>
+    <div id="hud">loading…</div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

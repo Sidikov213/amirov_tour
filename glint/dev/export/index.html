@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Glint export lab</title>
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0; padding: 16px; background: #0d0f14; color: #d8dbe4; font: 13px/1.4 system-ui, sans-serif; }
+      button { margin-right: 8px; }
+      #log { white-space: pre-wrap; font: 12px/1.5 ui-monospace, monospace; color: #b9c0d0; margin-top: 12px; }
+      progress { width: 360px; }
+      video, img { max-width: 640px; display: block; margin-top: 10px; border-radius: 6px; }
+    </style>
+  </head>
+  <body>
+    <div>
+      <button data-fmt="mp4">Export MP4</button>
+      <button data-fmt="webm">Export WebM</button>
+      <button data-fmt="gif">Export GIF</button>
+      <button id="cancel">Cancel</button>
+      <progress id="bar" max="1" value="0"></progress>
+      <span id="status">loading…</span>
+    </div>
+    <div id="log"></div>
+    <div id="out"></div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

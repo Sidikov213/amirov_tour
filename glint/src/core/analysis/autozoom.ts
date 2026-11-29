@@ -8,7 +8,7 @@
  * 1. A worker plans the sampling (first timestamp, end, number of samples) and, for long videos,
  *    probes how far apart key frames are.
  * 2. Videos of a minute or more whose key frames are close together are split into chunks analyzed by
- *    up to 4 workers in parallel (each chunk decodes one extra frame before its range, so the stitched
+ *    up to 4 workers in parallel (one per core, minus one for the UI) (each chunk decodes one extra frame before its range, so the stitched
  *    series is identical to a single pass). Otherwise one worker does the whole range. Decoding is the
  *    bottleneck; analysis of a 160×90 frame costs well under a millisecond.
  * 3. If workers are unavailable (no Worker / OffscreenCanvas / WebCodecs-in-workers, CSP, a worker
@@ -52,8 +52,12 @@ const DEFAULT_SAMPLE_FPS = 6;
 const DEFAULT_WIDTH = 160;
 /** Videos shorter than this are analyzed by a single worker (parallel start-up is not worth it). */
 const PARALLEL_MIN_SPAN = 60;
-/** Parallel chunks are only used when every probe point is at most this far (s) from a key frame. */
-const PARALLEL_MAX_KEYFRAME_LAG = 6;
+/**
+ * Parallel chunks are only used when every probe point is at most this far (s) from a key frame: each
+ * chunk first decodes from the key frame before its start, so this bounds the wasted work per chunk
+ * (≤ 1/3 of a minimum-size chunk).
+ */
+const PARALLEL_MAX_KEYFRAME_LAG = 10;
 /** Each parallel chunk covers at least this many seconds. */
 const PARALLEL_MIN_CHUNK = 30;
 const MAX_WORKERS = 4;
@@ -69,6 +73,8 @@ export interface AnalysisInfo {
   height: number;
   /** Wall time in milliseconds. */
   ms: number;
+  /** Frames read through the fast luma-plane copy vs. the canvas fallback. */
+  reads: { copy: number; canvas: number };
 }
 
 let lastInfo: AnalysisInfo | null = null;
@@ -195,14 +201,21 @@ function workerCountFor(plan: SamplingPlan, maxWorkers: number): number {
   const span = plan.end - plan.t0;
   if (maxWorkers <= 1 || span < PARALLEL_MIN_SPAN || !(plan.keyframeLag <= PARALLEL_MAX_KEYFRAME_LAG)) return 1;
   const cores = typeof navigator !== 'undefined' && navigator.hardwareConcurrency > 0 ? navigator.hardwareConcurrency : 2;
-  return clamp(Math.min(Math.floor(cores / 2), Math.floor(span / PARALLEL_MIN_CHUNK), maxWorkers), 1, MAX_WORKERS);
+  // Decoding is CPU-bound: one worker per core, keeping one core for the UI (measured on 4 cores, 1080p
+  // VP9 software decode: 1 worker 40 s, 3 workers 26 s, 4 workers 26 s for 10 minutes of video).
+  return clamp(Math.min(cores - 1, Math.floor(span / PARALLEL_MIN_CHUNK), maxWorkers), 1, MAX_WORKERS);
 }
 
 function stitch(parts: SamplingResult[]): SamplingResult {
   const samples: ActivitySample[] = [];
   for (const p of parts) for (const s of p.samples) samples.push(s);
   const size = parts.find((p) => p.size.w > 0)?.size ?? { w: 0, h: 0 };
-  return { samples, size };
+  const reads = { copy: 0, canvas: 0 };
+  for (const p of parts) {
+    reads.copy += p.reads?.copy ?? 0;
+    reads.canvas += p.reads?.canvas ?? 0;
+  }
+  return { samples, size, reads };
 }
 
 // ---------------------------------------------------------------------------
@@ -302,7 +315,7 @@ async function analyze(video: Blob, opts: AnalyzeOptions = {}): Promise<Sampling
     try {
       const r = await analyzeInWorkers(video, o);
       workers = r.workers;
-      result = { samples: r.samples, size: r.size };
+      result = { samples: r.samples, size: r.size, reads: r.reads };
     } catch (e) {
       if (!shouldFallBack(e)) throw friendlyAnalysisError(e);
       console.info('[glint] auto-zoom: analysis worker unavailable, analyzing on the main thread.', e);
@@ -323,6 +336,7 @@ async function analyze(video: Blob, opts: AnalyzeOptions = {}): Promise<Sampling
     width: result.size.w,
     height: result.size.h,
     ms: Math.round(performance.now() - t0),
+    reads: result.reads ?? { copy: 0, canvas: 0 },
   };
   progress(1);
   return result;
