@@ -673,10 +673,15 @@
   font-weight: var(--fw-semibold);
 }
 
-/* One line: the relative time truncates first, the resolution never wraps onto a line of its own. */
+/* Exactly one line. When the resolution doesn't fit beside the time, it wraps (separator and all)
+   onto a clipped second line instead of truncating the time or leaving a dangling "·". */
 .home-card__meta {
   display: flex;
+  flex-wrap: wrap;
   min-width: 0;
+  height: 1.4em;
+  overflow: hidden;
+  line-height: 1.4;
   white-space: nowrap;
   color: var(--text-3);
   font-size: var(--fs-sm);
