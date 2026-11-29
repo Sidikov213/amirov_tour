@@ -110,13 +110,8 @@
   font-size: var(--fs-md);
 }
 
-.ed-stage__error-detail {
-  max-width: 400px;
+.ed-stage__error .ed-error-details {
   margin-bottom: var(--space-12);
-  color: var(--text-3);
-  font-family: var(--font-mono);
-  font-size: var(--fs-xs);
-  overflow-wrap: anywhere;
 }
 
 /* ---------- Fullscreen ---------- */

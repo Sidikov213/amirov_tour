@@ -5,7 +5,7 @@
  */
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Pause, Play } from 'lucide-react';
-import { useLocale, useT } from '../../../i18n';
+import { tOr, useLocale, useT } from '../../../i18n';
 import { backgroundToCss, getPreset } from '../../../core/render/backgrounds';
 import { IconButton } from '../../kit';
 import { DEMO_PRESETS, DemoEngine, type DemoCopy } from './demo/engine';
@@ -145,7 +145,7 @@ export function HeroDemo() {
           <span className="home-demo__preset" aria-live="off">
             <span className="home-demo__swatch" style={swatch ? { background: swatch } : undefined} aria-hidden="true" />
             <span className="text-3">{t('home.demo.background')}</span>
-            <span className="home-demo__preset-name">{preset?.name ?? presetId}</span>
+            <span className="home-demo__preset-name">{tOr(`inspector.bg.preset.${presetId}`, preset?.name ?? presetId)}</span>
           </span>
           {!reduced && !failed && (
             <IconButton

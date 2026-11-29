@@ -13,8 +13,10 @@ const messages: Messages = {
     // Frame & navigation
     'editor.loading': 'Opening your project…',
     'editor.workspace': 'Editor',
+    'editor.prefs': 'Language and theme',
     'editor.back': 'Back to library',
     'editor.backToLibrary': 'Back to library',
+    'editor.leave.unsavedConfirm': 'Your latest changes couldn’t be saved to this browser’s storage (it may be full). They stay in this tab until you close it, and reopening the project retries the save. Leave the editor anyway?',
     'editor.backToLibraryLogo': 'Glint — back to library',
     'editor.history': 'History',
     'editor.undo': 'Undo',
@@ -55,6 +57,8 @@ const messages: Messages = {
     'editor.preview.loadError':
       'Your browser couldn’t decode the video. Try a recent Chrome, Edge or Firefox, or import the file as MP4 or WebM.',
     'editor.preview.playbackError': 'Playback stopped unexpectedly',
+    'editor.preview.playbackErrorHint': 'Press play to try again. If it keeps happening, reload the page — your edits are saved.',
+    'editor.error.details': 'Technical details',
     'editor.webcam.label': 'Webcam bubble',
     'editor.webcam.roleDescription': 'draggable',
     'editor.webcam.hint': 'Drag to move · drop near a corner to snap',
@@ -126,8 +130,10 @@ const messages: Messages = {
   ru: {
     'editor.loading': 'Открываем проект…',
     'editor.workspace': 'Редактор',
+    'editor.prefs': 'Язык и тема',
     'editor.back': 'К библиотеке',
     'editor.backToLibrary': 'Вернуться в библиотеку',
+    'editor.leave.unsavedConfirm': 'Последние изменения не удалось сохранить в хранилище браузера (возможно, оно заполнено). Они останутся в этой вкладке, пока вы её не закроете, а при повторном открытии проекта сохранение повторится. Всё равно выйти из редактора?',
     'editor.backToLibraryLogo': 'Glint — вернуться в библиотеку',
     'editor.history': 'История',
     'editor.undo': 'Отменить',
@@ -165,6 +171,8 @@ const messages: Messages = {
     'editor.preview.loadError':
       'Браузер не смог декодировать видео. Попробуйте свежую версию Chrome, Edge или Firefox либо импортируйте файл в MP4 или WebM.',
     'editor.preview.playbackError': 'Воспроизведение неожиданно остановилось',
+    'editor.preview.playbackErrorHint': 'Нажмите «Воспроизвести», чтобы попробовать снова. Если ошибка повторяется, перезагрузите страницу — правки сохранены.',
+    'editor.error.details': 'Технические подробности',
     'editor.webcam.label': 'Окно веб-камеры',
     'editor.webcam.roleDescription': 'перетаскиваемый элемент',
     'editor.webcam.hint': 'Перетащите, чтобы переместить · у угла окно примагнитится',

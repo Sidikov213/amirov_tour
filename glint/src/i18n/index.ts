@@ -72,6 +72,11 @@ export function t(key: string, params?: Params): string {
   return raw.replace(/\{(\w+)\}/g, (_, k: string) => (k in params ? String(params[k]) : `{${k}}`));
 }
 
+/** t() with a fallback for keys no dictionary has (e.g. a data-driven id such as a background preset). */
+export function tOr(key: string, fallback: string, params?: Params): string {
+  return DICTS[current][key] !== undefined || DICTS.en[key] !== undefined ? t(key, params) : fallback;
+}
+
 /**
  * File size in the current locale with binary steps: 195_584 → "191 KB" / "191 КБ",
  * 4_404_019 → "4.2 MB" / "4,2 МБ". At most three integer digits; one decimal below 100.

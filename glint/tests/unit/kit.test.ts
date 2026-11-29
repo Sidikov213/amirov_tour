@@ -31,7 +31,8 @@ import {
 } from '../../src/ui/kit/toastStore';
 import { openLayerCount, pushLayer } from '../../src/ui/kit/layers';
 import common from '../../src/i18n/ns/common';
-import { formatBytes, getLocale, setLocale } from '../../src/i18n';
+import { formatBytes, getLocale, setLocale, tOr } from '../../src/i18n';
+import { nextRadioIndex, rovingTabIndex } from '../../src/ui/kit/roving';
 
 describe('kit utils', () => {
   it('cx joins truthy classes', () => {
@@ -342,5 +343,54 @@ describe('formatBytes', () => {
     setLocale('ru');
     expect(formatBytes(195_584)).toBe('191\u00a0КБ');
     expect(formatBytes(4_404_019)).toBe('4,2\u00a0МБ');
+  });
+});
+
+describe('tOr', () => {
+  it('translates known keys and falls back for unknown ones', () => {
+    setLocale('en');
+    expect(tOr('common.language', 'x')).toBe('Language');
+    expect(tOr('inspector.bg.preset.nope', 'Custom name')).toBe('Custom name');
+    setLocale('ru');
+    expect(tOr('common.language', 'x')).toBe('Язык');
+    setLocale('en');
+  });
+});
+
+describe('roving radio groups', () => {
+  /** Fake options laid out at (x, y) centres, 20px boxes. */
+  const at = (x: number, y: number) => ({ getBoundingClientRect: () => ({ left: x - 10, top: y - 10, width: 20, height: 20 }) }) as unknown as HTMLElement;
+
+  it('tabs to the checked option, or the first when none is', () => {
+    expect(rovingTabIndex(true, 3, true)).toBe(0);
+    expect(rovingTabIndex(false, 0, true)).toBe(-1);
+    expect(rovingTabIndex(false, 0, false)).toBe(0);
+    expect(rovingTabIndex(false, 1, false)).toBe(-1);
+  });
+
+  it('steps and wraps through a single row with every arrow', () => {
+    const row = [at(0, 0), at(30, 0), at(60, 0)];
+    expect(nextRadioIndex(row, 0, 'ArrowRight')).toBe(1);
+    expect(nextRadioIndex(row, 2, 'ArrowRight')).toBe(0);
+    expect(nextRadioIndex(row, 0, 'ArrowLeft')).toBe(2);
+    expect(nextRadioIndex(row, 1, 'ArrowDown')).toBe(2);
+    expect(nextRadioIndex(row, 1, 'ArrowUp')).toBe(0);
+    expect(nextRadioIndex(row, 1, 'Home')).toBe(0);
+    expect(nextRadioIndex(row, 0, 'End')).toBe(2);
+    expect(nextRadioIndex(row, 0, 'Enter')).toBe(-1);
+  });
+
+  it('moves between rows of a grid with Up/Down and stays at the edge', () => {
+    // 3×3 position grid
+    const grid = [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => at(c * 30, r * 30)));
+    expect(nextRadioIndex(grid, 4, 'ArrowDown')).toBe(7);
+    expect(nextRadioIndex(grid, 4, 'ArrowUp')).toBe(1);
+    expect(nextRadioIndex(grid, 0, 'ArrowUp')).toBe(0);
+    expect(nextRadioIndex(grid, 8, 'ArrowDown')).toBe(8);
+    expect(nextRadioIndex(grid, 2, 'ArrowRight')).toBe(3);
+    // A wrapped swatch grid whose last row is shorter: Down from the end column picks the nearest one.
+    const swatches = [at(0, 0), at(30, 0), at(60, 0), at(90, 0), at(0, 30), at(30, 30)];
+    expect(nextRadioIndex(swatches, 3, 'ArrowDown')).toBe(5);
+    expect(nextRadioIndex(swatches, 4, 'ArrowUp')).toBe(0);
   });
 });

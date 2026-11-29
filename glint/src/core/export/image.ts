@@ -15,6 +15,7 @@ import { decodableVideoTrack, frameCanvasAt, openInput } from './frames';
 import { fileNameFor } from './naming';
 import { decodeBackgroundImage } from './session';
 import { imageExportSize } from './sizing';
+import { getOutputSize } from '../render/layout';
 
 const MIME: Record<ImageExportFormat, string> = { png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp' };
 const EXT_FOR_MIME: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
@@ -104,6 +105,47 @@ async function surfaceToBlob(c: Surface, type: string, quality: number | undefin
   });
 }
 
+/**
+ * Render the still described by `sources` into `ctx` (size×size). `opaque`: formats without alpha (JPEG) get
+ * transparent backgrounds on white, as design tools do, instead of black.
+ */
+function paintStill(
+  ctx: Ctx2D,
+  compositor: Compositor,
+  project: Project,
+  sources: StillSources,
+  background: ImageBitmap | null,
+  size: Size,
+  opaque: boolean,
+): void {
+  const settings = project.settings;
+  const layout = computeLayout(settings, sources.screenSize, size);
+  compositor.render(
+    ctx,
+    settings,
+    {
+      screen: sources.screen,
+      screenSize: sources.screenSize,
+      webcam: sources.webcam,
+      webcamSize: sources.webcamSize,
+      backgroundImage: background,
+      backgroundImageSize: background ? { w: background.width, h: background.height } : undefined,
+    },
+    { camera: sources.camera, overlays: sources.overlays, time: sources.time },
+    layout,
+  );
+  if (opaque && settings.background.type === 'transparent') {
+    // Painted behind the render, because the compositor clears the canvas for transparent backgrounds.
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'destination-over';
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, size.w, size.h);
+    ctx.restore();
+  }
+}
+
 export async function encodeImage(project: Project, media: ProjectMedia, opts: ImageExportOptions, atTime?: number): Promise<ExportResult> {
   if (!media?.screen) throw new ExportError('empty');
   const format: ImageExportFormat = opts.format === 'jpeg' || opts.format === 'webp' ? opts.format : 'png';
@@ -119,33 +161,7 @@ export async function encodeImage(project: Project, media: ProjectMedia, opts: I
     if (!canvas || canvas.width !== size.w || canvas.height !== size.h) throw new ExportError('too-large');
     const ctx = canvas.getContext('2d', { alpha: true }) as Ctx2D | null;
     if (!ctx) throw new ExportError('environment');
-    const settings = project.settings;
-    const layout = computeLayout(settings, sources.screenSize, size);
-    compositor.render(
-      ctx,
-      settings,
-      {
-        screen: sources.screen,
-        screenSize: sources.screenSize,
-        webcam: sources.webcam,
-        webcamSize: sources.webcamSize,
-        backgroundImage: background,
-        backgroundImageSize: background ? { w: background.width, h: background.height } : undefined,
-      },
-      { camera: sources.camera, overlays: sources.overlays, time: sources.time },
-      layout,
-    );
-    if (format === 'jpeg' && settings.background.type === 'transparent') {
-      // JPEG has no alpha (transparent pixels encode as black): put the card on white, as design tools do.
-      // Painted behind the render, because the compositor clears the canvas for transparent backgrounds.
-      ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.globalAlpha = 1;
-      ctx.globalCompositeOperation = 'destination-over';
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(0, 0, size.w, size.h);
-      ctx.restore();
-    }
+    paintStill(ctx, compositor, project, sources, background, size, format === 'jpeg');
     const blob = await surfaceToBlob(canvas, MIME[format], format === 'png' ? undefined : quality);
     // Browsers that can't encode the type (e.g. WebP on old Safari) silently return PNG: name it accordingly.
     const mimeType = blob.type || MIME[format];
@@ -158,5 +174,62 @@ export async function encodeImage(project: Project, media: ProjectMedia, opts: I
     background?.close();
     for (const r of sources.release) r();
     releaseCanvas(canvas);
+  }
+}
+
+/** Longest side of library thumbnails (px). Cards are ~320 CSS px wide: 480 stays sharp on 1.5× screens. */
+export const THUMBNAIL_LONG_SIDE = 480;
+
+const blobToDataUrl = (blob: Blob): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result));
+    r.onerror = () => reject(r.error ?? new Error('read failed'));
+    r.readAsDataURL(blob);
+  });
+
+/**
+ * Library thumbnail of the edited look (background, card, chrome, webcam, text): a small JPEG data URL of
+ * the frame at output time `atTime` (screenshots: the image), with the camera at rest so the styling shows
+ * rather than a zoomed-in detail. Rendered at 2× and downscaled once with high-quality smoothing so UI
+ * text in the recording does not alias.
+ */
+export async function renderThumbnail(project: Project, media: ProjectMedia, atTime = 0, longSide = THUMBNAIL_LONG_SIDE): Promise<string> {
+  if (!media?.screen) throw new ExportError('empty');
+  await preloadRenderFonts();
+  const sources = project.kind === 'image' ? await imageProjectSources(project, media) : await videoFrameSources(project, media, atTime);
+  sources.camera = IDENTITY_CAMERA;
+  const background = await decodeBackgroundImage(project, media);
+  const compositor = new Compositor({ quality: 'export' });
+  let canvas: Surface | null = null;
+  let out: Surface | null = null;
+  try {
+    const probe = getOutputSize(project.settings, sources.screenSize, 1000);
+    const ratio = probe.w / Math.max(1, probe.h);
+    const long = Math.max(16, Math.round(longSide));
+    // getOutputSize takes the SHORT side.
+    const shortFor = (l: number) => Math.max(2, Math.round(ratio >= 1 ? l / ratio : l * ratio));
+    const size = getOutputSize(project.settings, sources.screenSize, shortFor(long * 2));
+    canvas = createCanvas(size.w, size.h);
+    const ctx = canvas?.getContext('2d', { alpha: true }) as Ctx2D | null | undefined;
+    if (!canvas || !ctx) throw new ExportError('environment');
+    paintStill(ctx, compositor, project, sources, background, size, true);
+    const scale = long / Math.max(size.w, size.h);
+    const tw = Math.max(1, Math.round(size.w * scale));
+    const th = Math.max(1, Math.round(size.h * scale));
+    out = createCanvas(tw, th);
+    const octx = out?.getContext('2d', { alpha: false }) as Ctx2D | null | undefined;
+    if (!out || !octx) throw new ExportError('environment');
+    octx.imageSmoothingEnabled = true;
+    octx.imageSmoothingQuality = 'high';
+    octx.drawImage(canvas as CanvasImageSource, 0, 0, tw, th);
+    if ('toDataURL' in out) return out.toDataURL('image/jpeg', 0.82);
+    return await blobToDataUrl(await surfaceToBlob(out, 'image/jpeg', 0.82));
+  } finally {
+    compositor.dispose();
+    background?.close();
+    for (const r of sources.release) r();
+    if (canvas) releaseCanvas(canvas);
+    if (out) releaseCanvas(out);
   }
 }

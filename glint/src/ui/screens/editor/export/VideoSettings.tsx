@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Camera, Film, Globe, Image as ImageIcon, Download, TriangleAlert } from 'lucide-react';
 import { Button, Segmented, Switch, cx } from '../../../kit';
-import { useT } from '../../../../i18n';
+import { formatBytes, useT } from '../../../../i18n';
 import { useEditor } from '../../../../state/editorStore';
 import { estimateExportBytes, exportSize, getExportCapabilities, maxExportResolution, type ExportCapabilities } from '../../../../core/export/exporter';
 import type { ExportFormat, ExportOptions, ExportResolution, Project } from '../../../../core/types';
-import { FPS_OPTIONS, GIF_FPS, GIF_WIDTHS, QUALITIES, RESOLUTIONS, audioCodecLabel, formatBytes, videoCodecLabel } from './prefs';
+import { FPS_OPTIONS, GIF_FPS, GIF_WIDTHS, QUALITIES, RESOLUTIONS, audioCodecLabel, videoCodecLabel } from './prefs';
 
 const FORMATS: Array<{ id: ExportFormat; icon: typeof Film }> = [
   { id: 'mp4', icon: Film },

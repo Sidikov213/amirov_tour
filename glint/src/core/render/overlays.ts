@@ -10,6 +10,7 @@ import type { ActiveOverlay, OverlayStyle, Size, TextOverlay } from '../types';
 import { createCanvas, ensureSize, get2d, releaseCanvas, supportsLetterSpacing, type Ctx2D, type Surface } from './canvas';
 import { roundRectPath } from './shapes';
 import { capHeight, fontEpoch, fontString, wrapText } from './text';
+import { luminance, parseColor } from './color';
 
 interface StyleSpec {
   weight: number;
@@ -28,8 +29,9 @@ interface StyleSpec {
 const STYLES: Record<OverlayStyle, StyleSpec> = {
   pill: { weight: 600, line: 1.25, padX: 0.95, padY: 0.46, tracking: -0.008, shadow: { sigma: 0.38, dy: 0.16, alpha: 0.22 }, box: true },
   caption: { weight: 600, line: 1.3, padX: 0.62, padY: 0.34, tracking: -0.004, shadow: { sigma: 0.22, dy: 0.06, alpha: 0.14 }, box: true },
-  title: { weight: 700, line: 1.12, padX: 0, padY: 0, tracking: -0.022, shadow: { sigma: 0.16, dy: 0.05, alpha: 0.28 }, box: false },
-  plain: { weight: 600, line: 1.22, padX: 0, padY: 0, tracking: -0.01, shadow: null, box: false },
+  // Box-less styles sit straight on the recording: a firm halo keeps any ink colour legible (see haloColor).
+  title: { weight: 700, line: 1.12, padX: 0, padY: 0, tracking: -0.022, shadow: { sigma: 0.3, dy: 0.06, alpha: 0.5 }, box: false },
+  plain: { weight: 600, line: 1.22, padX: 0, padY: 0, tracking: -0.01, shadow: { sigma: 0.22, dy: 0.05, alpha: 0.45 }, box: false },
 };
 
 /** Lines may use at most this fraction of the output width (box padding included). */
@@ -108,6 +110,19 @@ function prepare(ctx: Ctx2D, o: TextOverlay, out: Size): Prepared {
   return { font, px, tracking, lines, lineH, padX, padY, capH, bw, bh, radius, margin };
 }
 
+/** Ink darker than this gets a light halo instead of a dark one (WCAG: equal contrast with black and white at ≈0.18). */
+const DARK_INK_LUMINANCE = 0.18;
+
+function isDarkInk(color: string): boolean {
+  const c = parseColor(color);
+  return !!c && c.a > 0 && luminance(c) < DARK_INK_LUMINANCE;
+}
+
+/** Halo behind box-less text: dark under light ink, light under dark ink, so the glyphs separate from any backdrop. */
+export function haloColor(ink: string, alpha: number): string {
+  return isDarkInk(ink) ? `rgba(255,255,255,${Math.min(1, alpha * 1.3)})` : `rgba(0,0,0,${alpha})`;
+}
+
 /** Paint a prepared overlay with its box's top-left at (bx, by). */
 function paint(ctx: Ctx2D, o: TextOverlay, p: Prepared, bx: number, by: number): void {
   const spec = specOf(o.style);
@@ -127,9 +142,11 @@ function paint(ctx: Ctx2D, o: TextOverlay, p: Prepared, bx: number, by: number):
     ctx.shadowBlur = 0;
     ctx.shadowOffsetY = 0;
   } else if (sh) {
-    ctx.shadowColor = `rgba(0,0,0,${sh.alpha})`;
+    const dark = isDarkInk(o.color);
+    ctx.shadowColor = haloColor(o.color, sh.alpha);
     ctx.shadowBlur = 2 * sh.sigma * p.px;
-    ctx.shadowOffsetY = sh.dy * p.px;
+    // A light glow around dark ink reads as a halo, not a drop shadow: keep it centred.
+    ctx.shadowOffsetY = dark ? 0 : sh.dy * p.px;
   }
   ctx.font = p.font;
   setTracking(ctx, p.tracking);

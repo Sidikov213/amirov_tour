@@ -1,10 +1,12 @@
 import { useId } from 'react';
 import { Crop, RotateCcw, Sparkles } from 'lucide-react';
-import { Button, ColorInput, Field, Section, Switch, TextInput, cx } from '../../../../kit';
+import { Button, ColorInput, Field, Section, Switch, TextInput, cx, radioGroupKeyDown, rovingTabIndex } from '../../../../kit';
 import { useT } from '../../../../../i18n';
 import { useEditor } from '../../../../../state/editorStore';
 import { useEditorUI } from '../../../../../app/uiStore';
 import { DEFAULT_BROWSER_TITLE } from '../../../../../core/render/chrome';
+import { autoStandardAspect } from '../../../../../core/render/layout';
+import { screenSizeOf } from '../../../../../core/export/sizing';
 import type { AspectRatio, WindowChrome } from '../../../../../core/types';
 import { Dimmed, Group, Hint, ScaledSlider, patchSettings } from '../shared';
 
@@ -27,6 +29,8 @@ export function FrameTab() {
   const t = useT();
   const settings = useEditor((s) => s.project?.settings);
   const isImage = useEditor((s) => s.project?.kind === 'image');
+  // The standard ratio 'auto' snapped to (e.g. "16:9"), or null when the source is far from every standard ratio.
+  const autoRatio = useEditor((s) => (s.project && s.project.settings.aspect === 'auto' ? autoStandardAspect(s.project.settings, screenSizeOf(s.project))?.label ?? null : null));
   const titleId = useId();
   if (!settings) return null;
   const { frame, aspect, crop, watermark } = settings;
@@ -34,8 +38,8 @@ export function FrameTab() {
   return (
     <>
       <Section title={t('inspector.frame.aspect')}>
-        <div className="insp-aspects" role="radiogroup" aria-label={t('inspector.frame.aspect')}>
-          {ASPECTS.map((a) => {
+        <div className="insp-aspects" role="radiogroup" aria-label={t('inspector.frame.aspect')} onKeyDown={radioGroupKeyDown}>
+          {ASPECTS.map((a, i) => {
             const selected = aspect === a.id;
             const label = a.id === 'auto' ? t(a.label) : a.label;
             const long = Math.max(a.w, a.h) || 1;
@@ -45,6 +49,7 @@ export function FrameTab() {
                 type="button"
                 role="radio"
                 aria-checked={selected}
+                tabIndex={rovingTabIndex(selected, i, ASPECTS.some((x) => x.id === aspect))}
                 className={cx('insp-aspect', selected && 'is-selected')}
                 onClick={() => patchSettings({ aspect: a.id })}
               >
@@ -62,7 +67,13 @@ export function FrameTab() {
             );
           })}
         </div>
-        <Hint>{aspect === 'auto' && isImage ? t('inspector.frame.aspectHint.autoImage') : t(`inspector.frame.aspectHint.${ASPECT_HINT[aspect] ?? 'auto'}`)}</Hint>
+        <Hint>
+          {aspect === 'auto'
+            ? autoRatio
+              ? t(isImage ? 'inspector.frame.aspectHint.autoImageRatio' : 'inspector.frame.aspectHint.autoRatio', { ratio: autoRatio })
+              : t(isImage ? 'inspector.frame.aspectHint.autoImage' : 'inspector.frame.aspectHint.auto')
+            : t(`inspector.frame.aspectHint.${ASPECT_HINT[aspect] ?? 'auto'}`)}
+        </Hint>
       </Section>
 
       <Section title={t('inspector.frame.card')}>
@@ -80,9 +91,9 @@ export function FrameTab() {
       </Section>
 
       <Section title={t('inspector.frame.window')}>
-        <div className="insp-chromes" role="radiogroup" aria-label={t('inspector.frame.window')}>
-          {CHROMES.map((c) => (
-            <button key={c} type="button" role="radio" aria-checked={frame.chrome === c} className={cx('insp-chrome', frame.chrome === c && 'is-selected')} onClick={() => patchSettings({ frame: { chrome: c } })}>
+        <div className="insp-chromes" role="radiogroup" aria-label={t('inspector.frame.window')} onKeyDown={radioGroupKeyDown}>
+          {CHROMES.map((c, i) => (
+            <button key={c} type="button" role="radio" aria-checked={frame.chrome === c} tabIndex={rovingTabIndex(frame.chrome === c, i, CHROMES.includes(frame.chrome))} className={cx('insp-chrome', frame.chrome === c && 'is-selected')} onClick={() => patchSettings({ frame: { chrome: c } })}>
               <span className={cx('insp-chrome__thumb', `insp-chrome__thumb--${c}`)} aria-hidden="true">
                 <span className="insp-chrome__bar">
                   {c.startsWith('macos') && (

@@ -70,7 +70,7 @@ export function PreviewStage() {
         // load() failures are handled through its rejection (stage error state) — avoid double reports.
         if (loadingRef.current) return;
         console.error('Glint: playback error', err);
-        toast.error(translate('editor.preview.playbackError'), { description: err.message, id: 'ed-playback-error' });
+        toast.error(translate('editor.preview.playbackError'), { description: translate('editor.preview.playbackErrorHint'), id: 'ed-playback-error' });
       },
       onCanvasSize: applySize,
       resolveAsset: (id) => getMedia(id),
@@ -268,7 +268,10 @@ export function PreviewStage() {
           </div>
           <h2 className="ed-stage__error-title">{t('editor.preview.loadErrorTitle')}</h2>
           <p className="ed-stage__error-desc">{t('editor.preview.loadError')}</p>
-          <p className="ed-stage__error-detail">{loadError}</p>
+          <details className="ed-error-details">
+            <summary>{t('editor.error.details')}</summary>
+            <pre>{loadError}</pre>
+          </details>
           <Button variant="secondary" onClick={() => navigate({ name: 'home' })}>
             {t('editor.back')}
           </Button>

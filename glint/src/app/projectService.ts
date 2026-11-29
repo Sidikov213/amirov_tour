@@ -7,7 +7,9 @@ import type { RecordingResult } from '../recorder/recorder';
 import { uid } from '../core/ids';
 import { createProject, defaultProjectName } from '../core/defaults';
 import { projectNameFromFileName } from '../core/fileName';
-import { getLocale } from '../i18n';
+import { getLocale, t } from '../i18n';
+import { formatTime } from '../core/timeline';
+import { toast } from '../ui/kit/Toast';
 import { isImageBlob, isVideoBlob, makeThumbnail, prepareRecording, probeMedia } from '../core/media/media';
 import type { MediaInfo } from '../core/media/media';
 import { MediaFileError } from '../core/media/errors';
@@ -88,6 +90,13 @@ export async function importFile(file: File | Blob, onProgress?: (p: number) => 
     });
     await saveProject(project, true);
     onProgress?.(1);
+    if (info.kind === 'video' && info.incomplete && info.duration > 0) {
+      // A truncated file (e.g. a recording cut short by a crash): the readable part was imported.
+      toast.warning(t('home.import.incomplete'), {
+        id: 'import-incomplete',
+        description: t('home.import.incompleteHint', { duration: formatTime(info.duration, false) }),
+      });
+    }
     return project;
   });
 }

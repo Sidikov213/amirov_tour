@@ -1,5 +1,5 @@
 import { Circle, RotateCcw, Square, SquareRoundCorner } from 'lucide-react';
-import { Button, ColorInput, Field, Section, Segmented, Switch, cx } from '../../../../kit';
+import { Button, ColorInput, Field, Section, Segmented, Switch, cx, radioGroupKeyDown, rovingTabIndex } from '../../../../kit';
 import { useT } from '../../../../../i18n';
 import { useEditor } from '../../../../../state/editorStore';
 import type { WebcamCorner, WebcamShape } from '../../../../../core/types';
@@ -41,13 +41,14 @@ export function WebcamTab() {
 
         <Section title={t('inspector.webcam.position')}>
           <div className="insp-corner-row">
-            <div className="insp-corners" role="radiogroup" aria-label={t('inspector.webcam.corner')}>
-              {CORNERS.map((c) => (
+            <div className="insp-corners" role="radiogroup" aria-label={t('inspector.webcam.corner')} onKeyDown={radioGroupKeyDown}>
+              {CORNERS.map((c, i) => (
                 <button
                   key={c}
                   type="button"
                   role="radio"
                   aria-checked={!custom && w.corner === c}
+                  tabIndex={rovingTabIndex(!custom && w.corner === c, i, !custom && CORNERS.includes(w.corner))}
                   aria-label={t(`inspector.webcam.corner.${c}`)}
                   title={t(`inspector.webcam.corner.${c}`)}
                   className={cx('insp-corner', `insp-corner--${c}`, !custom && w.corner === c && 'is-selected')}

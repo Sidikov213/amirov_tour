@@ -15,6 +15,7 @@ import {
   pruneProjectAssets,
   putMedia,
   saveProject,
+  setProjectThumbnail,
   updateProject,
   type ProjectsChange,
 } from '../../src/storage/db';
@@ -156,7 +157,7 @@ describe('db: editor autosave and cleanup', () => {
     expect(await getMedia('mb')).not.toBeNull();
   });
 
-  it('announces writes to other tabs and relays theirs', async () => {
+  it('announces writes to other tabs and this one, and relays theirs', async () => {
     const heard: ProjectsChange[] = [];
     const other = new BroadcastChannel('glint-projects'); // stands in for another tab
     other.onmessage = (e) => heard.push(e.data as ProjectsChange);
@@ -173,10 +174,34 @@ describe('db: editor autosave and cleanup', () => {
         { type: 'saved', id: 'a' },
         { type: 'deleted', id: 'a' },
       ]);
-      expect(relayed).toEqual([{ type: 'deleted', id: 'x' }]);
+      // This tab's own writes reach its listeners too (marked local), right after they commit.
+      expect(relayed).toEqual([
+        { type: 'saved', id: 'a', local: true },
+        { type: 'deleted', id: 'a', local: true },
+        { type: 'deleted', id: 'x' },
+      ]);
     } finally {
       off();
       other.close();
+    }
+  });
+
+  it('sets a thumbnail without bumping updatedAt, only on the version it was rendered from', async () => {
+    const p = await saveProject({ ...mk('t', 'mt'), updatedAt: 5 }, true);
+    const relayed: ProjectsChange[] = [];
+    const off = onProjectsChanged((c) => relayed.push(c));
+    try {
+      expect(await setProjectThumbnail('t', 'data:image/jpeg;base64,AAA', 4)).toBe(false); // stale render
+      expect((await getProject('t'))?.thumbnail).toBeUndefined();
+      expect(await setProjectThumbnail('t', 'data:image/jpeg;base64,AAA', p.updatedAt)).toBe(true);
+      const stored = await getProject('t');
+      expect(stored?.thumbnail).toBe('data:image/jpeg;base64,AAA');
+      expect(stored?.updatedAt).toBe(5);
+      expect(await setProjectThumbnail('t', 'data:image/jpeg;base64,AAA', 5)).toBe(false); // unchanged
+      expect(await setProjectThumbnail('gone', 'x', 5)).toBe(false);
+      expect(relayed).toEqual([{ type: 'saved', id: 't', local: true }]);
+    } finally {
+      off();
     }
   });
 });

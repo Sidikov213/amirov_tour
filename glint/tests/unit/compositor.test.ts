@@ -483,3 +483,13 @@ describe('integration with core/camera.ts', async () => {
     expect(webcamRect(s, layout, cameraAt(zooms, 5, s.camera), true)!.w).toBeCloseTo(full.w, 6);
   });
 });
+
+describe('text halo (box-less styles)', () => {
+  it('is dark under light ink and light under dark ink', async () => {
+    const { haloColor } = await import('../../src/core/render/overlays');
+    expect(haloColor('#ffffff', 0.5)).toBe('rgba(0,0,0,0.5)');
+    expect(haloColor('#ffd36e', 0.5)).toBe('rgba(0,0,0,0.5)');
+    expect(haloColor('#111118', 0.5)).toMatch(/^rgba\(255,255,255,0\.6\d*\)$/);
+    expect(haloColor('not a colour', 0.45)).toBe('rgba(0,0,0,0.45)');
+  });
+});

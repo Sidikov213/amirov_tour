@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Check, ClipboardCopy, Download, RotateCcw, Share2 } from 'lucide-react';
 import { Button, toast } from '../../../kit';
-import { useT } from '../../../../i18n';
+import { formatBytes, useT } from '../../../../i18n';
 import type { ExportOptions, ExportResult, Size } from '../../../../core/types';
 import { formatTime } from '../../../../core/timeline';
-import { formatBytes, triggerDownload } from './prefs';
+import { triggerDownload } from './prefs';
 
 interface Props {
   result: ExportResult;

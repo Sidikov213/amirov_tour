@@ -521,3 +521,43 @@ describe('gesture coalescing', () => {
     expect(st().canUndo).toBe(false);
   });
 });
+
+describe('zooms and cuts', () => {
+  const clip = (id: string, sourceStart: number, sourceEnd: number) => ({ id, sourceStart, sourceEnd, speed: 1 });
+
+  it('addZoomAtPlayhead selects the zoom that already covers the playhead', async () => {
+    await openProject({ ...fresh(), zooms: [zoom('z', 3, 6)] });
+    st().select(null);
+    st().setPlayhead(4);
+    st().addZoomAtPlayhead();
+    expect(st().project!.zooms.map((z) => z.id)).toEqual(['z']);
+    expect(st().selection).toEqual({ kind: 'zoom', id: 'z' });
+  });
+
+  it('a zoom that was cut out does not block adding or dragging one', async () => {
+    // 5..9 is cut out; the zoom 6..8 lies entirely inside the cut.
+    await openProject({ ...fresh(), clips: [clip('a', 0, 5), clip('b', 9, 20)], zooms: [zoom('hidden', 6, 8, false), zoom('m', 1, 3, false)] });
+    st().updateZoom('m', { end: 9.5 });
+    expect(st().project!.zooms.find((z) => z.id === 'm')!.end).toBeCloseTo(9.5);
+  });
+
+  it('auto-zoom drops detections inside cut-out parts', async () => {
+    await openProject({ ...fresh(), clips: [clip('a', 0, 5), clip('b', 9, 20)] });
+    autoZoomMock.mockResolvedValue([zoom('kept', 1, 3), zoom('inCut', 6, 8), zoom('later', 12, 14)]);
+    await st().runAutoZoom();
+    expect(st().project!.zooms.map((z) => z.id)).toEqual(['kept', 'later']);
+    expect(st().autoZoom.found).toBe(2);
+  });
+});
+
+describe('own writes', () => {
+  it('ignores change notifications for its own (local) writes', async () => {
+    await openProject();
+    getProject.mockClear();
+    changeListeners.forEach((cb) => (cb as (c: { type: string; id: string; local?: boolean }) => void)({ type: 'deleted', id: 'p1', local: true }));
+    expect(st().status).toBe('ready');
+    changeListeners.forEach((cb) => (cb as (c: { type: string; id: string; local?: boolean }) => void)({ type: 'saved', id: 'p1', local: true }));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(getProject).not.toHaveBeenCalled();
+  });
+});

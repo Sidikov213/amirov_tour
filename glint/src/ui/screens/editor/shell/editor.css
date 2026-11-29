@@ -177,11 +177,31 @@
   max-width: 420px;
 }
 
-.ed-error__detail {
+/* Raw technical error text, collapsed (also used by the preview stage). */
+.ed-error-details {
+  width: 100%;
+  max-width: 400px;
+  margin: 0 auto;
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+  text-align: left;
+}
+.ed-error-details summary {
+  width: fit-content;
+  margin: 0 auto;
+  cursor: pointer;
+}
+.ed-error-details pre {
+  max-height: 140px;
+  margin: var(--space-8) 0 0;
+  padding: var(--space-10) var(--space-12);
+  overflow: auto;
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
   font-family: var(--font-mono);
   font-size: var(--fs-xs);
-  color: var(--text-3);
-  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 .ed-error__actions {

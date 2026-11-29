@@ -3,7 +3,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, type FormEvent
 import { Copy, Image as ImageIcon, MoreHorizontal, Pencil, Play, Trash2, Video, ExternalLink } from 'lucide-react';
 import type { ProjectSummary } from '../../../core/types';
 import { formatTime } from '../../../core/timeline';
-import { useLocale, useT, type Locale } from '../../../i18n';
+import { formatBytes, useLocale, useT } from '../../../i18n';
 import { navigate, routeToHash } from '../../../app/router';
 import { deleteProject, duplicateProject, getProject, saveProject, storageEstimate } from '../../../storage/db';
 import { Button, IconButton, Menu, Modal, TextInput, toast, type MenuItem } from '../../kit';
@@ -32,17 +32,6 @@ export function relativeTime(ts: number, now: number, rtf: Intl.RelativeTimeForm
     d /= step;
   }
   return rtf.format(Math.round(d), 'year');
-}
-
-export function formatBytes(n: number, locale: Locale, units: string[]): string {
-  let v = Math.max(0, n);
-  let i = 0;
-  while (v >= 1024 && i < units.length - 1) {
-    v /= 1024;
-    i++;
-  }
-  const digits = i === 0 || v >= 100 ? 0 : 1;
-  return `${new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(v)} ${units[i] ?? ''}`.trim();
 }
 
 /** Re-render every minute so "5 minutes ago" stays honest. */
@@ -133,7 +122,6 @@ const ProjectCard = memo(function ProjectCard({ project: p, edited, onRename, on
 
 function StorageMeter({ refreshKey }: { refreshKey: number }) {
   const t = useT();
-  const [locale] = useLocale();
   const [est, setEst] = useState<{ usage: number; quota: number } | null>(null);
   useEffect(() => {
     let alive = true;
@@ -145,11 +133,10 @@ function StorageMeter({ refreshKey }: { refreshKey: number }) {
     };
   }, [refreshKey]);
   if (!est) return null;
-  const units = t('home.lib.units').split('|');
-  const used = formatBytes(est.usage, locale, units);
+  const used = formatBytes(est.usage);
   const hasQuota = est.quota > 0;
   const pct = hasQuota ? Math.min(100, (est.usage / est.quota) * 100) : 0;
-  const label = hasQuota ? t('home.lib.storage', { used, total: formatBytes(est.quota, locale, units) }) : t('home.lib.storageOnly', { used });
+  const label = hasQuota ? t('home.lib.storage', { used, total: formatBytes(est.quota) }) : t('home.lib.storageOnly', { used });
   return (
     <div className="home-storage">
       <span className="home-storage__label tabular">{label}</span>

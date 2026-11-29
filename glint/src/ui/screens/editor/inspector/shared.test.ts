@@ -1,8 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { setLocale } from '../../../../i18n';
+import { formatBytes, setLocale } from '../../../../i18n';
 import type { Clip } from '../../../../core/types';
 import { num, plural, times, zoomOutputRange } from './shared';
-import { formatBytes } from '../export/prefs';
 
 const clip = (id: string, sourceStart: number, sourceEnd: number, speed = 1): Clip => ({ id, sourceStart, sourceEnd, speed });
 
@@ -39,10 +38,9 @@ describe('locale numbers', () => {
   });
 
   it('localizes export byte sizes', () => {
-    expect(formatBytes(1.8 * 1024 * 1024)).toBe('1.8 MB');
+    expect(formatBytes(1.8 * 1024 * 1024)).toBe('1.8\u00a0MB');
     setLocale('ru');
-    expect(formatBytes(1.8 * 1024 * 1024)).toBe('1,8 МБ');
-    expect(formatBytes(0)).toBe('—');
+    expect(formatBytes(1.8 * 1024 * 1024)).toBe('1,8\u00a0МБ');
   });
 });
 

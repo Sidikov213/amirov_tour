@@ -1,5 +1,5 @@
 import { ArrowRightToLine, Captions, Clapperboard, Sparkles, Trash2, X, ZoomIn } from 'lucide-react';
-import { Badge, Button, ColorInput, IconButton, Segmented, Slider, Switch, TextArea, cx } from '../../../../kit';
+import { Badge, Button, ColorInput, IconButton, Segmented, Slider, Switch, TextArea, cx, radioGroupKeyDown, rovingTabIndex } from '../../../../kit';
 import { useT } from '../../../../../i18n';
 import { useEditor } from '../../../../../state/editorStore';
 import { player } from '../../../../../app/player';
@@ -254,8 +254,9 @@ const POS_NAMES = [
 function PositionGrid({ value, onChange }: { value: Point; onChange: (p: Point) => void }) {
   const t = useT();
   const near = (a: number, b: number) => Math.abs(a - b) < 0.06;
+  const anyOn = GRID_Y.some((y) => near(value.y, y)) && GRID_X.some((x) => near(value.x, x));
   return (
-    <div className="insp-posgrid" role="radiogroup" aria-label={t('inspector.text.position')}>
+    <div className="insp-posgrid" role="radiogroup" aria-label={t('inspector.text.position')} onKeyDown={radioGroupKeyDown}>
       {GRID_Y.map((y, r) =>
         GRID_X.map((x, c) => {
           const on = near(value.x, x) && near(value.y, y);
@@ -265,6 +266,7 @@ function PositionGrid({ value, onChange }: { value: Point; onChange: (p: Point) 
               type="button"
               role="radio"
               aria-checked={on}
+              tabIndex={rovingTabIndex(on, r * GRID_X.length + c, anyOn)}
               aria-label={t(`inspector.text.pos.${POS_NAMES[r][c]}`)}
               title={t(`inspector.text.pos.${POS_NAMES[r][c]}`)}
               className={cx('insp-posgrid__cell', on && 'is-selected')}

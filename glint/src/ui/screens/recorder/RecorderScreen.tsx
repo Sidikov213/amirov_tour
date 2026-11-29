@@ -1,8 +1,8 @@
 /** Recorder screen: setup → (picker) → countdown → recording HUD → processing → editor. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Trash2 } from 'lucide-react';
-import { Badge, Button, Logo, Modal, ThemeToggle, openLayerCount, toast } from '../../kit';
-import { t, useT } from '../../../i18n';
+import { Badge, Button, LanguageSwitch, Logo, Modal, ThemeToggle, openLayerCount, toast } from '../../kit';
+import { t, useLocale, useT } from '../../../i18n';
 import { navigate, parseRoute, type Route } from '../../../app/router';
 import { createFromRecording, importFile } from '../../../app/projectService';
 import { ScreenRecorder, isRecordingSupported, type RecorderOptions, type RecordingResult } from '../../../recorder/recorder';
@@ -12,7 +12,6 @@ import { PipPortal, RecordingHud, usePip } from './Hud';
 import { DeniedView, ErrorView, ProcessingView, UnsupportedView } from './StatusViews';
 import { loadOptions, saveOptions, isAbort } from './options';
 import { useRecorderState } from './hooks';
-import { LanguageSwitch } from '../home/Sections';
 import { notifyLibraryChanged } from '../home/libraryEvents';
 import './recorder.css';
 
@@ -60,6 +59,10 @@ async function keepInBackground(rec: ScreenRecorder): Promise<void> {
 
 export function RecorderScreen() {
   const t = useT();
+  const [locale] = useLocale();
+  useEffect(() => {
+    document.title = `${t('recorder.title')} — ${t('common.appName')}`;
+  }, [locale, t]);
   const [rec] = useState(() => new ScreenRecorder());
   const state = useRecorderState(rec);
   const [options, setOptions] = useState<RecorderOptions>(loadOptions);

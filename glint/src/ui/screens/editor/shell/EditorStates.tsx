@@ -70,7 +70,12 @@ export function EditorError({ message, onRetry }: { message: string | null; onRe
           description={
             <>
               {t(`editor.error.${kind}`)}
-              {kind === 'generic' && message && <span className="ed-error__detail">{message}</span>}
+              {kind === 'generic' && message && (
+                <details className="ed-error-details">
+                  <summary>{t('editor.error.details')}</summary>
+                  <pre>{message}</pre>
+                </details>
+              )}
             </>
           }
           action={

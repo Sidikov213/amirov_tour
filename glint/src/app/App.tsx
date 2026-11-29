@@ -9,12 +9,6 @@ import { Button, EmptyState, Spinner, ToastHost } from '../ui/kit';
 const RecorderScreen = lazy(() => import('../ui/screens/recorder/RecorderScreen').then((m) => ({ default: m.RecorderScreen })));
 const EditorScreen = lazy(() => import('../ui/screens/editor/EditorScreen').then((m) => ({ default: m.EditorScreen })));
 
-/** t() with an English fallback for keys a dictionary may not have yet. */
-function tOr(key: string, fallback: string): string {
-  const s = t(key);
-  return s === key ? fallback : s;
-}
-
 function ScreenFallback() {
   return (
     <div style={{ position: 'fixed', inset: 0, display: 'grid', placeItems: 'center', background: 'var(--bg)' }}>
@@ -30,7 +24,7 @@ function CrashScreen({ onHome }: { onHome: () => void }) {
       <EmptyState
         icon={<TriangleAlert />}
         title={tr('common.unknownError')}
-        description={tOr('common.crash.hint', 'This screen hit an unexpected error. Your projects are safe in this browser.')}
+        description={tr('common.crash.hint')}
         action={
           <div className="row gap-8">
             <Button variant="primary" icon={<ArrowLeft />} onClick={onHome}>
@@ -76,12 +70,7 @@ function useEditorLeaveGuard(active: boolean): void {
         (from) =>
           from.name !== 'edit' ||
           !useEditor.getState().hasUnsavedChanges() ||
-          window.confirm(
-            tOr(
-              'editor.leave.unsavedConfirm',
-              'Your latest changes couldn’t be saved to this browser’s storage (it may be full). They stay in this tab until you close it, and reopening the project retries the save. Leave the editor anyway?',
-            ),
-          ),
+          window.confirm(t('editor.leave.unsavedConfirm')),
       );
     });
     return () => {

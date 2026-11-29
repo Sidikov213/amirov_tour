@@ -9,8 +9,9 @@
  * removes blobs that no other project still references (a scan of the project store — fine for
  * the small libraries this app deals with).
  *
- * Every write of a project record is announced to the app's OTHER tabs on the "glint-projects"
- * BroadcastChannel (see onProjectsChanged), so an editor notices a delete/rename made elsewhere.
+ * Every write of a project record is announced to the app's other tabs on the "glint-projects"
+ * BroadcastChannel and to this tab's own listeners (see onProjectsChanged), so an editor notices a
+ * delete/rename made elsewhere and a library reflects the editor's last save.
  */
 import type { Project, ProjectSummary } from '../core/types';
 import { projectSummary } from '../core/defaults';
@@ -28,10 +29,12 @@ let dbPromise: Promise<IDBDatabase> | null = null;
 // Cross-tab change notifications
 // ---------------------------------------------------------------------------
 
-/** A project record was written or deleted (in another tab, when received through onProjectsChanged). */
+/** A project record was written or deleted (after its transaction committed). */
 export interface ProjectsChange {
   type: 'saved' | 'deleted';
   id: string;
+  /** True when this tab made the change; absent for changes heard from another tab. */
+  local?: boolean;
 }
 
 const CHANNEL_NAME = 'glint-projects';
@@ -48,14 +51,7 @@ function getChannel(): BroadcastChannel | null {
       ch.onmessage = (e: MessageEvent) => {
         const d = e.data as Partial<ProjectsChange> | null;
         if (!d || (d.type !== 'saved' && d.type !== 'deleted') || typeof d.id !== 'string') return;
-        const change: ProjectsChange = { type: d.type, id: d.id };
-        for (const cb of Array.from(changeListeners)) {
-          try {
-            cb(change);
-          } catch (err) {
-            console.error('Glint: projects change listener failed', err);
-          }
-        }
+        deliver({ type: d.type, id: d.id });
       };
       channel = ch;
     }
@@ -65,17 +61,29 @@ function getChannel(): BroadcastChannel | null {
   return channel;
 }
 
-function notify(change: ProjectsChange): void {
-  try {
-    getChannel()?.postMessage(change);
-  } catch {
-    /* best effort */
+function deliver(change: ProjectsChange): void {
+  for (const cb of Array.from(changeListeners)) {
+    try {
+      cb(change);
+    } catch (err) {
+      console.error('Glint: projects change listener failed', err);
+    }
   }
 }
 
+/** Announce a committed write: to other tabs (BroadcastChannel) and to this tab's listeners (`local: true`). */
+function notify(change: ProjectsChange): void {
+  try {
+    getChannel()?.postMessage({ type: change.type, id: change.id });
+  } catch {
+    /* best effort */
+  }
+  deliver({ type: change.type, id: change.id, local: true });
+}
+
 /**
- * Subscribe to project writes/deletes made by OTHER tabs of the app (a tab never hears its own).
- * Returns an unsubscribe function.
+ * Subscribe to project writes/deletes: this tab's own (`change.local === true`, delivered right after
+ * the write commits) and those of other tabs of the app. Returns an unsubscribe function.
  */
 export function onProjectsChanged(cb: (change: ProjectsChange) => void): () => void {
   changeListeners.add(cb);
@@ -284,6 +292,25 @@ export async function updateProject(p: Project, base: SaveBase): Promise<Project
   });
   notify({ type: 'saved', id: record.id });
   return record;
+}
+
+/**
+ * Replace a project's library thumbnail, keeping updatedAt (a new thumbnail is not an edit). Written only
+ * while the record is still the version the thumbnail was rendered from (`updatedAt`), so a newer edit
+ * (another tab, a reopened editor) never gets a stale picture. Resolves true when written.
+ */
+export async function setProjectThumbnail(id: string, thumbnail: string, updatedAt: number): Promise<boolean> {
+  const written = await withTx([PROJECTS], 'readwrite', async (tx) => {
+    const store = tx.objectStore(PROJECTS);
+    const stored = (await req(store.get(id) as IDBRequest<Project | undefined>)) ?? null;
+    if (!stored || stored.updatedAt !== updatedAt || stored.thumbnail === thumbnail) return false;
+    const r = store.put({ ...stored, thumbnail });
+    commitNow(tx);
+    await req(r);
+    return true;
+  });
+  if (written) notify({ type: 'saved', id });
+  return written;
 }
 
 /**

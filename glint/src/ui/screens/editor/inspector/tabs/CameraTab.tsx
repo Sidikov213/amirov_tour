@@ -7,6 +7,7 @@ import { player } from '../../../../../app/player';
 import { ease } from '../../../../../core/camera';
 import { formatTime } from '../../../../../core/timeline';
 import type { ZoomEasing } from '../../../../../core/types';
+import { addZoomAt } from '../../timeline/actions';
 import { Hint, ScaledSlider, num, patchSettings, plural, times, useRafLoop, useReducedMotion, zoomOutputRange } from '../shared';
 
 const EASINGS: ZoomEasing[] = ['smooth', 'snappy', 'cinematic', 'linear'];
@@ -143,7 +144,7 @@ function ZoomList() {
   const sel = useEditor((s) => s.selection);
   return (
     <Section title={t('inspector.camera.zooms')} actions={zooms?.length ? <Badge size="sm">{zooms.length}</Badge> : undefined}>
-      <Button size="sm" variant="secondary" fullWidth icon={<Plus size={14} />} onClick={() => useEditor.getState().addZoomAtPlayhead()}>
+      <Button size="sm" variant="secondary" fullWidth icon={<Plus size={14} />} onClick={() => addZoomAt(useEditor.getState().playhead)}>
         {t('inspector.camera.addZoom')}
       </Button>
       {!zooms?.length ? (

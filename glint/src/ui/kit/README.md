@@ -54,6 +54,8 @@ import { Button, IconButton, Slider, Section, Field, toast } from '../../kit';
 | `Logo` | `size` (28), `wordmark`, `animated` |
 | `Dropzone` | `onFiles(files)`, `accept`, `multiple`, `clickable`, `global` (whole window + overlay), `onReject?`, children or `({dragging, open}) => node`. A local zone wins over a global one. |
 | `ThemeToggle` | IconButton props minus icon/label |
+| `LanguageSwitch` | `className`, `size` sm·md — EN/RU Segmented bound to the app locale |
+| `radioGroupKeyDown` / `rovingTabIndex(checked, i, anyChecked)` | Arrow/Home/End keys + roving tab stop for hand-built `role="radiogroup"` grids (selection follows focus via the option's onClick) |
 | `Card`, `Divider` | `Card elevation flat·raised padding none·sm·md·lg interactive`; `Divider vertical` |
 
 Helpers: `cx(...)`, `shortcutKeys()`, `isApplePlatform()`, `formatNumber()`, `parseColor()`, `formatColor()`,

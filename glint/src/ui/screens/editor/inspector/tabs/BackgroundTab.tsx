@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ImageUp, Minus, Plus, Upload } from 'lucide-react';
-import { Button, ColorInput, IconButton, Section, Segmented, Tooltip, cx, toast } from '../../../../kit';
-import { useT } from '../../../../../i18n';
+import { Button, ColorInput, IconButton, Section, Segmented, Tooltip, cx, radioGroupKeyDown, rovingTabIndex, toast } from '../../../../kit';
+import { tOr, useT } from '../../../../../i18n';
 import { useEditor } from '../../../../../state/editorStore';
 import { BACKGROUND_PRESETS, backgroundToCss } from '../../../../../core/render/backgrounds';
 import type { Background, GradientStop } from '../../../../../core/types';
@@ -71,20 +71,22 @@ export function BackgroundTab() {
     }
   };
 
+  const anyPreset = (bg.type === 'mesh' || bg.type === 'gradient') && BACKGROUND_PRESETS.some((p) => p.id === bg.presetId);
   return (
     <>
       <Section title={t('inspector.bg.presets')}>
-        <div className="insp-swatches" role="radiogroup" aria-label={t('inspector.bg.presets')}>
-          {BACKGROUND_PRESETS.map((p) => {
+        <div className="insp-swatches" role="radiogroup" aria-label={t('inspector.bg.presets')} onKeyDown={radioGroupKeyDown}>
+          {BACKGROUND_PRESETS.map((p, i) => {
             const selected = (bg.type === 'mesh' || bg.type === 'gradient') && bg.presetId === p.id;
-            const name = t(`inspector.bg.preset.${p.id}`);
+            const name = tOr(`inspector.bg.preset.${p.id}`, p.name);
             return (
-              <Tooltip key={p.id} content={name === `inspector.bg.preset.${p.id}` ? p.name : name} delay={150}>
+              <Tooltip key={p.id} content={name} delay={150}>
                 <button
                   type="button"
                   role="radio"
                   aria-checked={selected}
-                  aria-label={p.name}
+                  tabIndex={rovingTabIndex(selected, i, anyPreset)}
+                  aria-label={name}
                   className={cx('insp-swatch', selected && 'is-selected')}
                   style={{ background: backgroundToCss(p.background) }}
                   onClick={() => {

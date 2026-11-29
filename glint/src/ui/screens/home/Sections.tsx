@@ -23,9 +23,9 @@ import {
   CloudOff,
   MousePointer2,
 } from 'lucide-react';
-import { useLocale, useT } from '../../../i18n';
+import { useT } from '../../../i18n';
 import { BACKGROUND_PRESETS, backgroundToCss } from '../../../core/render/backgrounds';
-import { Button, Logo, Segmented, ThemeToggle, cx } from '../../kit';
+import { Button, LanguageSwitch, Logo, ThemeToggle, cx } from '../../kit';
 
 const SWATCH_IDS = ['glint', 'aurora', 'dusk', 'sunset', 'candy', 'ocean', 'midnight', 'mint', 'peach', 'neon', 'lavender', 'graphite'];
 const SWATCHES = SWATCH_IDS.map((id) => BACKGROUND_PRESETS.find((p) => p.id === id))
@@ -370,24 +370,6 @@ export function FinalCta({ onRecord, onImport }: { onRecord: () => void; onImpor
         </div>
       </div>
     </section>
-  );
-}
-
-export function LanguageSwitch({ className }: { className?: string }) {
-  const t = useT();
-  const [locale, setLocale] = useLocale();
-  return (
-    <Segmented
-      className={className}
-      size="sm"
-      aria-label={t('common.language')}
-      value={locale}
-      onChange={setLocale}
-      options={[
-        { value: 'en', label: 'EN', title: 'English' },
-        { value: 'ru', label: 'RU', title: 'Русский' },
-      ]}
-    />
   );
 }
 

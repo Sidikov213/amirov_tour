@@ -3,12 +3,12 @@
  * shortcuts help, inspector toggle (narrow screens) and the primary Export button.
  */
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { ArrowLeft, CircleAlert, CircleCheck, Download, Keyboard, PanelRightClose, PanelRightOpen, Pencil, Redo2, Undo2 } from 'lucide-react';
+import { ArrowLeft, CircleAlert, CircleCheck, Download, Keyboard, Moon, PanelRightClose, PanelRightOpen, Pencil, Redo2, Settings2, Sun, Undo2 } from 'lucide-react';
 import { useEditor } from '../../../../state/editorStore';
 import { useEditorUI } from '../../../../app/uiStore';
 import { navigate } from '../../../../app/router';
 import { useT } from '../../../../i18n';
-import { Button, IconButton, Logo, Tooltip, cx } from '../../../kit';
+import { Button, IconButton, LanguageSwitch, Logo, Popover, Segmented, Tooltip, cx, useTheme, type Theme } from '../../../kit';
 import './topbar.css';
 
 export interface TopBarProps {
@@ -60,6 +60,7 @@ export function TopBar({ minimal, inspectorOpen, onToggleInspector }: TopBarProp
             tooltipSide="bottom"
             onClick={() => useEditorUI.getState().setShortcutsOpen(true)}
           />
+          <DisplayPrefs />
           {onToggleInspector && (
             <IconButton
               className="ed-topbar__inspector-toggle"
@@ -76,6 +77,39 @@ export function TopBar({ minimal, inspectorOpen, onToggleInspector }: TopBarProp
         </div>
       )}
     </header>
+  );
+}
+
+/** Language and theme, reachable without leaving the editor. */
+function DisplayPrefs() {
+  const t = useT();
+  const [theme, setTheme] = useTheme();
+  return (
+    <Popover
+      side="bottom"
+      align="end"
+      aria-label={t('editor.prefs')}
+      className="ed-prefs"
+      trigger={<IconButton icon={<Settings2 />} label={t('editor.prefs')} tooltipSide="bottom" />}
+    >
+      <div className="ed-prefs__row">
+        <span className="ed-prefs__label">{t('common.language')}</span>
+        <LanguageSwitch />
+      </div>
+      <div className="ed-prefs__row">
+        <span className="ed-prefs__label">{t('common.theme')}</span>
+        <Segmented<Theme>
+          size="sm"
+          aria-label={t('common.theme')}
+          value={theme}
+          onChange={setTheme}
+          options={[
+            { value: 'dark', icon: <Moon size={14} />, title: t('common.themeDark') },
+            { value: 'light', icon: <Sun size={14} />, title: t('common.themeLight') },
+          ]}
+        />
+      </div>
+    </Popover>
   );
 }
 

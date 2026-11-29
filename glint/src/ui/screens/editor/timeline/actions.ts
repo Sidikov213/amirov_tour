@@ -22,7 +22,7 @@ export function addZoomAt(tOut: number): boolean {
   if (!p || p.kind !== 'video') return false;
   const tSrc = outputToSourceTime(p.clips, clamp(tOut, 0, s.duration));
   if (!Number.isFinite(tSrc)) return false;
-  const zoom = createZoomAt(p.zooms, tSrc, p.screen.duration, { focus: { x: 0.5, y: 0.5 } });
+  const zoom = createZoomAt(p.zooms, tSrc, p.screen.duration, { focus: { x: 0.5, y: 0.5 } }, p.clips);
   if (!zoom) {
     const covering = p.zooms.find((z) => tSrc + TIME_EPSILON >= z.start && tSrc + TIME_EPSILON < z.end);
     if (covering) {

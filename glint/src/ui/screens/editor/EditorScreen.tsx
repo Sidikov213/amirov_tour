@@ -5,7 +5,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useEditor } from '../../../state/editorStore';
 import { useEditorUI } from '../../../app/uiStore';
-import { getLocale, t, useT } from '../../../i18n';
+import { getLocale, t, useLocale, useT } from '../../../i18n';
 import { toast } from '../../kit';
 import { Inspector } from './inspector/Inspector';
 import { Timeline } from './timeline/Timeline';
@@ -63,24 +63,29 @@ function useProjectLifecycle(projectId: string): void {
   }, [projectId]);
 }
 
+/** "<project> — Glint" while editing; the app's own title again when leaving (each screen sets its own). */
 function useDocumentTitle(): void {
   const name = useEditor((s) => s.project?.name);
+  const [locale] = useLocale();
+  useEffect(
+    () => () => {
+      document.title = `${t('common.appName')} — ${t('common.tagline')}`;
+    },
+    [],
+  );
   useEffect(() => {
-    const prev = document.title;
-    return () => {
-      document.title = prev;
-    };
-  }, []);
-  useEffect(() => {
-    if (name) document.title = `${name} — Glint`;
-  }, [name]);
+    document.title = name ? `${name} — ${t('common.appName')}` : `${t('editor.workspace')} — ${t('common.appName')}`;
+  }, [name, locale]);
 }
 
-/** Warn before leaving while edits are still being written (or failed to write). */
+/**
+ * Warn before leaving while edits could not be written. Pending edits need no prompt: the store writes
+ * them itself on pagehide/beforeunload (a self-committing put) and when the tab is hidden.
+ */
 function useUnloadGuard(): void {
   const saveStatus = useEditor((s) => s.saveStatus);
   useEffect(() => {
-    if (saveStatus === 'saved') return;
+    if (saveStatus !== 'error') return;
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       e.returnValue = '';

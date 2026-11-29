@@ -10,7 +10,9 @@ import { normalizeProject } from '../core/defaults';
 import {
   createOverlayAt,
   createZoomAt,
+  TIME_EPSILON,
   getOutputDuration,
+  isZoomVisible,
   normalizeOverlays,
   normalizeZooms,
   outputToSource,
@@ -33,6 +35,7 @@ import {
   pruneProjectAssets,
   putMedia,
   saveProject,
+  setProjectThumbnail,
   updateProject,
   type SaveBase,
 } from '../storage/db';
@@ -104,7 +107,8 @@ export interface EditorState {
   runAutoZoom(opts?: AutoZoomOptions): Promise<void>;
   clearAutoZooms(): void;
 
-  addOverlayAtPlayhead(text?: string): void;
+  /** `text`: the localized placeholder (t('editor.defaultText')); the store has no UI strings. */
+  addOverlayAtPlayhead(text: string): void;
   updateOverlay(id: string, patch: Partial<TextOverlay>, opts?: MutateOptions): void;
   removeOverlay(id: string): void;
 
@@ -144,6 +148,9 @@ const unsavedProjects = new Map<string, Project>();
 let lastRetired: Project | null = null;
 /** Blobs this editing session stored (background images); freed at the end if the project no longer uses them. */
 let sessionAssetIds: string[] = [];
+
+/** The open project's look changed in this session: its library thumbnail is refreshed when it closes. */
+let lookChanged = false;
 
 /** Incremented by open()/close(); async work compares to detect that the project changed under it. */
 let sessionToken = 0;
@@ -403,6 +410,7 @@ export const useEditor = create<EditorState>()((set, get) => {
 
   onProjectsChanged((change) => {
     if (change.type === 'deleted') unsavedProjects.delete(change.id);
+    if (change.local) return; // this tab's own writes (autosaves, library actions) are already known here
     const s = get();
     if (s.status !== 'ready' || s.project?.id !== change.id) return;
     if (change.type === 'deleted') projectGone();
@@ -447,6 +455,7 @@ export const useEditor = create<EditorState>()((set, get) => {
       canUndo: undoStack.length > 0,
       canRedo: redoStack.length > 0,
     });
+    lookChanged = true;
     scheduleSave();
   }
 
@@ -504,6 +513,7 @@ export const useEditor = create<EditorState>()((set, get) => {
       if (token !== sessionToken) return;
       resetBookkeeping();
       persisted = null;
+      lookChanged = false;
       sessionAssetIds = [];
       set({ ...initialState, status: 'loading' });
       try {
@@ -554,9 +564,15 @@ export const useEditor = create<EditorState>()((set, get) => {
       autoZoomToken++;
       abortAutoZoom();
       const closing = get().project;
+      const closingMedia = get().media;
       await flushSave();
+      // Refresh the library thumbnail only from a version that is safely stored (else storage is failing anyway).
+      const stored = closing && persisted && !saveDirty && lookChanged ? { updatedAt: persisted.updatedAt } : null;
+      const latest = closing && get().project?.id === closing.id ? (get().project as Project) : closing;
+      lookChanged = false;
       retire(closing);
       saveDirty = false;
+      if (latest && closingMedia && stored && !unsavedProjects.has(latest.id)) refreshThumbnail(latest, closingMedia, stored.updatedAt);
       if (token !== sessionToken) return; // another project is opening already (and resets the state)
       resetBookkeeping();
       persisted = null;
@@ -662,15 +678,20 @@ export const useEditor = create<EditorState>()((set, get) => {
       const pos = outputToSource(p.clips, s.playhead);
       const tSrc = pos ? pos.sourceTime : 0;
       // Default focus: centre of the content (the camera module has no "suggest focus" API).
-      const zoom = createZoomAt(p.zooms, tSrc, p.screen.duration, { focus: { x: 0.5, y: 0.5 }, ...init });
-      if (!zoom) return;
+      const zoom = createZoomAt(p.zooms, tSrc, p.screen.duration, { focus: { x: 0.5, y: 0.5 }, ...init }, p.clips);
+      if (!zoom) {
+        // A zoom already covers this moment: select it so it can be edited (like timeline/actions addZoomAt).
+        const covering = p.zooms.find((z) => tSrc + TIME_EPSILON >= z.start && tSrc + TIME_EPSILON < z.end && isZoomVisible(p.clips, z));
+        if (covering) set({ selection: { kind: 'zoom', id: covering.id } });
+        return;
+      }
       mutate((cur) => ({ ...cur, zooms: [...cur.zooms, zoom] }));
       set({ selection: { kind: 'zoom', id: zoom.id } });
     },
 
     updateZoom(id, patch, opts) {
       mutate((p) => {
-        const zooms = updateZoomOp(p.zooms, id, patch, p.screen.duration);
+        const zooms = updateZoomOp(p.zooms, id, patch, p.screen.duration, p.clips);
         return zooms === p.zooms ? p : { ...p, zooms };
       }, opts ?? { coalesceKey: `zoom:${id}` });
     },
@@ -708,10 +729,11 @@ export const useEditor = create<EditorState>()((set, get) => {
         let added = 0;
         mutate((cur) => {
           const manual = cur.zooms.filter((z) => !z.auto);
-          // Manual zooms always win: drop auto zooms that would collide with one. Results are in the
-          // content space of the crop the analysis ran with; the user may have re-cropped since.
+          // Manual zooms always win: drop auto zooms that would collide with one, and detections the
+          // user has cut out. Results are in the content space of the crop the analysis ran with; the
+          // user may have re-cropped since.
           const fresh = remapZoomsForCrop(found, crop, cur.settings.crop)
-            .filter((z) => !manual.some((m) => z.start < m.end && z.end > m.start))
+            .filter((z) => isZoomVisible(cur.clips, z) && !manual.some((m) => z.start < m.end && z.end > m.start))
             .map((z) => ({ ...z, auto: true }));
           added = fresh.length;
           return { ...cur, zooms: normalizeZooms([...manual, ...fresh], cur.screen.duration), autoZoomDone: true };
@@ -735,7 +757,7 @@ export const useEditor = create<EditorState>()((set, get) => {
       });
     },
 
-    addOverlayAtPlayhead(text = 'Your text') {
+    addOverlayAtPlayhead(text) {
       const s = get();
       if (!s.project) return;
       const overlay = createOverlayAt(s.playhead, s.duration, text);
@@ -800,6 +822,19 @@ export const useEditor = create<EditorState>()((set, get) => {
     },
   };
 });
+
+/**
+ * Re-render the library thumbnail of a closed project with its edited look (background, frame, zooms, text),
+ * in the background. The exporter's still renderer loads lazily; failures only keep the old thumbnail.
+ */
+function refreshThumbnail(p: Project, media: ProjectMedia, updatedAt: number): void {
+  if (typeof document === 'undefined') return; // no canvas (unit tests, workers)
+  const at = p.kind === 'video' ? Math.min(1, getOutputDuration(p.clips) * 0.1) : 0;
+  void import('../core/export/image')
+    .then(({ renderThumbnail }) => renderThumbnail(p, media, at))
+    .then((thumbnail) => setProjectThumbnail(p.id, thumbnail, updatedAt))
+    .catch((e: unknown) => console.warn('Glint: could not refresh the library thumbnail', e));
+}
 
 // Write pending edits when the page goes away: closing/reloading the tab must not lose the last 500 ms.
 if (typeof window !== 'undefined' && typeof document !== 'undefined' && typeof window.addEventListener === 'function') {

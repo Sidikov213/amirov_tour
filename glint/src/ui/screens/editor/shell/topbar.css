@@ -59,6 +59,26 @@
   margin-left: var(--space-6);
 }
 
+/* ---------- Language & theme popover ---------- */
+.ed-prefs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+  min-width: 220px;
+}
+
+.ed-prefs__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+}
+
+.ed-prefs__label {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
 @media (min-width: 1200px) {
   .ed-topbar__inspector-toggle {
     display: none;

@@ -21,7 +21,7 @@ import {
   Eraser,
   ZoomIn,
 } from 'lucide-react';
-import { MIN_CLIP_DURATION, clampSpeed, clipIndexAtOutput } from '../../../../core/timeline';
+import { MAX_SPEED, MIN_CLIP_DURATION, clampSpeed, clipIndexAtOutput } from '../../../../core/timeline';
 import { useEditor } from '../../../../state/editorStore';
 import { useT } from '../../../../i18n';
 import { Button, Divider, IconButton, Menu, Slider, Spinner, Tooltip, cx, type MenuItem } from '../../../kit';
@@ -29,7 +29,7 @@ import { addTextAt, addZoomAt, targetClip } from './actions';
 import { formatSpeed } from './format';
 import { MAX_PPS, ppsToSlider, sliderToPps, useView } from './view';
 
-const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4, 8];
+const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4, 8, MAX_SPEED];
 const SENSITIVITY = { fewer: 0.3, balanced: 0.5, more: 0.75 } as const;
 type Sens = keyof typeof SENSITIVITY;
 let lastSensitivity: Sens = 'balanced';

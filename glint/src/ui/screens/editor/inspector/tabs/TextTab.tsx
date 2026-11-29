@@ -7,6 +7,7 @@ import { formatTime } from '../../../../../core/timeline';
 import type { TextOverlay } from '../../../../../core/types';
 import { Hint, useSec } from '../shared';
 import { INK_LIGHT, fitInk } from '../selection/textInk';
+import { addTextAt } from '../../timeline/actions';
 
 type Preset = { id: string; patch: Partial<TextOverlay> };
 
@@ -25,10 +26,12 @@ export function TextTab() {
   if (!overlays) return null;
 
   const add = (patch?: Partial<TextOverlay>) => {
+    // Same as T and the toolbar: pause, show the text past its fade-in and start typing into it.
+    const before = useEditor.getState().selection;
+    addTextAt(useEditor.getState().playhead);
     const st = useEditor.getState();
-    st.addOverlayAtPlayhead(t('editor.defaultText'));
-    const created = useEditor.getState().selection;
-    if (created?.kind !== 'overlay') return;
+    const created = st.selection;
+    if (created?.kind !== 'overlay' || created === before) return;
     if (patch) st.updateOverlay(created.id, patch, { history: false });
     // White suits the dark boxes; a box-less title over a light screen gets dark ink instead.
     fitInk(created.id);
