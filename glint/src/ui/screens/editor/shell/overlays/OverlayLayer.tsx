@@ -309,7 +309,6 @@ function TextHandle({
     e.preventDefault();
     e.currentTarget.focus({ preventScroll: true });
     useEditor.getState().select({ kind: 'overlay', id: overlay.id });
-    useEditorUI.getState().setInspectorTab('selection');
     e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = {
       pointerId: e.pointerId,
@@ -410,7 +409,6 @@ function InlineTextEditor({ overlay, box, k, canvas }: { overlay: TextOverlay; b
     sel?.removeAllRanges();
     sel?.addRange(range);
     // Only on mount: later store updates must not reset the caret.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const commit = () => {

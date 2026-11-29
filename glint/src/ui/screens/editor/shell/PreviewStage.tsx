@@ -14,9 +14,9 @@ import { navigate } from '../../../../app/router';
 import { useT, t as translate } from '../../../../i18n';
 import { Button, toast } from '../../../kit';
 import { engineProject } from './geometry';
-import { stopEditingOverlay, usePreview } from './previewStore';
+import { usePreview } from './previewStore';
 import { OverlayLayer } from './overlays/OverlayLayer';
-import { CropEditor } from './overlays/CropEditor';
+import { CropEditor, CropToolbar } from './overlays/CropEditor';
 import './stage.css';
 
 /** Device-pixel budget for the preview backing store (perf on big/HiDPI screens). */
@@ -215,7 +215,11 @@ export function PreviewStage() {
     const target = e.target as HTMLElement;
     // Clicks on empty stage / canvas (not on an interactive overlay) clear the selection.
     if (target.closest('[data-ed-interactive]')) return;
-    stopEditingOverlay();
+    if (usePreview.getState().editingOverlay) {
+      // Blurring the inline editor commits it.
+      (document.activeElement as HTMLElement | null)?.blur();
+      return;
+    }
     const sel = useEditor.getState().selection;
     if (sel && sel.kind === 'overlay') useEditor.getState().select(null);
   };
@@ -239,11 +243,19 @@ export function PreviewStage() {
           {ready && cropMode && <CropEditor />}
         </div>
         {showSkeleton && (
-          <div className="ed-stage__skeleton skeleton" aria-hidden="true">
-            <span className="ed-stage__skeleton-card" />
+          <div className="ed-stage__skeleton" aria-hidden="true">
+            <span className="ed-stage__skeleton-card skeleton" />
           </div>
         )}
       </div>
+      {ready && cropMode && (
+        <>
+          <CropToolbar />
+          <p className="ed-crop-hint" aria-hidden="true">
+            {t('editor.crop.help')}
+          </p>
+        </>
+      )}
       {showSkeleton && (
         <p className="visually-hidden" role="status">
           {t('editor.preview.loading')}
