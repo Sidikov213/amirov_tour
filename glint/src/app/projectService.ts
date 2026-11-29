@@ -9,6 +9,7 @@ import { createProject, defaultProjectName } from '../core/defaults';
 import { getLocale } from '../i18n';
 import { isImageBlob, isVideoBlob, makeThumbnail, prepareRecording, probeMedia } from '../core/media/media';
 import type { MediaInfo } from '../core/media/media';
+import { MediaFileError } from '../core/media/errors';
 import { deleteMedia, putMedia, saveProject } from '../storage/db';
 
 type Progress = (p: number) => void;
@@ -57,10 +58,10 @@ async function withCleanup<T>(stored: string[], fn: () => Promise<T>): Promise<T
 
 /** Import a user file (video or image) → stored project. Throws friendly Errors for unsupported files. */
 export async function importFile(file: File | Blob, onProgress?: (p: number) => void): Promise<Project> {
-  if (!(file instanceof Blob) || file.size === 0) throw new Error('This file is empty or could not be read.');
+  if (!(file instanceof Blob) || file.size === 0) throw new MediaFileError('empty');
   const isImage = isImageBlob(file);
   const isVideo = !isImage && isVideoBlob(file);
-  if (!isImage && !isVideo) throw new Error('Unsupported file type. Drop a video (MP4, WebM, MOV) or an image (PNG, JPG, WebP).');
+  if (!isImage && !isVideo) throw new MediaFileError('unsupported');
   onProgress?.(0);
 
   let blob: Blob = file;
@@ -136,7 +137,7 @@ function firstImage(files: Iterable<File | null | undefined>): File | null {
 }
 
 /** Read an image from a paste event or the async clipboard API and import it. Returns null if there is none. */
-export async function importFromClipboard(e?: ClipboardEvent): Promise<Project | null> {
+export async function importFromClipboard(e?: ClipboardEvent, onProgress?: (p: number) => void): Promise<Project | null> {
   let image: Blob | null = null;
   const data = e?.clipboardData;
   if (data) {
@@ -162,5 +163,5 @@ export async function importFromClipboard(e?: ClipboardEvent): Promise<Project |
   if (!image) return null;
   // Pasted blobs often have no name; make sure the type is recognised as an image.
   const typed = image.type ? image : new Blob([image], { type: 'image/png' });
-  return importFile(typed);
+  return importFile(typed, onProgress);
 }

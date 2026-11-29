@@ -220,7 +220,7 @@ export const ZoomTrack = memo(function ZoomTrack({ trim }: { trim: TrimInfo | nu
               st.updateZoom(id, { end: outputToSourceEnd(cur.clips, b) }, { coalesceKey: key });
               const nz = useEditor.getState().project?.zooms.find((x) => x.id === id);
               const nr = nz ? sourceRangeToOutputRanges(cur.clips, nz.start, nz.end)[0] : null;
-              if (nr) view.showReadout(nr.end, formatDuration(nr.end - nr.start));
+              if (nr) view.showReadout(nr.end, formatDuration(nr.end - nr.start), 'before');
             }
             view.showSnap(snapped);
           },
@@ -383,7 +383,7 @@ export const TextTrack = memo(function TextTrack() {
                 }
               }
               st.updateOverlay(id, { end: b }, { coalesceKey: key });
-              view.showReadout(b, formatDuration(b - o.start));
+              view.showReadout(b, formatDuration(b - o.start), 'before');
             }
             view.showSnap(snapped);
           },

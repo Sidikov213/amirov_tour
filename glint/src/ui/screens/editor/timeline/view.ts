@@ -213,7 +213,7 @@ export class TimelineView {
   }
 
   /** Show a small readout pill above the tracks at output time t (null hides it). */
-  showReadout(t: number | null, text = ''): void {
+  showReadout(t: number | null, text = '', side: 'after' | 'before' = 'after'): void {
     const el = this.readoutEl;
     if (!el) return;
     if (t === null) {
@@ -222,7 +222,9 @@ export class TimelineView {
     }
     el.hidden = false;
     if (el.textContent !== text) el.textContent = text;
-    el.style.transform = `translate3d(${this.x(t)}px,0,0) translateX(-50%)`;
+    // Beside the edge (not centred on it) so it never covers the playhead head.
+    const shift = side === 'after' ? '10px' : 'calc(-100% - 10px)';
+    el.style.transform = `translate3d(${this.x(t)}px,0,0) translateX(${shift})`;
   }
 
   private defaultAnchor(oldPps: number): { time: number; offset: number } {

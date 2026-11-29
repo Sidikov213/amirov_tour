@@ -33,6 +33,7 @@ import { encodeGif, encodeVideo, sanitizeVideoFps } from './video';
 
 export type { ContainerCapability, ExportCapabilities } from './capabilities';
 export { ExportError, isAbortError, type ExportErrorCode } from './errors';
+export { imageExportSize } from './sizing';
 
 /** Probe what this browser can encode at the given size/fps. Cached per size+fps. */
 export async function getExportCapabilities(size: Size, fps: number): Promise<ExportCapabilities> {

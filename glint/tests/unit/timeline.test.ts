@@ -586,15 +586,16 @@ describe('overlays', () => {
     expect(o.size).toBeGreaterThan(0);
   });
 
-  it('createOverlayAt creates a 3s pill that contains t', () => {
+  it('createOverlayAt creates a 3s pill that is fully visible at t', () => {
     const o = createOverlayAt(2, 10, 'Hello');
-    expect(o).toMatchObject({ start: 2, end: 5, text: 'Hello', style: 'pill' });
+    expect(o).toMatchObject({ start: 1.75, end: 4.75, text: 'Hello', style: 'pill' });
+    expect(activeOverlays([o], 2)[0]?.appear).toBeCloseTo(1, 6);
     expect(o.position.x).toBe(0.5);
     expect(o.position.y).toBeGreaterThan(0.6);
     expect(o.id).toMatch(/^o_/);
     expect(createOverlayAt(9, 10, 'x')).toMatchObject({ start: 7, end: 10 });
     expect(createOverlayAt(1, 2, 'x')).toMatchObject({ start: 0, end: 2 });
-    expect(createOverlayAt(5, 0, 'x')).toMatchObject({ start: 5, end: 8 });
+    expect(createOverlayAt(5, 0, 'x')).toMatchObject({ start: 4.75, end: 7.75 });
     expect(createOverlayAt(-3, 10, 'x').start).toBe(0);
   });
 });

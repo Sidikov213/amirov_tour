@@ -7,8 +7,16 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Project } from '../../../core/types';
 import { getLocale, t } from '../../../i18n';
 import { navigate } from '../../../app/router';
-import { importFile, importFromClipboard } from '../../../app/projectService';
-import { isImageBlob, isVideoBlob, MediaFileError } from '../../../core/media/media';
+import { isImageBlob, isVideoBlob } from '../../../core/media/kind';
+import { MediaFileError } from '../../../core/media/errors';
+
+/** The media engine (mediabunny) is loaded lazily so the landing page stays light. */
+const loadService = () => import('../../../app/projectService');
+/** Warm the import pipeline in the background once the landing page is idle. */
+export function preloadImporter(): void {
+  void loadService().catch(() => undefined);
+}
+const importFile = async (file: File | Blob, onProgress?: (p: number) => void) => (await loadService()).importFile(file, onProgress);
 import { requestPersistence } from '../../../storage/db';
 import { isApplePlatform, shortcutKeys, toast } from '../../kit';
 
@@ -131,11 +139,18 @@ export function useImporter() {
   /** "Paste a screenshot" button: reads the async clipboard (may ask for permission). */
   const pasteFromClipboard = useCallback(() => {
     void run('image', false, async () => {
-      const p = await importFromClipboard();
+      const p = await (await loadService()).importFromClipboard();
       if (!p) noImageToast();
       return p;
     });
   }, [run]);
+
+  // Warm up the (lazy) media engine once the page is idle so the first import starts instantly.
+  useEffect(() => {
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+    if (w.requestIdleCallback) w.requestIdleCallback(preloadImporter, { timeout: 4000 });
+    else setTimeout(preloadImporter, 2500);
+  }, []);
 
   // Document-level paste: images go through importFromClipboard (must run synchronously inside the
   // event, clipboardData is cleared afterwards); a pasted video file is imported like a dropped one.
@@ -151,8 +166,15 @@ export function useImporter() {
       }
       if (hasImage) {
         e.preventDefault();
-        const job = importFromClipboard(e);
-        void run('image', false, () => job);
+        // clipboardData is cleared after the event: grab the image File synchronously, import it afterwards.
+        const fromItems = Array.from(e.clipboardData?.items ?? [])
+          .filter((i) => i.kind === 'file' && i.type.startsWith('image/'))
+          .map((i) => i.getAsFile())
+          .filter((f): f is File => !!f);
+        const image = files.find((f) => isImageBlob(f)) ?? fromItems[0];
+        if (!image) return;
+        const typed = image.type ? image : new Blob([image], { type: 'image/png' });
+        void run('image', false, (p) => importFile(typed, p));
         return;
       }
       const video = files.find((f) => isVideoBlob(f));

@@ -730,7 +730,8 @@ export function createOverlayAt(tOut: Seconds, outputDuration: Seconds, text: st
   const limit = limitOf(outputDuration);
   const t = clamp(isNum(tOut) ? tOut : 0, 0, limit);
   const len = Math.min(DEFAULT_OVERLAY_DURATION, limit);
-  const start = Math.max(0, Math.min(t, limit - len));
+  // Start one fade-length before the playhead so the new text is fully visible right where it was added.
+  const start = Math.max(0, Math.min(t - OVERLAY_FADE, limit - len));
   return {
     id: uid('o'),
     start,

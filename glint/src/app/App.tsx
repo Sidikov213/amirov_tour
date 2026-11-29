@@ -1,10 +1,20 @@
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { useRoute } from './router';
 import { useLocale } from '../i18n';
 import { HomeScreen } from '../ui/screens/home/HomeScreen';
-import { RecorderScreen } from '../ui/screens/recorder/RecorderScreen';
-import { EditorScreen } from '../ui/screens/editor/EditorScreen';
-import { ToastHost } from '../ui/kit';
+import { Spinner, ToastHost } from '../ui/kit';
+
+// The recorder and editor (and the media engine they need) load on demand: the landing page stays light.
+const RecorderScreen = lazy(() => import('../ui/screens/recorder/RecorderScreen').then((m) => ({ default: m.RecorderScreen })));
+const EditorScreen = lazy(() => import('../ui/screens/editor/EditorScreen').then((m) => ({ default: m.EditorScreen })));
+
+function ScreenFallback() {
+  return (
+    <div style={{ position: 'fixed', inset: 0, display: 'grid', placeItems: 'center', background: 'var(--bg)' }}>
+      <Spinner size="lg" />
+    </div>
+  );
+}
 
 export function App() {
   const route = useRoute();
@@ -15,8 +25,10 @@ export function App() {
   return (
     <>
       {route.name === 'home' && <HomeScreen />}
-      {route.name === 'record' && <RecorderScreen />}
-      {route.name === 'edit' && <EditorScreen key={route.id} projectId={route.id} />}
+      <Suspense fallback={<ScreenFallback />}>
+        {route.name === 'record' && <RecorderScreen />}
+        {route.name === 'edit' && <EditorScreen key={route.id} projectId={route.id} />}
+      </Suspense>
       <ToastHost />
     </>
   );

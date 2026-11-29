@@ -274,7 +274,7 @@ export const VideoTrack = memo(function VideoTrack({
                 ghost: removed > 0 ? { at: newEnd, srcStart: c2.sourceEnd, srcEnd: origEnd, speed } : null,
               });
               view.showSnap(snapped);
-              view.showReadout(newEnd, formatDuration(newDur));
+              view.showReadout(newEnd, formatDuration(newDur), 'before');
               preview(Math.max(outStart, newEnd - 1 / 30));
             }
           },

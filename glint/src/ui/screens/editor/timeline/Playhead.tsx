@@ -30,7 +30,7 @@ export const Playhead = memo(function Playhead() {
     place(shown);
 
     const offView = view.subscribe((why) => {
-      if (why === 'zoom' || why === 'resize' || why === 'hold') place(view.scrubbing ? shown : useEditor.getState().playhead);
+      if (why === 'zoom' || why === 'resize' || why === 'hold') place(shown);
     });
     const offStore = useEditor.subscribe((s, prev) => {
       if (s.playhead === prev.playhead && s.playing === prev.playing) return;

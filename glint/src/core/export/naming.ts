@@ -55,6 +55,9 @@ export function fileNameFor(name: string, ext: string, date: Date = new Date()):
   const slug = slugify(name) || FALLBACK_SLUG;
   const cleanExt = slugify(String(ext ?? '').replace(/^\.+/, ''), 8);
   const valid = !Number.isNaN(date.getTime());
-  const base = valid ? `${slug}-${isoDate(date)}` : slug;
+  // Default project names already carry a date/time ("Recording · Nov 29, 14:05" → "recording-nov-29-14-05"):
+  // don't append a second date in that case.
+  const hasDateAlready = /(^|-)\d{1,2}-\d{2}$/.test(slug) || /(^|-)20\d{2}(-|$)/.test(slug);
+  const base = valid && !hasDateAlready ? `${slug}-${isoDate(date)}` : slug;
   return cleanExt ? `${base}.${cleanExt}` : base;
 }
