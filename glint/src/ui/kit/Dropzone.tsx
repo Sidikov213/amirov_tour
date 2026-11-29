@@ -120,26 +120,32 @@ export function Dropzone({
     };
   }, [global, disabled, deliverRef]);
 
+  // A local zone takes precedence over a page-level `global` one: stop propagation so the window
+  // listeners neither show the full-screen overlay nor import the same files a second time.
   const local = !global && !disabled;
   const onDragEnter = (e: DragEvent) => {
     if (!local || !hasFiles(e)) return;
     e.preventDefault();
+    e.stopPropagation();
     depth.current++;
     setDragging(true);
   };
   const onDragOver = (e: DragEvent) => {
     if (!local || !hasFiles(e)) return;
     e.preventDefault();
+    e.stopPropagation();
     e.dataTransfer.dropEffect = 'copy';
   };
   const onDragLeave = (e: DragEvent) => {
     if (!local || !hasFiles(e)) return;
+    e.stopPropagation();
     depth.current = Math.max(0, depth.current - 1);
     if (depth.current === 0) setDragging(false);
   };
   const onDrop = (e: DragEvent) => {
     if (!local || !hasFiles(e)) return;
     e.preventDefault();
+    e.stopPropagation();
     depth.current = 0;
     setDragging(false);
     deliver(e.dataTransfer.files);

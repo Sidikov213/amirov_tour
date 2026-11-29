@@ -98,6 +98,8 @@
   --tooltip-text: #f4f4f8;
   --toast-bg: rgba(30, 30, 40, 0.9);
   --track-bg: rgba(255, 255, 255, 0.1);
+  /* Opaque track for sliders: the gradient underneath must not show through the unfilled part. */
+  --track-solid: #2a2a35;
   --switch-off: rgba(255, 255, 255, 0.16);
   --kbd-bg: rgba(255, 255, 255, 0.06);
 
@@ -276,6 +278,7 @@
   --tooltip-text: #f4f4f8;
   --toast-bg: rgba(255, 255, 255, 0.94);
   --track-bg: rgba(10, 10, 25, 0.1);
+  --track-solid: #e3e3ea;
   --switch-off: rgba(10, 10, 25, 0.16);
   --kbd-bg: rgba(10, 10, 25, 0.05);
 

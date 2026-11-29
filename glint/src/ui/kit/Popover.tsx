@@ -89,13 +89,17 @@ export function Popover({
     closeOnOutside,
   });
 
+  /** Keyboard opens move focus to the first control; pointer opens focus the panel (no stray ring). */
+  const openedByKeyboard = useRef(false);
+
   useEffect(() => {
     if (!open || !autoFocus) return;
     const f = floatRef.current;
     if (!f) return;
-    const first = f.querySelector<HTMLElement>('[data-autofocus]') ?? getTabbables(f)[0] ?? f;
-    first.focus({ preventScroll: true });
-  }, [open, autoFocus]);
+    const explicit = f.querySelector<HTMLElement>('[data-autofocus]');
+    const target = explicit ?? (openedByKeyboard.current || !trigger ? getTabbables(f)[0] : null) ?? f;
+    target.focus({ preventScroll: true });
+  }, [open, autoFocus, trigger]);
 
   const triggerEl =
     trigger && isValidElement(trigger)
@@ -109,7 +113,15 @@ export function Popover({
   return (
     <>
       {triggerEl && (
-        <span ref={wrapRef} className="g-contents" onClick={() => setOpen(!open)}>
+        <span
+          ref={wrapRef}
+          className="g-contents"
+          onClick={(e) => {
+            // detail === 0 → activated with Enter/Space.
+            openedByKeyboard.current = e.detail === 0;
+            setOpen(!open);
+          }}
+        >
           {triggerEl}
         </span>
       )}

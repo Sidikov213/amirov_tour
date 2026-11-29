@@ -512,7 +512,10 @@ export class ScreenRecorder {
       ...(screenType ? { mimeType: screenType } : {}),
       videoBitsPerSecond: computeVideoBitrate(w, h, fps, opts.quality),
       audioBitsPerSecond: AUDIO_BITRATE,
-    });
+      // Frequent key frames: fast seeking in the editor and parallel auto-zoom analysis.
+      // Ignored by browsers that don't support it.
+      videoKeyFrameIntervalDuration: 2000,
+    } as MediaRecorderOptions);
     this.screenMime = screenRec.mimeType || screenType || 'video/webm';
     this.screenCh = new RecorderChannel(screenRec, (e) => this.onRecorderError(e));
 
@@ -524,7 +527,8 @@ export class ScreenRecorder {
         camRec = new MediaRecorder(new MediaStream([camVideo]), {
           ...(camType ? { mimeType: camType } : {}),
           videoBitsPerSecond: WEBCAM_BITRATE,
-        });
+          videoKeyFrameIntervalDuration: 2000,
+        } as MediaRecorderOptions);
         this.camMime = camRec.mimeType || camType || 'video/webm';
         this.camCh = new RecorderChannel(camRec, () => { this._warnings.push('Webcam recording failed.'); });
         camVideo.addEventListener('ended', () => this._warnings.push('Camera disconnected during recording.'));

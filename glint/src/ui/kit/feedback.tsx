@@ -1,7 +1,7 @@
 /** Small presentational components: Spinner, Progress, Kbd, Badge, EmptyState, Divider, Card. */
 import { useId, type ComponentProps, type ReactNode } from 'react';
 import { useT } from '../../i18n';
-import { cx, clampNum, shortcutKeys } from './utils';
+import { cx, clampNum, isApplePlatform, shortcutKeys } from './utils';
 
 /* ---------------- Spinner ---------------- */
 
@@ -100,14 +100,25 @@ export interface KbdProps {
   shortcut?: string;
   children?: ReactNode;
   size?: 'sm' | 'md';
+  /** Render the shortcut as plain text without keycaps (menus): "⌘⇧Z" / "Ctrl+Shift+Z". */
+  plain?: boolean;
   className?: string;
 }
 
-export function Kbd({ shortcut, children, size = 'md', className }: KbdProps) {
+export function Kbd({ shortcut, children, size = 'md', plain, className }: KbdProps) {
   if (shortcut) {
     const keys = shortcutKeys(shortcut);
+    if (plain) {
+      // Mac convention concatenates symbols (⌘⇧Z); elsewhere keys are joined with "+".
+      const text = isApplePlatform() ? keys.join('') : keys.join('+');
+      return (
+        <kbd className={cx('g-kbd-plain', className)} aria-label={keys.join('+')}>
+          {text}
+        </kbd>
+      );
+    }
     return (
-      <span className={cx('g-kbd-group', className)} aria-label={shortcut}>
+      <span className={cx('g-kbd-group', className)} aria-label={keys.join('+')}>
         {keys.map((k, i) => (
           <kbd key={i} className={cx('g-kbd', `g-kbd--${size}`)} aria-hidden="true">
             {k}

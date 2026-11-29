@@ -257,7 +257,7 @@ function renderItem(item: MenuItem, i: number, close: (r: CloseReason) => void) 
         <span className="g-menu__item-label">{item.label}</span>
         {item.description && <span className="g-menu__desc">{item.description}</span>}
       </span>
-      {item.shortcut && <Kbd shortcut={item.shortcut} size="sm" className="g-menu__kbd" />}
+      {item.shortcut && <Kbd shortcut={item.shortcut} plain className="g-menu__kbd" />}
     </button>
   );
 }

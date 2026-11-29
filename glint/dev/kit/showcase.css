@@ -1,0 +1,133 @@
+/* Layout of the kit showcase only (not part of the product). */
+.sc {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 28px 32px 120px;
+}
+.sc-top {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--topbar-height);
+  padding: 0 20px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(14px) saturate(1.4);
+}
+.sc-hero {
+  padding: 40px 0 28px;
+}
+.sc-hero h1 {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: var(--fs-6xl);
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+.sc-hero p {
+  margin-top: 14px;
+  max-width: 560px;
+  color: var(--text-2);
+  font-size: var(--fs-lg);
+}
+.sc-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.sc-card {
+  padding: 20px 22px 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+}
+.sc-card--wide {
+  grid-column: 1 / -1;
+}
+.sc-card h2 {
+  margin-bottom: 16px;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+.sc-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.sc-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.sc-swatch {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 92px;
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+}
+.sc-swatch i {
+  display: block;
+  height: 44px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+}
+.sc-inspector {
+  width: var(--inspector-width);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+  overflow: hidden;
+}
+.sc-stage {
+  position: relative;
+  flex: 1;
+  min-height: 300px;
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(120% 90% at 20% 10%, #ffb36e55, transparent 60%),
+    radial-gradient(90% 90% at 90% 90%, #b45cff66, transparent 60%),
+    #1a1022;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.sc-stage__toolbar {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  border-radius: var(--radius-lg);
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(16px) saturate(1.5);
+  box-shadow: var(--shadow-lg);
+}
+.sc-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 150px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  color: var(--text-2);
+  font-size: var(--fs-md);
+}
+@media (max-width: 900px) {
+  .sc-grid {
+    grid-template-columns: 1fr;
+  }
+}

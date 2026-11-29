@@ -54,9 +54,20 @@ function parseAlpha(tok: string): number | null {
 function parseRgbFn(s: string): RGBA | null {
   const m = /^rgba?\(\s*([^)]*)\)$/i.exec(s);
   if (!m) return null;
-  // Supports "r, g, b, a", "r g b / a" and "r g b".
-  const body = m[1].replace(/\s*\/\s*/, ',').replace(/\s*,\s*/g, ',').trim();
-  const toks = body.includes(',') ? body.split(',') : body.split(/\s+/);
+  // Supports "r, g, b, a", "r, g, b", "r g b" and "r g b / a".
+  let body = m[1].trim();
+  const slash = body.split('/');
+  if (slash.length > 2) return null;
+  let alphaTok: string | undefined;
+  if (slash.length === 2) {
+    body = slash[0].trim();
+    alphaTok = slash[1].trim();
+  }
+  const toks = body.includes(',') ? body.split(',').map((t) => t.trim()) : body.split(/\s+/);
+  if (alphaTok !== undefined) {
+    if (toks.length !== 3) return null;
+    toks.push(alphaTok);
+  }
   if (toks.length !== 3 && toks.length !== 4) return null;
   const r = parseChannel(toks[0]);
   const g = parseChannel(toks[1]);

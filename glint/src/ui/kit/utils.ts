@@ -36,11 +36,12 @@ export function snapToStep(v: number, min: number, max: number, step: number): n
   if (!Number.isFinite(v)) return clampNum(min, min, max);
   const clamped = clampNum(v, min, max);
   if (!Number.isFinite(step) || step <= 0) return clamped;
-  const k = Math.round((clamped - min) / step);
-  const snapped = min + k * step;
+  let k = Math.round((clamped - min) / step);
+  // When (max - min) is not a multiple of step, rounding up can overshoot max: use the last grid
+  // point inside the range instead (same rule as <input type="range">).
+  if (min + k * step > max + 1e-9) k -= 1;
   const p = Math.max(stepPrecision(step), stepPrecision(min));
-  const rounded = Number(snapped.toFixed(Math.min(p, 10)));
-  // Rounding to the grid can overshoot max when (max - min) is not a multiple of step.
+  const rounded = Number((min + k * step).toFixed(Math.min(p, 10)));
   return clampNum(rounded, min, max);
 }
 
