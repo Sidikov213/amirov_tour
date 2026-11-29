@@ -5,7 +5,7 @@ import { useEditor } from '../../../../../state/editorStore';
 import { player } from '../../../../../app/player';
 import { formatTime } from '../../../../../core/timeline';
 import type { TextOverlay } from '../../../../../core/types';
-import { Hint } from '../shared';
+import { Hint, useSec } from '../shared';
 
 type Preset = { id: string; patch: Partial<TextOverlay> };
 
@@ -18,6 +18,7 @@ const PRESETS: Preset[] = [
 
 export function TextTab() {
   const t = useT();
+  const sec = useSec();
   const overlays = useEditor((s) => s.project?.overlays);
   const sel = useEditor((s) => s.selection);
   if (!overlays) return null;
@@ -68,7 +69,7 @@ export function TextTab() {
                     >
                       <span className="insp-listitem__time tabular">{formatTime(o.start)}</span>
                       <span className="insp-listitem__main truncate">{o.text.trim() || t('inspector.text.untitled')}</span>
-                      <span className="insp-listitem__sub tabular">{(o.end - o.start).toFixed(1)} s</span>
+                      <span className="insp-listitem__sub tabular">{sec(o.end - o.start)}</span>
                     </button>
                   </li>
                 );

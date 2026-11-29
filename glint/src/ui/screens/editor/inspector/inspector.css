@@ -18,8 +18,23 @@
   background: var(--surface-1);
 }
 
-.insp-tabs .g-tabs__tab {
+.insp-tabs .g-tabs {
+  width: 100%;
+}
+
+.insp-tabs .g-tabs .g-tabs__tab {
+  flex: 0 0 auto;
   justify-content: center;
+  min-width: 0;
+  padding: 0 9px;
+}
+
+.insp-tabs .g-tabs .g-tabs__tab:not(.is-selected) {
+  gap: 0;
+}
+
+.insp-tabs .g-tabs .g-tabs__tab.is-selected {
+  flex: 1 1 auto;
 }
 
 .insp-scroll {

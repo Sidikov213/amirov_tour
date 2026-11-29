@@ -7,6 +7,7 @@ import { clipOutputDuration, clipOutputStarts, formatTime, sourceToOutput } from
 import type { OverlayStyle, Point, TextOverlay, ZoomMode, ZoomSegment } from '../../../../../core/types';
 import { clampCenter } from '../../../../../core/camera';
 import { FocusPicker } from './FocusPicker';
+import { useSec } from '../shared';
 
 const SPEEDS = [0.5, 1, 1.5, 2, 4, 8];
 const OVERLAY_SWATCHES = ['#ffffff', '#111118', '#ffd36e', '#ff7a59', '#b45cff', '#3dd68c', '#7aa7ff'];
@@ -63,6 +64,7 @@ function DeleteButton({ label, onClick, disabled }: { label: string; onClick: ()
 
 function ZoomPanel({ id }: { id: string }) {
   const t = useT();
+  const sec = useSec();
   const z = useEditor((s) => s.project?.zooms.find((x) => x.id === id));
   const clips = useEditor((s) => s.project?.clips);
   if (!z || !clips) return null;
@@ -111,7 +113,7 @@ function ZoomPanel({ id }: { id: string }) {
       </div>
       <div className="insp-readouts">
         <Readout label={t('inspector.sel.start')} value={formatTime(out ?? z.start)} />
-        <Readout label={t('inspector.sel.duration')} value={`${(z.end - z.start).toFixed(1)} s`} />
+        <Readout label={t('inspector.sel.duration')} value={sec(z.end - z.start)} />
       </div>
       <div className="insp-row insp-row--between">
         <Button size="sm" variant="secondary" icon={<ArrowRightToLine size={14} />} onClick={() => player.seek(out ?? 0)}>
@@ -127,6 +129,7 @@ function ZoomPanel({ id }: { id: string }) {
 
 function ClipPanel({ id }: { id: string }) {
   const t = useT();
+  const sec = useSec();
   const clip = useEditor((s) => s.project?.clips.find((c) => c.id === id));
   const clips = useEditor((s) => s.project?.clips);
   const hasAudio = useEditor((s) => s.project?.screen.hasAudio ?? false);
@@ -151,8 +154,8 @@ function ClipPanel({ id }: { id: string }) {
       <Switch checked={!!clip.muted} onChange={() => useEditor.getState().toggleClipMute(id)} label={t('inspector.clip.mute')} description={hasAudio ? undefined : t('inspector.clip.noAudio')} disabled={!hasAudio} />
       <div className="insp-readouts">
         <Readout label={t('inspector.sel.start')} value={formatTime(starts[index] ?? 0)} />
-        <Readout label={t('inspector.sel.duration')} value={`${clipOutputDuration(clip).toFixed(1)} s`} />
-        <Readout label={t('inspector.clip.source')} value={`${(clip.sourceEnd - clip.sourceStart).toFixed(1)} s`} />
+        <Readout label={t('inspector.sel.duration')} value={sec(clipOutputDuration(clip))} />
+        <Readout label={t('inspector.clip.source')} value={sec(clip.sourceEnd - clip.sourceStart)} />
       </div>
       <div className="insp-row insp-row--between">
         <Button size="sm" variant="secondary" icon={<ArrowRightToLine size={14} />} onClick={() => player.seek(starts[index] ?? 0)}>
@@ -168,6 +171,7 @@ function ClipPanel({ id }: { id: string }) {
 
 function OverlayPanel({ id }: { id: string }) {
   const t = useT();
+  const sec = useSec();
   const o = useEditor((s) => s.project?.overlays.find((x) => x.id === id));
   if (!o) return null;
   const update = (patch: Partial<TextOverlay>) => useEditor.getState().updateOverlay(id, patch);
@@ -216,7 +220,7 @@ function OverlayPanel({ id }: { id: string }) {
       </div>
       <div className="insp-readouts">
         <Readout label={t('inspector.sel.start')} value={formatTime(o.start)} />
-        <Readout label={t('inspector.sel.duration')} value={`${(o.end - o.start).toFixed(1)} s`} />
+        <Readout label={t('inspector.sel.duration')} value={sec(o.end - o.start)} />
       </div>
       <p className="insp-hint">{t('inspector.text.timingHint')}</p>
       <div className="insp-row insp-row--between">

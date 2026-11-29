@@ -91,7 +91,7 @@ export function WebcamTab() {
             step={0.01}
             decimals={2}
             defaultValue={0}
-            format={(v) => `${v > 0 ? '+' : ''}${v.toFixed(2)} s`}
+            format={(v) => `${v > 0 ? '+' : ''}${v.toFixed(2)} ${t('inspector.unit.s')}`}
             onValue={(syncOffset) => patchSettings({ webcam: { syncOffset: Math.round(syncOffset * 100) / 100 } }, 'webcam:sync')}
           />
           <Hint>{t('inspector.webcam.syncHint')}</Hint>

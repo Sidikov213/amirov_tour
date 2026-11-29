@@ -9,7 +9,7 @@ import { Hint, ScaledSlider, setBackground } from '../shared';
 
 type Mode = 'gradient' | 'solid' | 'image' | 'transparent';
 
-const SWATCHES = ['#ffffff', '#f4f1ea', '#e9e6ff', '#ffe2d6', '#c9f2e4', '#1a1a1d', '#0b0b12', '#16213e', '#2b1055', '#ff7a59', '#b45cff', '#3b82f6'];
+const SWATCHES = ['#ffffff', '#f4f1ea', '#ffe2d6', '#1a1a1d', '#0b0b12', '#ff7a59', '#b45cff', '#3b82f6'];
 
 const DEFAULT_STOPS: GradientStop[] = [
   { color: '#ffb36b', pos: 0 },

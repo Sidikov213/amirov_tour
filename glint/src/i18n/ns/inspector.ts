@@ -8,6 +8,7 @@ import type { Messages } from '../types';
 const messages: Messages = {
   en: {
     'inspector.title': 'Inspector',
+    'inspector.unit.s': 's',
     'inspector.tab.background': 'Background',
     'inspector.tab.frame': 'Frame',
     'inspector.tab.camera': 'Camera',
@@ -224,6 +225,7 @@ const messages: Messages = {
   },
   ru: {
     'inspector.title': 'Инспектор',
+    'inspector.unit.s': 'с',
     'inspector.tab.background': 'Фон',
     'inspector.tab.frame': 'Рамка',
     'inspector.tab.camera': 'Камера',

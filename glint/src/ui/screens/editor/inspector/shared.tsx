@@ -1,6 +1,7 @@
 /** Small helpers shared by every inspector panel: store access, scaled sliders, hints. */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Slider, cx, formatNumber } from '../../../kit';
+import { useT } from '../../../../i18n';
 import { useEditor, type DeepPartial } from '../../../../state/editorStore';
 import type { Background, ProjectSettings } from '../../../../core/types';
 import './inspector.css';
@@ -16,6 +17,12 @@ export function setBackground(bg: Background, key?: string): void {
     (p) => ({ ...p, settings: { ...p.settings, background: bg } }),
     key ? { coalesceKey: key } : undefined,
   );
+}
+
+/** Seconds formatter with a localized unit: sec(2.5) → "2.5 s" / "2,5 с" style. */
+export function useSec(): (v: number, digits?: number) => string {
+  const unit = useT()('inspector.unit.s');
+  return (v, digits = 1) => `${v.toFixed(digits)} ${unit}`;
 }
 
 export const round = (v: number, digits = 3): number => {

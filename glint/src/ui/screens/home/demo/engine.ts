@@ -1,0 +1,283 @@
+/**
+ * Hero demo engine: the REAL Glint compositor + camera rendering a synthetic recording in a loop.
+ * Framework-free; HeroDemo.tsx owns the DOM wiring (resize, visibility, reduced motion, locale).
+ *
+ * Per frame: blit the cached app base + paint its moving parts → draw the avatar → cameraAt() →
+ * Compositor.render(). At each loop boundary the background preset changes and the last frame of the
+ * previous loop cross-fades out (a snapshot drawn on top with decreasing alpha).
+ */
+import type { ActiveOverlay, ProjectSettings, TextOverlay, ZoomSegment } from '../../../../core/types';
+import { cameraAt, IDENTITY_CAMERA } from '../../../../core/camera';
+import { activeOverlaysInto, createOverlayAt } from '../../../../core/timeline';
+import { Compositor, computeLayout, preloadRenderFonts } from '../../../../core/render/compositor';
+import { BACKGROUND_PRESETS, getPreset } from '../../../../core/render/backgrounds';
+import { defaultSettings } from '../../../../core/defaults';
+import {
+  AVATAR_SIZE,
+  drawAvatar,
+  drawBase,
+  drawFrame,
+  drawNewRowSprite,
+  drawRowsSprite,
+  FOCUS,
+  LOOP,
+  NEW_ROW_SPRITE,
+  ROWS_SPRITE,
+  SRC_H,
+  SRC_W,
+  type DemoTexts,
+} from './scene';
+
+/** Background presets shown, one per loop (vivid first impressions, then variety). */
+export const DEMO_PRESETS = ['glint', 'aurora', 'dusk', 'sunset', 'candy', 'ocean', 'midnight', 'peach', 'neon', 'mint'].filter((id) =>
+  BACKGROUND_PRESETS.some((p) => p.id === id),
+);
+
+export interface DemoCopy {
+  app: DemoTexts;
+  chromeTitle: string;
+  callouts: [string, string];
+}
+
+export interface DemoEngineOptions {
+  onPresetChange?: (presetId: string) => void;
+}
+
+const ZOOMS: ZoomSegment[] = [
+  { id: 'z1', start: 1.1, end: 4.8, scale: 2.0, focus: FOCUS.input, mode: 'fixed', auto: true },
+  { id: 'z2', start: 4.9, end: 7.6, scale: 1.7, focus: FOCUS.create, mode: 'fixed', auto: true },
+  { id: 'z3', start: 7.9, end: 10.45, scale: 1.9, focus: FOCUS.chart, mode: 'fixed', auto: true },
+];
+
+/** Frame shown for prefers-reduced-motion (everything visible, camera at rest). */
+const STATIC_T = 6.6;
+const FADE = 0.9;
+const MAX_DPR = 2;
+
+function makeCanvas(w: number, h: number): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w));
+  c.height = Math.max(1, Math.round(h));
+  return c;
+}
+
+function demoSettings(presetId: string, chromeTitle: string): ProjectSettings {
+  const s = defaultSettings('video');
+  const preset = getPreset(presetId) ?? BACKGROUND_PRESETS[0];
+  s.aspect = '16:9';
+  if (preset) s.background = preset.background;
+  s.frame = { ...s.frame, padding: 0.072, radius: 0.02, shadow: 0.75, chrome: 'macos-light', chromeTitle };
+  s.webcam = { ...s.webcam, enabled: true, shape: 'circle', size: 0.21, corner: 'bottom-right', margin: 0.045, mirror: false, shrinkOnZoom: true };
+  s.camera = { easing: 'smooth', transition: 0.8, motionBlur: false };
+  s.watermark = false;
+  return s;
+}
+
+export class DemoEngine {
+  private readonly canvas: HTMLCanvasElement;
+  private readonly ctx: CanvasRenderingContext2D;
+  private readonly compositor = new Compositor({ quality: 'preview' });
+  private readonly src = makeCanvas(SRC_W, SRC_H);
+  private readonly srcCtx: CanvasRenderingContext2D;
+  private readonly base = makeCanvas(SRC_W, SRC_H);
+  private readonly rows = makeCanvas(ROWS_SPRITE.w, ROWS_SPRITE.h);
+  private readonly newRow = makeCanvas(NEW_ROW_SPRITE.w, NEW_ROW_SPRITE.h);
+  private readonly cam = makeCanvas(AVATAR_SIZE, AVATAR_SIZE);
+  private readonly camCtx: CanvasRenderingContext2D;
+  private fade: HTMLCanvasElement | null = null;
+  private fadeStart = -1;
+
+  private copy: DemoCopy;
+  private overlays: TextOverlay[] = [];
+  private readonly active: ActiveOverlay[] = [];
+  private presetIndex = 0;
+  private settings: ProjectSettings;
+  private layout: ReturnType<typeof computeLayout> | null = null;
+
+  private t = 0;
+  private last = 0;
+  private raf = 0;
+  private visible = true;
+  private paused = false;
+  private reduced = false;
+  private disposed = false;
+  private readonly onPresetChange?: (id: string) => void;
+
+  /** Throws when Canvas2D is unavailable (caller hides the demo). */
+  constructor(canvas: HTMLCanvasElement, copy: DemoCopy, opts: DemoEngineOptions = {}) {
+    const ctx = canvas.getContext('2d', { alpha: false });
+    const srcCtx = this.src.getContext('2d', { alpha: false });
+    const camCtx = this.cam.getContext('2d', { alpha: false });
+    if (!ctx || !srcCtx || !camCtx) throw new Error('Canvas 2D is not available');
+    this.canvas = canvas;
+    this.ctx = ctx;
+    this.srcCtx = srcCtx;
+    this.camCtx = camCtx;
+    this.copy = copy;
+    this.onPresetChange = opts.onPresetChange;
+    this.settings = demoSettings(DEMO_PRESETS[0] ?? 'glint', copy.chromeTitle);
+    this.rebuildContent();
+    // Inter may still be loading: redraw the cached text layers (and overlay sprites) once it is in.
+    void preloadRenderFonts().then(() => {
+      if (!this.disposed) {
+        this.rebuildContent();
+        this.renderNow();
+      }
+    });
+  }
+
+  /** CSS size of the canvas → backing store (device px, capped) + layout. */
+  resize(cssW: number, cssH: number, dpr: number): void {
+    const k = Math.min(MAX_DPR, Math.max(1, dpr || 1));
+    const w = Math.max(16, Math.round(cssW * k));
+    const h = Math.max(9, Math.round(cssH * k));
+    if (w === this.canvas.width && h === this.canvas.height && this.layout) return;
+    this.canvas.width = w;
+    this.canvas.height = h;
+    this.layout = computeLayout(this.settings, { w: SRC_W, h: SRC_H }, { w, h });
+    this.fade = null;
+    this.fadeStart = -1;
+    this.renderNow();
+  }
+
+  setCopy(copy: DemoCopy): void {
+    this.copy = copy;
+    this.settings = demoSettings(DEMO_PRESETS[this.presetIndex] ?? 'glint', copy.chromeTitle);
+    this.rebuildContent();
+    this.renderNow();
+  }
+
+  setVisible(v: boolean): void {
+    this.visible = v;
+    this.sync();
+  }
+
+  setPaused(p: boolean): void {
+    this.paused = p;
+    this.sync();
+  }
+
+  setReducedMotion(r: boolean): void {
+    this.reduced = r;
+    this.sync();
+    this.renderNow();
+  }
+
+  get presetId(): string {
+    return DEMO_PRESETS[this.presetIndex] ?? 'glint';
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    cancelAnimationFrame(this.raf);
+    this.raf = 0;
+    this.compositor.dispose();
+  }
+
+  // -------------------------------------------------------------------------
+
+  private rebuildContent(): void {
+    const b = this.base.getContext('2d');
+    const r = this.rows.getContext('2d');
+    const n = this.newRow.getContext('2d');
+    if (b) drawBase(b, this.copy.app);
+    if (r) drawRowsSprite(r, this.copy.app);
+    if (n) drawNewRowSprite(n, this.copy.app);
+    // New overlay objects → the compositor builds fresh text sprites (its cache is keyed by identity).
+    const o1 = createOverlayAt(1.6, LOOP, this.copy.callouts[0]);
+    o1.end = 4.6;
+    o1.position = { x: 0.5, y: 0.86 };
+    const o2 = createOverlayAt(8.4, LOOP, this.copy.callouts[1]);
+    o2.start = 8.4;
+    o2.end = 10.4;
+    o2.position = { x: 0.5, y: 0.86 };
+    this.overlays = [o1, o2];
+  }
+
+  private running(): boolean {
+    return this.visible && !this.paused && !this.reduced && !this.disposed;
+  }
+
+  private sync(): void {
+    if (this.running()) {
+      if (!this.raf) {
+        this.last = performance.now();
+        this.raf = requestAnimationFrame(this.tick);
+      }
+    } else if (this.raf) {
+      cancelAnimationFrame(this.raf);
+      this.raf = 0;
+    }
+  }
+
+  private readonly tick = (now: number): void => {
+    this.raf = 0;
+    if (!this.running()) return;
+    const dt = Math.min(0.1, Math.max(0, (now - this.last) / 1000));
+    this.last = now;
+    let t = this.t + dt;
+    if (t >= LOOP) {
+      t -= LOOP;
+      this.snapshotForFade(now);
+      this.presetIndex = (this.presetIndex + 1) % Math.max(1, DEMO_PRESETS.length);
+      this.settings = demoSettings(this.presetId, this.copy.chromeTitle);
+      this.onPresetChange?.(this.presetId);
+    }
+    this.t = t;
+    this.draw(t, now, false);
+    this.raf = requestAnimationFrame(this.tick);
+  };
+
+  private snapshotForFade(now: number): void {
+    const { width: w, height: h } = this.canvas;
+    if (!this.fade || this.fade.width !== w || this.fade.height !== h) this.fade = makeCanvas(w, h);
+    const f = this.fade.getContext('2d');
+    if (!f) return;
+    f.drawImage(this.canvas, 0, 0);
+    this.fadeStart = now;
+  }
+
+  private renderNow(): void {
+    if (this.disposed || !this.layout) return;
+    if (this.reduced) this.draw(STATIC_T, performance.now(), true);
+    else this.draw(this.t, performance.now(), false);
+  }
+
+  private draw(t: number, now: number, still: boolean): void {
+    const layout = this.layout;
+    if (!layout) return;
+    drawFrame(this.srcCtx, t, this.copy.app, { base: this.base, rows: this.rows, newRow: this.newRow });
+    drawAvatar(this.camCtx, t);
+    const camera = still ? IDENTITY_CAMERA : cameraAt(ZOOMS, t, this.settings.camera);
+    let overlays: ActiveOverlay[];
+    if (still) {
+      this.active.length = 0;
+      this.active.push({ overlay: this.overlays[1], appear: 1 });
+      overlays = this.active;
+    } else {
+      overlays = activeOverlaysInto(this.overlays, t, this.active);
+    }
+    this.compositor.render(
+      this.ctx,
+      this.settings,
+      {
+        screen: this.src,
+        screenSize: { w: SRC_W, h: SRC_H },
+        webcam: this.cam,
+        webcamSize: { w: AVATAR_SIZE, h: AVATAR_SIZE },
+      },
+      { camera, overlays, time: t },
+      layout,
+    );
+    if (this.fade && this.fadeStart >= 0 && !still) {
+      const k = (now - this.fadeStart) / 1000 / FADE;
+      if (k < 1) {
+        this.ctx.globalAlpha = 1 - k * k * (3 - 2 * k);
+        this.ctx.drawImage(this.fade, 0, 0);
+        this.ctx.globalAlpha = 1;
+      } else {
+        this.fadeStart = -1;
+      }
+    }
+  }
+}

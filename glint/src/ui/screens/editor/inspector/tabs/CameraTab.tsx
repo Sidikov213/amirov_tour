@@ -31,7 +31,7 @@ export function CameraTab() {
           onChange={(easing) => patchSettings({ camera: { easing } })}
         />
         <CurvePreview easing={camera.easing} duration={camera.transition} />
-        <ScaledSlider label={t('inspector.camera.transition')} value={camera.transition} min={0.15} max={2} step={0.05} decimals={2} unit=" s" defaultValue={0.8} onValue={(transition) => patchSettings({ camera: { transition } }, 'camera:transition')} />
+        <ScaledSlider label={t('inspector.camera.transition')} value={camera.transition} min={0.15} max={2} step={0.05} decimals={2} unit={` ${t('inspector.unit.s')}`} defaultValue={0.8} onValue={(transition) => patchSettings({ camera: { transition } }, 'camera:transition')} />
         <Switch checked={camera.motionBlur} onChange={(motionBlur) => patchSettings({ camera: { motionBlur } })} label={t('inspector.camera.motionBlur')} description={t('inspector.camera.motionBlurHint')} />
       </Section>
       <ZoomList />
