@@ -11,7 +11,6 @@ import {
   type KeyboardEvent,
   type MouseEvent as RMouseEvent,
   type PointerEvent as RPointerEvent,
-  type ReactNode,
 } from 'react';
 import { Sparkles, Type, ZoomIn } from 'lucide-react';
 import { clamp } from '../../../../core/ids';
@@ -54,10 +53,10 @@ interface SegBlockProps {
   selected: boolean;
   held?: boolean;
   auto?: boolean;
-  icon: ReactNode;
+  /** Zoom blocks: camera ease-in/out duration drawn as ramps (seconds). */
+  ramp?: number;
   label: string;
   ariaLabel: string;
-  style?: CSSProperties;
   onPointerDown(id: string, part: Part, e: RPointerEvent<HTMLDivElement>): void;
   onKeyDown(id: string, e: KeyboardEvent<HTMLDivElement>): void;
 }
@@ -67,7 +66,7 @@ const SegBlock = memo(function SegBlock(p: SegBlockProps) {
   return (
     <div
       className={cx('tl-block', 'tl-seg', `tl-seg--${p.kind}`, p.selected && 'is-selected', p.held && 'is-held', p.auto && 'is-auto')}
-      style={{ '--t0': p.t0, '--t1': p.t1, ...p.style } as CSSProperties}
+      style={{ '--t0': p.t0, '--t1': p.t1, '--ramp': p.ramp ?? 0 } as CSSProperties}
       role="button"
       tabIndex={0}
       aria-pressed={p.selected}
@@ -84,7 +83,7 @@ const SegBlock = memo(function SegBlock(p: SegBlockProps) {
       <span className="tl-handle tl-handle--start" data-part="start" title={t('timeline.resizeStart')} />
       <span className="tl-seg-label">
         <span className="tl-seg-icon" aria-hidden="true">
-          {p.icon}
+          {p.kind === 'zoom' ? <ZoomIn /> : <Type />}
         </span>
         <span className="tl-seg-text">{p.label}</span>
         {p.auto && <Sparkles className="tl-seg-sparkle" aria-hidden="true" />}
@@ -292,13 +291,12 @@ export const ZoomTrack = memo(function ZoomTrack({ trim }: { trim: TrimInfo | nu
           selected={z.id === selectedId}
           held={r.start >= holdFrom - 1e-6}
           auto={!!z.auto}
-          icon={<ZoomIn />}
           label={formatScale(z.scale)}
           ariaLabel={
             t('timeline.zoomLabel', { scale: formatScale(z.scale), start: formatTime(r.start), end: formatTime(r.end) }) +
             (z.auto ? `, ${t('timeline.autoZoomLabel')}` : '')
           }
-          style={{ '--ramp': Math.min(transition, (r.end - r.start) / 2) } as CSSProperties}
+          ramp={Math.min(transition, (r.end - r.start) / 2)}
           onPointerDown={onBlockPointerDown}
           onKeyDown={onBlockKeyDown}
         />
@@ -449,7 +447,6 @@ export const TextTrack = memo(function TextTrack() {
             t0={o.start}
             t1={o.end}
             selected={o.id === selectedId}
-            icon={<Type />}
             label={text || t('timeline.emptyText')}
             ariaLabel={t('timeline.textLabel', {
               text: text || t('timeline.emptyText'),

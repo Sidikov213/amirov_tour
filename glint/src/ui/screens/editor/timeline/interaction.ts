@@ -119,8 +119,11 @@ export function startDrag(view: TimelineView, down: PointerEvent, h: DragHandler
       document.body.style.cursor = prevCursor;
       view.interacting = false;
       h.end?.();
-    } else if (e && e.type === 'pointerup') {
-      opts.onClick?.(e);
+    } else if (e && e.type === 'pointerup' && opts.onClick) {
+      opts.onClick(e);
+    } else {
+      // Cancelled before it became a drag (pointercancel, window blur): let the owner clean up.
+      h.end?.();
     }
   };
   const onUp = (e: PointerEvent) => finish(e);

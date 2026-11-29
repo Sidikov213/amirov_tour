@@ -318,7 +318,8 @@
   display: flex;
   align-items: center;
   cursor: default;
-  touch-action: none;
+  /* Touch: empty lane space pans the timeline; blocks and the ruler take the drag. */
+  touch-action: pan-x;
 }
 
 /* Lane background across the video's extent. */
@@ -338,7 +339,7 @@
 
 .tl-hint {
   position: sticky;
-  left: calc(var(--tl-x0) + var(--space-10));
+  left: 0;
   padding-left: calc(var(--tl-x0) + var(--space-10));
   font-size: var(--fs-xs);
   color: var(--text-3);

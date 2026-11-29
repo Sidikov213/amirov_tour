@@ -25,7 +25,7 @@ export function Timeline() {
   const status = useEditor((s) => s.status);
   const duration = useEditor((s) => s.duration);
 
-  if (status !== 'ready' || !projectId) {
+  if (status === 'loading') {
     return (
       <section className="tl tl--loading" aria-label={t('timeline.label')} aria-busy="true">
         <div className="tl-toolbar tl-toolbar--skeleton">
@@ -43,7 +43,7 @@ export function Timeline() {
       </section>
     );
   }
-  if (kind !== 'video') return null;
+  if (status !== 'ready' || !projectId || kind !== 'video') return null;
   return <TimelineBody key={projectId} projectId={projectId} duration={duration} />;
 }
 
