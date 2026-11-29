@@ -87,6 +87,20 @@
   --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.05);
   --highlight-strong: inset 0 1px 0 rgba(255, 255, 255, 0.09);
 
+  /* ---------- Component surfaces ---------- */
+  --input-bg: rgba(255, 255, 255, 0.035);
+  --input-bg-hover: rgba(255, 255, 255, 0.055);
+  --control-bg: #1e1e28;
+  --control-bg-hover: #262632;
+  --popover-bg: #1b1b24;
+  --popover-border: rgba(255, 255, 255, 0.09);
+  --tooltip-bg: #2a2a36;
+  --tooltip-text: #f4f4f8;
+  --toast-bg: rgba(30, 30, 40, 0.9);
+  --track-bg: rgba(255, 255, 255, 0.1);
+  --switch-off: rgba(255, 255, 255, 0.16);
+  --kbd-bg: rgba(255, 255, 255, 0.06);
+
   /* ---------- Focus ---------- */
   --focus-ring-color: rgba(255, 138, 100, 0.95);
   --focus-ring-width: 2px;
@@ -163,6 +177,10 @@
   --radius-lg: 14px;
   --radius-xl: 20px;
   --radius-full: 999px;
+  /* Controls scale their radius with their height (26 / 32 / 40 px). */
+  --radius-control-sm: 6px;
+  --radius-control: 8px;
+  --radius-control-lg: 10px;
 
   /* ---------- Control sizes ---------- */
   --control-sm: 26px;
@@ -247,6 +265,19 @@
   --text-3: #8a8a9e;
   --text-disabled: #b6b6c4;
   --text-inverse: #ffffff;
+
+  --input-bg: #ffffff;
+  --input-bg-hover: #ffffff;
+  --control-bg: #ffffff;
+  --control-bg-hover: #f4f4f8;
+  --popover-bg: #ffffff;
+  --popover-border: rgba(10, 10, 25, 0.09);
+  --tooltip-bg: #1b1b23;
+  --tooltip-text: #f4f4f8;
+  --toast-bg: rgba(255, 255, 255, 0.94);
+  --track-bg: rgba(10, 10, 25, 0.1);
+  --switch-off: rgba(10, 10, 25, 0.16);
+  --kbd-bg: rgba(10, 10, 25, 0.05);
 
   --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.8);
   --highlight-strong: inset 0 1px 0 rgba(255, 255, 255, 1);

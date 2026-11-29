@@ -65,7 +65,7 @@ export function createHiddenVideo(url: string, muted: boolean): HTMLVideoElement
 
 /** Stop and detach a video created by createHiddenVideo, releasing its decoder. */
 export function disposeVideo(v: HTMLVideoElement | null): void {
-  if (!v) return;
+  if (!v || (!v.hasAttribute('src') && !v.parentNode)) return; // already disposed
   try {
     v.pause();
     v.removeAttribute('src');

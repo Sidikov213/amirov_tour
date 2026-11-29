@@ -125,6 +125,8 @@ export class PlaybackEngine {
 
   // ---- media ----
   private urls: string[] = [];
+  /** Every <video> this engine created (incl. ones still loading), so teardown can release them all. */
+  private videos: HTMLVideoElement[] = [];
   private screenUrl: string | null = null;
   private active: HTMLVideoElement | null = null;
   private standby: HTMLVideoElement | null = null;
@@ -144,6 +146,8 @@ export class PlaybackEngine {
   private readonly assets = new Map<string, DecodedAsset>();
   private readonly decoding = new Map<string, Promise<boolean>>();
   private readonly failedAssets = new Set<string>();
+  /** Bumped by addAsset(): results of decode jobs started for an older blob are discarded. */
+  private readonly assetGen = new Map<string, number>();
   private unlisten: Array<() => void> = [];
 
   // ---- timeline ----
@@ -250,6 +254,7 @@ export class PlaybackEngine {
     this.applyTimeline(project);
     this._time = 0;
     this.playClip = 0;
+    this.resetStats();
     try {
       if (!media?.screen) throw new Error('No media to play.');
       if (!this.ctx) throw new Error('Canvas 2D is not available in this browser.');
@@ -293,7 +298,11 @@ export class PlaybackEngine {
     if (settingsChanged) {
       this.resizeCanvas();
       const bg = project.settings.background;
-      if (bg.type === 'image') this.requestAsset(bg.mediaId);
+      if (bg.type === 'image') {
+        // A newly chosen background gets a fresh attempt (its blob may have been stored meanwhile).
+        if (bg !== prev.settings.background) this.failedAssets.delete(bg.mediaId);
+        this.requestAsset(bg.mediaId);
+      }
     }
     this.applyClipPlayback();
     if (project.kind === 'image' || !this.active) {
@@ -422,6 +431,8 @@ export class PlaybackEngine {
     if (this.destroyed || !id || !blob) return;
     this.assetBlobs.set(id, blob);
     this.failedAssets.delete(id);
+    this.assetGen.set(id, (this.assetGen.get(id) ?? 0) + 1);
+    this.decoding.delete(id); // an in-flight job for the old blob no longer blocks a new one
     const old = this.assets.get(id);
     if (old) {
       old.bitmap.close();
@@ -467,14 +478,14 @@ export class PlaybackEngine {
   private async loadVideos(project: Project, media: ProjectMedia, token: number): Promise<void> {
     const url = this.track(URL.createObjectURL(media.screen));
     this.screenUrl = url;
-    const screen = createHiddenVideo(url, false);
+    const screen = this.createVideo(url, false);
     this.active = screen;
     this.bindScreenEvents(screen);
 
     let webcamLoad: Promise<void> = Promise.resolve();
     if (media.webcam && project.webcam) {
       const wurl = this.track(URL.createObjectURL(media.webcam));
-      const cam = createHiddenVideo(wurl, true);
+      const cam = this.createVideo(wurl, true);
       webcamLoad = waitForFirstFrame(cam).then(
         () => {
           if (token !== this.loadToken) disposeVideo(cam); // superseded by a newer load()
@@ -482,7 +493,7 @@ export class PlaybackEngine {
         },
         (err: unknown) => {
           // A broken webcam track must not prevent editing the screen recording.
-          console.warn('[glint] webcam video could not be loaded:', err);
+          if (token === this.loadToken) console.warn('[glint] webcam video could not be loaded:', err);
           disposeVideo(cam);
         },
       );
@@ -543,9 +554,9 @@ export class PlaybackEngine {
     this.webcamFrames.stop();
     for (const off of this.unlisten) off();
     this.unlisten = [];
-    disposeVideo(this.active);
-    disposeVideo(this.standby);
-    disposeVideo(this.webcam);
+    // Release decoders before revoking the URLs they read from.
+    for (const v of this.videos) disposeVideo(v);
+    this.videos = [];
     this.active = null;
     this.standby = null;
     this.standbyLoaded = null;
@@ -560,6 +571,7 @@ export class PlaybackEngine {
     this.assets.clear();
     this.decoding.clear();
     this.failedAssets.clear();
+    this.assetGen.clear();
     for (const u of this.urls) URL.revokeObjectURL(u);
     this.urls = [];
     this.screenHold.invalidate();
@@ -572,6 +584,12 @@ export class PlaybackEngine {
     this.lastCamera = null;
     this.renderedOnce = false;
     return wasPlaying;
+  }
+
+  private createVideo(url: string, muted: boolean): HTMLVideoElement {
+    const v = createHiddenVideo(url, muted);
+    this.videos.push(v);
+    return v;
   }
 
   private track(url: string): string {
@@ -921,7 +939,7 @@ export class PlaybackEngine {
   private ensureStandbyElement(): HTMLVideoElement | null {
     if (this.standby) return this.standby;
     if (this.standbyFailed || !this.screenUrl) return null;
-    const v = createHiddenVideo(this.screenUrl, true);
+    const v = this.createVideo(this.screenUrl, true);
     this.bindScreenEvents(v);
     this.standby = v;
     this.standbyLoaded = waitForFirstFrame(v).catch((err: unknown) => {
@@ -1201,31 +1219,35 @@ export class PlaybackEngine {
     if (this.failedAssets.has(id)) return Promise.resolve(false);
     const pending = this.decoding.get(id);
     if (pending) return pending;
-    const token = this.loadToken;
-    const job = (async (): Promise<boolean> => {
-      try {
-        let blob = this.assetBlobs.get(id) ?? null;
-        if (!blob && this.opts.resolveAsset) blob = (await this.opts.resolveAsset(id)) ?? null;
-        if (!blob) throw new Error(`Background image ${id} is missing.`);
-        const bitmap = await decodeImage(blob);
-        if (token !== this.loadToken || this.destroyed) {
-          bitmap.close();
-          return false;
-        }
-        this.assets.set(id, { bitmap, size: { w: bitmap.width, h: bitmap.height } });
-        return true;
-      } catch (err) {
-        if (token === this.loadToken) {
-          this.failedAssets.add(id);
-          console.warn('[glint] background image unavailable:', err);
-        }
-        return false;
-      } finally {
-        if (token === this.loadToken) this.decoding.delete(id);
-      }
-    })();
+    // Register the job before it can settle: `.finally` always runs asynchronously, after set().
+    const job: Promise<boolean> = this.decodeAsset(id, this.loadToken).finally(() => {
+      if (this.decoding.get(id) === job) this.decoding.delete(id);
+    });
     this.decoding.set(id, job);
     return job;
+  }
+
+  private async decodeAsset(id: string, token: number): Promise<boolean> {
+    const gen = this.assetGen.get(id) ?? 0;
+    const stale = (): boolean => token !== this.loadToken || this.destroyed || gen !== (this.assetGen.get(id) ?? 0);
+    try {
+      let blob = this.assetBlobs.get(id) ?? null;
+      if (!blob && this.opts.resolveAsset) blob = (await this.opts.resolveAsset(id)) ?? null;
+      if (!blob) throw new Error(`Background image ${id} is missing.`);
+      const bitmap = await decodeImage(blob);
+      if (stale()) {
+        bitmap.close();
+        return false;
+      }
+      this.assets.set(id, { bitmap, size: { w: bitmap.width, h: bitmap.height } });
+      return true;
+    } catch (err) {
+      if (!stale()) {
+        this.failedAssets.add(id);
+        console.warn('[glint] background image unavailable:', err);
+      }
+      return false;
+    }
   }
 
   // ===========================================================================
@@ -1237,6 +1259,13 @@ export class PlaybackEngine {
     const e = toError(err);
     if (this.opts.onError) this.opts.onError(e);
     else console.error('[glint] playback error:', e);
+  }
+
+  private resetStats(): void {
+    const st = this.stats;
+    st.fps = st.tickFps = st.videoFps = st.renderMs = 0;
+    st.rendered = st.skipped = st.seeks = st.gaplessCuts = st.blockingCuts = 0;
+    this.resetStatsWindow();
   }
 
   private resetStatsWindow(): void {
