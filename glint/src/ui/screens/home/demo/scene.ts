@@ -187,7 +187,7 @@ function text(ctx: Ctx, s: string, x: number, y: number, weight: number, px: num
   return ctx.measureText(s).width;
 }
 
-/** Truncate with an ellipsis to fit `max` px (font must already be set by the caller via `ctx.font`). */
+/** Truncate with an ellipsis to fit `max` px at the given font. */
 function fit(ctx: Ctx, s: string, weight: number, px: number, max: number): string {
   ctx.font = font(weight, px);
   if (ctx.measureText(s).width <= max) return s;

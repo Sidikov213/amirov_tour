@@ -287,7 +287,7 @@ export function HomeScreen() {
           if (files.length) importFiles(files);
         }}
       />
-      <Dropzone global multiple={false} accept={IMPORT_ACCEPT} onFiles={importFiles} disabled={!!busy} overlayLabel={t('home.drop.overlay')} className="home-dropzone" />
+      <Dropzone global multiple={false} accept={IMPORT_ACCEPT} onFiles={importFiles} overlayLabel={t('home.drop.overlay')} className="home-dropzone" />
       <ImportDialog open={modalOpen} kind={busy?.kind ?? lastKind.current} progress={busy?.progress ?? null} />
     </div>
   );
