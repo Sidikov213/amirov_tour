@@ -1,0 +1,211 @@
+/* Editor frame: full-viewport grid (top bar · preview + inspector · timeline). Prefix: ed- */
+
+.ed-root {
+  --ed-inspector-w: calc(var(--inspector-width) + var(--space-20));
+  --ed-timeline-h: 220px;
+  --ed-playbar-h: 52px;
+
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: var(--topbar-height) minmax(0, 1fr) var(--ed-timeline-h);
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--bg);
+  color: var(--text);
+  font-size: var(--fs-md);
+  overflow: hidden;
+}
+
+.ed-root[data-kind='image'],
+.ed-root--error {
+  grid-template-rows: var(--topbar-height) minmax(0, 1fr);
+}
+
+.ed-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--ed-inspector-w);
+  min-height: 0;
+}
+
+.ed-center {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* ---------- Inspector & timeline slots (content owned by their modules) ---------- */
+.ed-inspector {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--surface-1);
+  border-left: 1px solid var(--border-subtle);
+}
+
+.ed-inspector > * {
+  flex: 1 0 auto;
+}
+
+.ed-timeline {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--surface-1);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.ed-timeline > * {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Crop mode focuses on the preview: the rest of the UI steps back. */
+.ed-root[data-crop] .ed-inspector,
+.ed-root[data-crop] .ed-timeline,
+.ed-root[data-crop] .ed-playbar__left,
+.ed-root[data-crop] .ed-playbar__right {
+  opacity: 0.45;
+  transition: opacity var(--dur-slow) var(--ease-out);
+}
+
+.ed-root[data-crop] .ed-inspector:hover,
+.ed-root[data-crop] .ed-timeline:hover,
+.ed-root[data-crop] .ed-inspector:focus-within,
+.ed-root[data-crop] .ed-timeline:focus-within {
+  opacity: 1;
+}
+
+/* ---------- Loading skeleton ---------- */
+.ed-sk {
+  display: block;
+}
+
+.ed-playbar--skeleton {
+  justify-content: space-between;
+}
+
+.ed-sk--time {
+  width: 96px;
+  height: 14px;
+}
+
+.ed-sk--play {
+  width: 120px;
+  height: 32px;
+  border-radius: var(--radius-full);
+}
+
+.ed-sk--tools {
+  width: 140px;
+  height: 14px;
+}
+
+.ed-inspector--skeleton {
+  gap: var(--space-14);
+  padding: var(--space-16);
+}
+
+.ed-inspector--skeleton > * {
+  flex: 0 0 auto;
+}
+
+.ed-sk--tabs {
+  height: 32px;
+  margin-bottom: var(--space-8);
+}
+
+.ed-sk--title {
+  width: 40%;
+  height: 12px;
+  margin-top: var(--space-8);
+}
+
+.ed-sk--grid {
+  height: 132px;
+  border-radius: var(--radius-md);
+}
+
+.ed-sk--row {
+  height: 28px;
+}
+
+.ed-timeline--skeleton {
+  gap: var(--space-10);
+  padding: var(--space-12) var(--space-16);
+}
+
+.ed-timeline--skeleton > * {
+  flex: 0 0 auto;
+}
+
+.ed-sk--ruler {
+  height: 14px;
+  opacity: 0.6;
+}
+
+.ed-sk--track {
+  height: 56px;
+  border-radius: var(--radius-md);
+}
+
+.ed-sk--short {
+  width: 38%;
+  height: 28px;
+}
+
+/* ---------- Error ---------- */
+.ed-error {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: var(--space-24);
+  background: radial-gradient(60% 50% at 50% 40%, var(--surface-1), var(--bg));
+}
+
+.ed-error .g-empty__desc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  max-width: 420px;
+}
+
+.ed-error__detail {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+  overflow-wrap: anywhere;
+}
+
+.ed-error__actions {
+  justify-content: center;
+  margin-top: var(--space-8);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1199px) {
+  .ed-root {
+    --ed-inspector-w: var(--inspector-width);
+  }
+
+  .ed-root[data-inspector='closed'] .ed-main {
+    grid-template-columns: minmax(0, 1fr) 0;
+  }
+
+  .ed-root[data-inspector='closed'] .ed-inspector {
+    display: none;
+  }
+}
+
+@media (max-height: 760px) {
+  .ed-root {
+    --ed-timeline-h: 196px;
+  }
+}
