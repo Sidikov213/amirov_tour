@@ -30,10 +30,12 @@ const CAM_EASE = bezier(0.55, 0, 0.18, 1);
 const FLIGHT = 16;
 // stations: camera arrives ~2 f before the verb is spoken
 const STATIONS = [
-  { cam: { cx: 720, cy: 470, zoom: 0.75 }, at: 0 },
-  { cam: { cx: SPLIT.x + 150, cy: 760, zoom: 2.1 }, at: FLIGHT }, // wide at f0, lands on «Разрезать» during «Обрезаете лишнее»
-  { cam: { cx: SPEED.x + 24, cy: 770, zoom: 2.75 }, at: L('ускоряете') - 2 },
-  { cam: { cx: TEXT.x + 10, cy: 800, zoom: 2.15 }, at: L('добавляете') + 4 },
+  { cam: { cx: 720, cy: 470, zoom: 0.75 }, at: 0, fl: FLIGHT },
+  // wide at f0 → lands on «Разрезать» on «Обрезаете», holds through «лишнее»
+  { cam: { cx: SPLIT.x + 110, cy: 760, zoom: 2.1 }, at: 12, fl: 12 },
+  // a real ~700 px move to the «2×» badge, arriving just before «ускоряете»
+  { cam: { cx: SPEED.x + 24, cy: 770, zoom: 2.75 }, at: L('ускоряете') - 2, fl: 14 },
+  { cam: { cx: TEXT.x + 10, cy: 800, zoom: 2.15 }, at: L('добавляете') + 4, fl: FLIGHT },
 ];
 
 const camAt = (f: number): Cam => {
@@ -41,7 +43,7 @@ const camAt = (f: number): Cam => {
   let hop = 0;
   for (let k = 1; k < STATIONS.length; k++) {
     const st = STATIONS[k];
-    const u = ramp(f, st.at - FLIGHT, FLIGHT, CAM_EASE);
+    const u = ramp(f, st.at - st.fl, st.fl, CAM_EASE);
     cx = mix(cx, st.cam.cx, u);
     cy = mix(cy, st.cam.cy, u);
     zoom = Math.exp(mix(Math.log(zoom), Math.log(st.cam.zoom), u));
@@ -61,7 +63,7 @@ const CUR_TARGETS = [
 const cursorAt = (f: number) => {
   let { x, y } = CUR_TARGETS[0];
   for (let k = 1; k < STATIONS.length; k++) {
-    const u = ramp(f, STATIONS[k].at - FLIGHT - 2, 16, EASE.swift);
+    const u = ramp(f, STATIONS[k].at - STATIONS[k].fl - 2, STATIONS[k].fl, EASE.swift);
     const to = CUR_TARGETS[k];
     const dx = to.x - x, dy = to.y - y;
     const len = Math.max(1, Math.hypot(dx, dy));
@@ -92,18 +94,18 @@ const loopPath = (cx: number, cy: number, rx: number, ry: number, seed: number) 
 };
 
 const LOOPS = [
-  { d: loopPath(SPLIT.x + 2, SPLIT.y, 66, 24, 1), at: FLIGHT - 4 },
+  { d: loopPath(SPLIT.x + 2, SPLIT.y, 66, 24, 1), at: 7, draw: 15 }, // closes before the camera leaves (24)
   { d: loopPath(SPEED.x + 1, SPEED.y, 30, 22, 2), at: L('ускоряете') + 1 },
   { d: loopPath(TEXT.x, TEXT.y, 214, 30, 3), at: L('подписи') - 6 },
 ];
 const DRAW = 22;
 
-const Loop: React.FC<{ d: string; at: number; until: number; frame: number; zoom: number; id: string }> = ({ d, at, until, frame, zoom, id }) => {
+const Loop: React.FC<{ d: string; at: number; draw?: number; until: number; frame: number; zoom: number; id: string }> = ({ d, at, draw = DRAW, until, frame, zoom, id }) => {
   if (frame < at) return null;
   const fade = 1 - ramp(frame, until, 6, EASE.out); // the previous loop clears as the next one starts
   if (fade <= 0.001) return null;
-  const p = ramp(frame, at, DRAW, (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2));
-  const close = at + DRAW;
+  const p = ramp(frame, at, draw, (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2));
+  const close = at + draw;
   const flash = frame < close + 2 ? ramp(frame, close, 2, EASE.linear) : 1 - ramp(frame, close + 2, 6, EASE.out);
   const w = (5 + 2.5 * flash) / zoom; // constant on screen
   const penOp = p > 0.01 && p < 0.985 ? 1 : 0;
@@ -146,7 +148,7 @@ export const S6Editing: React.FC = () => {
           <div style={{ position: 'absolute', left: -600, right: 0, top: 0, height: 50, background: `linear-gradient(${C.bg}, ${alpha(C.bg, 0)})` }} />
           <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 30, background: `linear-gradient(${alpha(C.bg, 0)}, ${C.bg})` }} />
           {LOOPS.map((l, i) => (
-            <Loop key={i} d={l.d} at={l.at} until={LOOPS[i + 1]?.at ?? 1e9} frame={frame} zoom={cam.zoom} id={`s6-${i}`} />
+            <Loop key={i} d={l.d} at={l.at} draw={(l as { draw?: number }).draw} until={LOOPS[i + 1]?.at ?? 1e9} frame={frame} zoom={cam.zoom} id={`s6-${i}`} />
           ))}
         </PageLayer>
       </SpeedBlur>
