@@ -39,6 +39,25 @@ let leaveGuard: LeaveGuard | null = null;
 let shown: Route = typeof location !== 'undefined' ? parseRoute(location.hash) : { name: 'home' };
 /** Set while navigate() dispatches its own hashchange (the guard already ran). */
 let navigating = false;
+/**
+ * In-memory route used when the host refuses or rewrites URL changes (e.g. a sandboxed iframe such as a
+ * claude.ai Artifact, which only keeps plain "#name" hashes). Cleared as soon as the real URL changes again.
+ */
+let memoryHash: string | null = null;
+
+function currentHash(): string {
+  return memoryHash ?? (typeof location !== 'undefined' ? location.hash : '');
+}
+
+function writeHash(hash: string, replace: boolean): void {
+  try {
+    if (replace) history.replaceState(null, '', hash);
+    else history.pushState(null, '', hash);
+  } catch {
+    /* history API blocked (sandboxed frame) */
+  }
+  memoryHash = location.hash === hash ? null : hash;
+}
 
 /** Install the leave guard (one at a time). Returns a function that removes it. */
 export function setLeaveGuard(guard: LeaveGuard): () => void {
@@ -60,9 +79,7 @@ function mayLeave(to: Route): boolean {
 
 export function navigate(r: Route, replace = false): void {
   if (!mayLeave(r)) return;
-  const hash = routeToHash(r);
-  if (replace) history.replaceState(null, '', hash);
-  else history.pushState(null, '', hash);
+  writeHash(routeToHash(r), replace);
   navigating = true;
   try {
     window.dispatchEvent(new HashChangeEvent('hashchange'));
@@ -72,14 +89,16 @@ export function navigate(r: Route, replace = false): void {
 }
 
 export function useRoute(): Route {
-  const [route, setRoute] = useState<Route>(() => (shown = parseRoute(location.hash)));
+  const [route, setRoute] = useState<Route>(() => (shown = parseRoute(currentHash())));
   useEffect(() => {
-    const on = () => {
-      const next = parseRoute(location.hash);
+    const on = (e: Event) => {
+      // A real Back/Forward or typed URL wins over the in-memory fallback.
+      if (!navigating && e.type === 'popstate') memoryHash = null;
+      const next = parseRoute(currentHash());
       if (sameRoute(next, shown)) return; // popstate + hashchange both fire for one Back
       if (!navigating && !mayLeave(next)) {
         // Back/Forward or a typed URL: put the current screen's URL back (one new entry, nothing lost).
-        history.pushState(null, '', routeToHash(shown));
+        writeHash(routeToHash(shown), false);
         return;
       }
       shown = next;

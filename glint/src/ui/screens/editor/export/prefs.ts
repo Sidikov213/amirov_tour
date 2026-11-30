@@ -1,3 +1,4 @@
+import { saveFile, type SaveOutcome } from '../../../../app/saveFile';
 /** Persisted export choices ('glint.export.options') + small formatting helpers. */
 import type { ExportOptions, ImageExportOptions } from '../../../../core/types';
 
@@ -61,14 +62,7 @@ const AUDIO_LABEL: Record<string, string> = { aac: 'AAC', opus: 'Opus' };
 export const videoCodecLabel = (c: string) => VIDEO_LABEL[c] ?? c.toUpperCase();
 export const audioCodecLabel = (c: string) => AUDIO_LABEL[c] ?? c.toUpperCase();
 
-export function triggerDownload(blob: Blob | string, fileName: string): void {
-  const url = typeof blob === 'string' ? blob : URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = fileName;
-  a.rel = 'noopener';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  if (typeof blob !== 'string') setTimeout(() => URL.revokeObjectURL(url), 30_000);
+/** Save an export to disk (works on the open web and inside sandboxed hosts, see app/saveFile). */
+export function triggerDownload(blob: Blob | string, fileName: string): Promise<SaveOutcome> {
+  return saveFile(blob, fileName);
 }

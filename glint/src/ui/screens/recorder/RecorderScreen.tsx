@@ -1,5 +1,6 @@
 /** Recorder screen: setup → (picker) → countdown → recording HUD → processing → editor. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { saveFile } from '../../../app/saveFile';
 import { ArrowLeft, Trash2 } from 'lucide-react';
 import { Badge, Button, LanguageSwitch, Logo, Modal, ThemeToggle, openLayerCount, toast } from '../../kit';
 import { t, useLocale, useT } from '../../../i18n';
@@ -316,12 +317,7 @@ export function RecorderScreen() {
   }, [active, t]);
 
   const saveRaw = (raw: RecordingResult) => {
-    const url = URL.createObjectURL(raw.screen);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `glint-recording.${raw.screenMimeType.includes('mp4') ? 'mp4' : 'webm'}`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    void saveFile(raw.screen, `glint-recording.${raw.screenMimeType.includes('mp4') ? 'mp4' : 'webm'}`);
   };
 
   // --- render -----------------------------------------------------------------
