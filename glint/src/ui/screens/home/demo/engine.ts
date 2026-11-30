@@ -65,14 +65,19 @@ export interface DemoEngineOptions {
   onFrame?: (info: DemoFrameInfo) => void;
 }
 
+/**
+ * The loop opens and ends on the unzoomed overview (the framed recording on its background), and zooms
+ * stay moderate (at most 1.6×) so a zoomed view still reads as a screen, not a blown-up crop. Each focus
+ * keeps the crop edges in the app's margins (see scene.ts FOCUS).
+ */
 const ZOOMS: ZoomSegment[] = [
-  { id: 'z1', start: 1.1, end: 4.8, scale: 2.0, focus: FOCUS.input, mode: 'fixed', auto: true },
-  { id: 'z2', start: 4.9, end: 7.6, scale: 1.7, focus: FOCUS.create, mode: 'fixed', auto: true },
-  { id: 'z3', start: 7.9, end: 10.45, scale: 1.9, focus: FOCUS.chart, mode: 'fixed', auto: true },
+  { id: 'z1', start: 2.6, end: 6.3, scale: 1.6, focus: FOCUS.input, mode: 'fixed', auto: true },
+  { id: 'z2', start: 6.4, end: 9.1, scale: 1.5, focus: FOCUS.add, mode: 'fixed', auto: true },
+  { id: 'z3', start: 9.4, end: 11.5, scale: 1.6, focus: FOCUS.total, mode: 'fixed', auto: true },
 ];
 
-/** Frame shown for prefers-reduced-motion (everything visible, camera at rest). */
-const STATIC_T = 6.6;
+/** Frame shown for prefers-reduced-motion (the new line is in, camera at rest). */
+const STATIC_T = 8.4;
 const FADE = 0.9;
 const MAX_DPR = 1.5;
 const FPS = 30;
@@ -272,7 +277,7 @@ export class DemoEngine {
       o.size = 0.032;
       return o;
     };
-    this.overlays = [callout(1.6, 4.6, this.copy.callouts[0]), callout(8.4, 10.4, this.copy.callouts[1])];
+    this.overlays = [callout(3.1, 6.1, this.copy.callouts[0]), callout(9.9, 11.4, this.copy.callouts[1])];
   }
 
   private running(): boolean {

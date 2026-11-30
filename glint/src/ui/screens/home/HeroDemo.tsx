@@ -13,7 +13,7 @@ import { tOr, useLocale, useT } from '../../../i18n';
 import { getPreset } from '../../../core/render/backgrounds';
 import { cx } from '../../kit';
 import { DEMO_PRESETS, DemoEngine, type DemoCopy, type DemoFrameInfo } from './demo/engine';
-import type { DemoTexts } from './demo/scene';
+import type { DemoTexts, LineItem } from './demo/scene';
 import { timecode, zoomText } from './demo/timecode';
 
 const REDUCED_QUERY = '(prefers-reduced-motion: reduce)';
@@ -39,38 +39,51 @@ function list<N extends number>(s: string, n: N, fallback: string): string[] & {
   return out as string[] & { length: N };
 }
 
-/** The fictional app's texts in the current locale (also used to render the landing screenshots). */
+/** "description;qty;rate;amount" → a line item (missing parts are blank). */
+function lineItem(s: string): LineItem {
+  const [d = '', q = '', r = '', a = ''] = s.split(';');
+  return [d, q, r, a];
+}
+
+/** The recorded app's texts in the current locale (also used to render the landing screenshots). */
 export function buildDemoCopy(t: (k: string) => string): DemoCopy {
   const a = (k: string) => t(`home.demo.app.${k}`);
+  const pair = (s: string): [string, string] => {
+    const [k = '', v = ''] = s.split(';');
+    return [k, v];
+  };
   const app: DemoTexts = {
-    brand: a('brand'),
-    workspace: a('workspace'),
-    nav: list(a('nav'), 6, '') as DemoTexts['nav'],
-    search: a('search'),
-    share: a('share'),
+    company: a('company'),
+    nav: list(a('nav'), 4, '') as DemoTexts['nav'],
+    help: a('help'),
     crumbs: a('crumbs'),
     title: a('title'),
-    subtitle: a('subtitle'),
-    newProject: a('newProject'),
-    projectName: a('projectName'),
-    placeholder: a('placeholder'),
-    typed: a('typed'),
-    team: list(a('team'), 3, '') as DemoTexts['team'],
-    create: a('create'),
-    created: a('created'),
-    weekly: a('weekly'),
-    delta: '+12%',
-    tasks: a('tasks'),
-    tooltip: a('tooltip'),
-    recent: a('recent'),
-    viewAll: a('viewAll'),
+    draft: a('draft'),
+    preview: a('preview'),
+    send: a('send'),
+    items: a('items'),
+    lines: list(a('lines'), 2, '') as DemoTexts['lines'],
+    description: a('description'),
+    qty: a('qty'),
+    ratePlaceholder: a('ratePlaceholder'),
+    add: a('add'),
+    added: a('added'),
     cols: list(a('cols'), 4, '') as DemoTexts['cols'],
-    rows: list(a('rows'), 5, '—') as DemoTexts['rows'],
-    owners: list(a('owners'), 5, '—') as DemoTexts['owners'],
-    status: { planning: a('planning'), progress: a('progress'), review: a('review'), done: a('done'), fresh: a('fresh') },
-    you: a('you'),
-    trial: a('trial'),
-    trialLeft: a('trialLeft'),
+    rows: list(a('rows'), 4, '').map(lineItem) as DemoTexts['rows'],
+    newLine: lineItem(a('newLine')),
+    subtotal: a('subtotal'),
+    vat: a('vat'),
+    total: a('total'),
+    before: list(a('before'), 3, '') as DemoTexts['before'],
+    after: list(a('after'), 3, '') as DemoTexts['after'],
+    tooltip: a('tooltip'),
+    billTo: a('billTo'),
+    client: a('client'),
+    address: list(a('address'), 2, '') as DemoTexts['address'],
+    email: a('email'),
+    details: a('details'),
+    facts: list(a('facts'), 4, '').map(pair) as DemoTexts['facts'],
+    notes: a('notes'),
   };
   return { app, chromeTitle: t('home.demo.chrome'), callouts: [t('home.demo.callout1'), t('home.demo.callout2')] };
 }
