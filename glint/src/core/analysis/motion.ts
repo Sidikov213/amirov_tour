@@ -622,32 +622,43 @@ function strengthOf(ctx: Context, c: Candidate): number {
   return s * ctx.dt * (0.5 + runDensity(c.members));
 }
 
-/** Keep the strongest candidates such that no 60 s window holds more than `perMinute` segment starts. */
+/**
+ * Keep at most `perMinute` segment starts in any 60 s window, spread over the whole timeline.
+ *
+ * A plain "strongest first" fill clusters: with similar candidates it fills the first minute's quota
+ * early and then rejects everything until the window has slid past, leaving long stretches of real
+ * activity without a zoom. So it runs in two passes, both strongest first:
+ *  1. spread: keep a candidate only if no kept one starts within 60/perMinute s of it — every
+ *     candidate then has a kept (at least as strong) neighbour nearby, so there are no long gaps;
+ *  2. fill: add the remaining candidates wherever the 60 s windows still have room.
+ */
 function capRate(cands: Candidate[], perMinute: number): Candidate[] {
   const order = cands
     .map((c, i) => ({ c, i }))
-    .sort((a, b) => b.c.strength - a.c.strength || a.c.start - b.c.start || a.i - b.i);
-  const kept: Candidate[] = [];
+    .sort((a, b) => b.c.strength - a.c.strength || a.c.start - b.c.start || a.i - b.i)
+    .map((o) => o.c);
+  const spacing = RATE_WINDOW / perMinute;
+  const kept = new Set<Candidate>();
   const starts: number[] = [];
-  for (const { c } of order) {
-    const s = c.start;
-    let ok = true;
+  const fits = (s: number): boolean => {
     // The busiest window containing s starts at one of the starts in (s - 60, s].
     for (const a of starts.concat(s)) {
       if (a > s || a <= s - RATE_WINDOW) continue;
       let count = 1; // the candidate itself
       for (const b of starts) if (b >= a && b < a + RATE_WINDOW) count++;
-      if (count > perMinute) {
-        ok = false;
-        break;
-      }
+      if (count > perMinute) return false;
     }
-    if (ok) {
-      kept.push(c);
-      starts.push(s);
-    }
+    return true;
+  };
+  const keep = (c: Candidate): void => {
+    kept.add(c);
+    starts.push(c.start);
+  };
+  for (const c of order) {
+    if (starts.every((s) => Math.abs(s - c.start) >= spacing - 1e-6) && fits(c.start)) keep(c);
   }
-  return kept.sort((a, b) => a.start - b.start);
+  for (const c of order) if (!kept.has(c) && fits(c.start)) keep(c);
+  return [...kept].sort((a, b) => a.start - b.start);
 }
 
 /** Make consecutive segments disjoint (meeting halfway), then lengthen short ones into free room. */

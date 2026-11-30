@@ -3,17 +3,17 @@
  * plus a stylised webcam avatar. Everything is a pure function of the loop time `t` so the camera,
  * overlays and app state always agree (the same idea as Glint's real renderer).
  *
- * Coordinates are logical app pixels (APP_W × APP_H); the source canvas is rendered at SS× for crisp zooms.
+ * Coordinates are logical app pixels (APP_W × APP_H); the source canvas is rendered at a supersampling
+ * factor (at most SS) chosen by the engine from the output size, so zoomed text stays crisp without
+ * painting more pixels than the hero shows. Every draw function derives that factor from its canvas.
  * Static chrome is cached in a "base" canvas; per frame we only blit it and paint the moving parts.
  */
 import type { Point } from '../../../../core/types';
 
 export const APP_W = 1280;
 export const APP_H = 800;
-/** Supersampling of the source canvas (zoomed text stays crisp). */
+/** Largest supersampling of the source canvas (zoomed text stays crisp). */
 export const SS = 1.5;
-export const SRC_W = APP_W * SS;
-export const SRC_H = APP_H * SS;
 
 /** Loop length in seconds. */
 export const LOOP = 12.5;
@@ -305,8 +305,12 @@ function navIcon(ctx: Ctx, kind: number, x: number, y: number, color: string): v
 // Static base (sidebar, header, cards, chart bars, list header)
 // ---------------------------------------------------------------------------
 
+/** Supersampling of a canvas that holds the whole app (APP_W logical px wide). */
+const appScale = (ctx: Ctx): number => ctx.canvas.width / APP_W;
+
 export function drawBase(ctx: Ctx, tx: DemoTexts): void {
-  ctx.setTransform(SS, 0, 0, SS, 0, 0);
+  const ss = appScale(ctx);
+  ctx.setTransform(ss, 0, 0, ss, 0, 0);
   ctx.fillStyle = C.bg;
   ctx.fillRect(0, 0, APP_W, APP_H);
 
@@ -587,14 +591,16 @@ function drawRow(ctx: Ctx, r: RowSpec, y: number, fill: string | null): void {
 }
 
 export function drawRowsSprite(ctx: Ctx, tx: DemoTexts): void {
-  ctx.setTransform(SS, 0, 0, SS, 0, 0);
+  const ss = ctx.canvas.width / LIST.w;
+  ctx.setTransform(ss, 0, 0, ss, 0, 0);
   ctx.clearRect(0, 0, LIST.w, ROW_H * 5);
   rowSpecs(tx).forEach((r, i) => drawRow(ctx, r, i * ROW_H, C.panel));
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 
 export function drawNewRowSprite(ctx: Ctx, tx: DemoTexts): void {
-  ctx.setTransform(SS, 0, 0, SS, 0, 0);
+  const ss = ctx.canvas.width / LIST.w;
+  ctx.setTransform(ss, 0, 0, ss, 0, 0);
   ctx.clearRect(0, 0, LIST.w, ROW_H);
   drawRow(
     ctx,
@@ -605,8 +611,9 @@ export function drawNewRowSprite(ctx: Ctx, tx: DemoTexts): void {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 
-export const ROWS_SPRITE = { w: LIST.w * SS, h: ROW_H * 5 * SS };
-export const NEW_ROW_SPRITE = { w: LIST.w * SS, h: ROW_H * SS };
+/** Sprite sizes (px) at supersampling `ss`. */
+export const rowsSpriteSize = (ss: number) => ({ w: Math.round(LIST.w * ss), h: Math.round(ROW_H * 5 * ss) });
+export const newRowSpriteSize = (ss: number) => ({ w: Math.round(LIST.w * ss), h: Math.round(ROW_H * ss) });
 
 // ---------------------------------------------------------------------------
 // Per-frame dynamic layer
@@ -621,9 +628,10 @@ export interface SceneSprites {
 }
 
 export function drawFrame(ctx: Ctx, t: number, tx: DemoTexts, sprites: SceneSprites): void {
+  const ss = appScale(ctx);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.drawImage(sprites.base, 0, 0);
-  ctx.setTransform(SS, 0, 0, SS, 0, 0);
+  ctx.setTransform(ss, 0, 0, ss, 0, 0);
 
   // ---- Project list: rows slide down, the new one fades in with a highlight.
   const slide = t >= T.insert ? easeOut((t - T.insert) / 0.5) : 0;

@@ -3,11 +3,14 @@
  * Computed once per source (in SOURCE time), shared by every clip cut from it, and kept across
  * re-mounts. Extraction is progressive (left to right, in chunks) and stops when nobody listens.
  */
-import { extractFilmstrip, extractWaveform, isAbortError } from '../../../../core/media/media';
+import { extractWaveform, isAbortError } from '../../../../core/media/media';
+import { extractFilmstripFrames, filmstripOffThread } from '../../../../core/media/filmstrip';
 
 const FRAMES_PER_SECOND = 4;
 const MAX_FRAMES = 320;
 const CHUNK = 24;
+/** Smaller chunks when frames have to be decoded on the main thread (no worker support). */
+const MAIN_THREAD_CHUNK = 4;
 const WAVE_BUCKETS_PER_SECOND = 100;
 const MAX_WAVE_BUCKETS = 240_000;
 const MAX_ENTRIES = 2;
@@ -58,6 +61,13 @@ function emit(set: Set<Listener>): void {
   });
 }
 
+function breathe(): Promise<void> {
+  return new Promise((resolve) => {
+    if (!filmstripOffThread() && typeof requestIdleCallback === 'function') requestIdleCallback(() => resolve(), { timeout: 1000 });
+    else setTimeout(resolve, 0);
+  });
+}
+
 async function runFilm(e: FilmEntry): Promise<void> {
   if (e.running || e.done || e.failed) return;
   e.running = true;
@@ -66,7 +76,8 @@ async function runFilm(e: FilmEntry): Promise<void> {
   try {
     for (;;) {
       const missing: number[] = [];
-      for (let i = 0; i < e.frames.length && missing.length < CHUNK; i++) if (!e.frames[i]) missing.push(i);
+      const chunk = filmstripOffThread() ? CHUNK : MAIN_THREAD_CHUNK;
+      for (let i = 0; i < e.frames.length && missing.length < chunk; i++) if (!e.frames[i]) missing.push(i);
       if (missing.length === 0) {
         e.done = true;
         emit(e.listeners);
@@ -74,7 +85,7 @@ async function runFilm(e: FilmEntry): Promise<void> {
       }
       const last = Math.max(0, e.duration - 0.02);
       const times = missing.map((i) => Math.min(last, (i + 0.5) * e.step));
-      const bitmaps = await extractFilmstrip(e.blob, times, e.height, ctrl.signal);
+      const bitmaps = await extractFilmstripFrames(e.blob, times, e.height, ctrl.signal);
       if (ctrl.signal.aborted) {
         for (const b of bitmaps) b.close();
         break;
@@ -85,8 +96,8 @@ async function runFilm(e: FilmEntry): Promise<void> {
         else e.frames[slot] = b;
       });
       emit(e.listeners);
-      // Let the UI breathe between chunks.
-      await new Promise((r) => setTimeout(r, 0));
+      // Let the UI breathe between chunks (on the main thread: only when it is idle).
+      await breathe();
     }
   } catch (err) {
     if (!isAbortError(err)) {

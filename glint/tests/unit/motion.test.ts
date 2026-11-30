@@ -333,6 +333,35 @@ describe('detectZooms', () => {
     expect(loose.length).toBeGreaterThanOrEqual(strict.length);
   });
 
+  it('spreads rate-capped zooms over the whole timeline (no long gaps)', () => {
+    // The same activity every 10 s for 90 s (the screen.webm fixture looped): top-right 1–4 s, a page
+    // flash at 5 s, bottom-left 6–9 s → 18 equally strong candidates, capped at 6 per minute.
+    const painters: Painter[] = [ui];
+    for (let k = 0; k < 9; k++) {
+      const o = k * 10;
+      painters.push(movingBox(o + 1, o + 4, 110, 15, 30, 20), flash(o + 5, o + 5.3), movingBox(o + 6, o + 9, 34, 55, 30, 20));
+    }
+    const samples = analyze(render(90, painters));
+    expect(detectZooms(samples, 90, { maxPerMinute: 100 }).length).toBeGreaterThanOrEqual(16);
+    const perMinute = 6;
+    const zooms = detectZooms(samples, 90, { maxPerMinute: perMinute });
+    expectWellFormed(zooms, 90);
+    const starts = zooms.map((z) => z.start);
+    // Never more than perMinute starts in any 60 s window...
+    for (const a of starts) expect(starts.filter((b) => b >= a && b < a + 60).length).toBeLessThanOrEqual(perMinute);
+    // ...but spread: no stretch of activity longer than 2 × (60 / perMinute) without a zoom.
+    const gaps = [starts[0], ...starts.slice(1).map((s, i) => s - starts[i]), 90 - starts[starts.length - 1]];
+    expect(Math.max(...gaps)).toBeLessThanOrEqual((2 * 60) / perMinute);
+    expect(zooms.length).toBeGreaterThanOrEqual(8);
+  });
+
+  it('keeps close-together zooms when the minute has room', () => {
+    // Three bursts 4 s apart, then nothing for the rest of the minute: all three stay.
+    const painters: Painter[] = [ui, movingBox(1, 2.6, 110, 15, 30, 20), movingBox(5, 6.6, 34, 55, 30, 20), movingBox(9, 10.6, 110, 15, 30, 20)];
+    const zooms = detectZooms(analyze(render(60, painters)), 60, { maxPerMinute: 6 });
+    expect(zooms).toHaveLength(3);
+  });
+
   it('is deterministic and tolerates unsorted / degenerate input', () => {
     const samples = analyze(render(10, [ui, movingBox(1, 4, 105, 15, 36, 22)]));
     const strip = (zs: ZoomSegment[]) => zs.map(({ id: _id, ...rest }) => rest);

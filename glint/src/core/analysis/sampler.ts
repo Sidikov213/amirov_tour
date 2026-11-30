@@ -129,7 +129,8 @@ export async function planSampling(blob: Blob, sampleFps: number, keyframeProbeM
     if (span >= keyframeProbeMinSpan) {
       const packets = new EncodedPacketSink(track);
       keyframeLag = 0;
-      for (const q of [0.35, 0.6, 0.85]) {
+      // Several probes: the lag at one point depends on where it falls inside a GOP.
+      for (const q of [0.2, 0.35, 0.5, 0.65, 0.8, 0.95]) {
         const t = t0 + span * q;
         const key = await packets.getKeyPacket(t, { metadataOnly: true });
         if (!key) {

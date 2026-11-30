@@ -23,7 +23,7 @@ import {
   CloudOff,
   MousePointer2,
 } from 'lucide-react';
-import { useT } from '../../../i18n';
+import { tOr, useT } from '../../../i18n';
 import { BACKGROUND_PRESETS, backgroundToCss } from '../../../core/render/backgrounds';
 import { Button, LanguageSwitch, Logo, ThemeToggle, cx } from '../../kit';
 
@@ -52,7 +52,7 @@ function MiniWindow({ children, className }: { children?: ReactNode; className?:
 
 function ZoomVisual() {
   return (
-    <div className="home-fv home-fv--zoom" aria-hidden="true">
+    <div className="home-fv home-fv--zoom home-anim" aria-hidden="true">
       <MiniWindow className="home-fv__win">
         <div className="home-fv__app">
           <span className="home-fv__side">
@@ -77,10 +77,11 @@ function ZoomVisual() {
 }
 
 function BackgroundVisual() {
+  useT(); // re-render on locale change so the swatch tooltips follow the language
   return (
     <ul className="home-fv home-fv--swatches" role="list" aria-hidden="true">
       {SWATCHES.map((s) => (
-        <li key={s.id} className="home-fv__swatch" style={{ background: s.css }} title={s.name} />
+        <li key={s.id} className="home-fv__swatch" style={{ background: s.css }} title={tOr(`inspector.bg.preset.${s.id}`, s.name)} />
       ))}
     </ul>
   );
@@ -239,7 +240,7 @@ export const HowItWorks = memo(function HowItWorks() {
       <ol className="home-steps" role="list">
         {STEPS.map((s) => (
           <li key={s.key} className="home-step">
-            <div className="home-step__art">{s.art}</div>
+            <div className="home-step__art home-anim">{s.art}</div>
             <div className="home-step__text">
               <span className="home-step__n serif" aria-hidden="true">
                 {s.n}
@@ -355,7 +356,7 @@ export function FinalCta({ onRecord, onImport }: { onRecord: () => void; onImpor
     <section className="home-final" aria-labelledby="home-final-title">
       <div className="home-final__card">
         <div className="home-final__glow" aria-hidden="true" />
-        <Logo size={44} animated className="home-final__logo" />
+        <Logo size={44} animated className="home-final__logo home-anim" />
         <h2 id="home-final-title" className="home-final__title">
           {t('home.final.titleA')} <em className="serif gradient-text">{t('home.final.titleB')}</em>
         </h2>

@@ -3,7 +3,7 @@
  * project library, marketing sections, and the global import behaviours (drop anywhere, paste,
  * file picker) with a progress dialog.
  */
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type RefObject } from 'react';
 import { ClipboardPaste, CircleDot, Info, MousePointerClick, ShieldCheck, Upload, WifiOff, Droplet, MonitorPlay } from 'lucide-react';
 import type { ProjectSummary } from '../../../core/types';
 import { t, useLocale, useT } from '../../../i18n';
@@ -245,6 +245,27 @@ function ImportDialog({ open, kind, progress }: { open: boolean; kind: ImportKin
 // Screen
 // ---------------------------------------------------------------------------
 
+/**
+ * Decorative CSS loops (`.home-anim` subtrees) are paused by default and only run while they are on
+ * screen: one IntersectionObserver toggles `.is-inview`. An idle landing page then costs ~0% CPU.
+ */
+function useInViewAnimations(rootRef: RefObject<HTMLElement | null>): void {
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const els = root.querySelectorAll<HTMLElement>('.home-anim');
+    if (typeof IntersectionObserver === 'undefined') {
+      els.forEach((el) => el.classList.add('is-inview'));
+      return;
+    }
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) e.target.classList.toggle('is-inview', e.isIntersecting);
+    });
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [rootRef]);
+}
+
 export function HomeScreen() {
   const t = useT();
   const [locale] = useLocale();
@@ -265,8 +286,11 @@ export function HomeScreen() {
 
   const hasProjects = !!projects && projects.length > 0;
 
+  const rootRef = useRef<HTMLDivElement>(null);
+  useInViewAnimations(rootRef);
+
   return (
-    <div className="home">
+    <div className="home" ref={rootRef}>
       <div className="home__backdrop" aria-hidden="true" />
       <a className="home-skip" href="#home-main" onClick={(e) => {
         e.preventDefault();

@@ -1,7 +1,7 @@
 /**
  * Hero "wow" demo: the real compositor + camera rendering a synthetic recording on a <canvas>.
- * Pauses off-screen / in hidden tabs, shows a still frame for prefers-reduced-motion and can be
- * paused by the visitor (WCAG 2.2.2).
+ * Pauses off-screen / in hidden tabs / after two idle minutes, shows a still frame for
+ * prefers-reduced-motion and can be paused by the visitor (WCAG 2.2.2).
  */
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Pause, Play } from 'lucide-react';
@@ -12,6 +12,8 @@ import { DEMO_PRESETS, DemoEngine, type DemoCopy } from './demo/engine';
 import type { DemoTexts } from './demo/scene';
 
 const REDUCED_QUERY = '(prefers-reduced-motion: reduce)';
+/** The demo pauses after this long without any input on the page (resumes on the next one). */
+const IDLE_PAUSE_MS = 120_000;
 
 function subscribeReduced(cb: () => void): () => void {
   if (typeof window === 'undefined' || !window.matchMedia) return () => {};
@@ -93,7 +95,31 @@ export function HeroDemo() {
     }
     engineRef.current = engine;
     let inView = true;
-    const update = () => engine.setVisible(inView && document.visibilityState !== 'hidden');
+    // Nobody has touched the page for a while (a tab left open): stop animating until they're back.
+    let idle = false;
+    let idleTimer: ReturnType<typeof setTimeout> | undefined;
+    let lastPoke = 0;
+    const update = () => engine.setVisible(inView && !idle && document.visibilityState !== 'hidden');
+    const armIdle = () => {
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => {
+        idle = true;
+        update();
+      }, IDLE_PAUSE_MS);
+    };
+    const poke = () => {
+      const now = Date.now();
+      if (!idle && now - lastPoke < 1000) return;
+      lastPoke = now;
+      if (idle) {
+        idle = false;
+        update();
+      }
+      armIdle();
+    };
+    const ACTIVITY = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'scroll', 'touchstart'] as const;
+    for (const ev of ACTIVITY) window.addEventListener(ev, poke, { passive: true, capture: true });
+    armIdle();
     const ro = new ResizeObserver((entries) => {
       const r = entries[entries.length - 1]?.contentRect;
       if (r && r.width > 0 && r.height > 0) engine.resize(r.width, r.height, window.devicePixelRatio || 1);
@@ -110,6 +136,8 @@ export function HeroDemo() {
     document.addEventListener('visibilitychange', update);
     update();
     return () => {
+      clearTimeout(idleTimer);
+      for (const ev of ACTIVITY) window.removeEventListener(ev, poke, { capture: true });
       ro.disconnect();
       io.disconnect();
       document.removeEventListener('visibilitychange', update);
@@ -136,7 +164,7 @@ export function HeroDemo() {
         )}
       </div>
       <figcaption className="home-demo__bar" id="home-demo-caption">
-        <span className="home-demo__live">
+        <span className="home-demo__live home-anim">
           <span className="home-demo__live-dot" aria-hidden="true" />
           <span className="home-demo__live-long">{t('home.demo.live')}</span>
           <span className="home-demo__live-short">{t('home.demo.liveShort')}</span>

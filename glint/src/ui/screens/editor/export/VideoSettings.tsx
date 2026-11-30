@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Camera, Film, Globe, Image as ImageIcon, Download, TriangleAlert } from 'lucide-react';
+import { Camera, Film, Globe, Image as ImageIcon, Download, Sparkles, TriangleAlert } from 'lucide-react';
 import { Button, Segmented, Switch, cx } from '../../../kit';
 import { formatBytes, useT } from '../../../../i18n';
 import { useEditor } from '../../../../state/editorStore';
@@ -26,6 +26,8 @@ export function VideoSettings({ project, options, onChange, onExport, onSaveFram
   const t = useT();
   const watermark = useEditor((s) => s.project?.settings.watermark ?? false);
   const updateSettings = useEditor((s) => s.updateSettings);
+  const analysing = useEditor((s) => s.autoZoom.status === 'running');
+  const analysisPct = useEditor((s) => Math.round(Math.min(1, Math.max(0, s.autoZoom.progress)) * 100));
 
   const maxRes = maxExportResolution(project);
   const maxIdx = RESOLUTIONS.indexOf(maxRes);
@@ -184,6 +186,13 @@ export function VideoSettings({ project, options, onChange, onExport, onSaveFram
         <p className="exp-callout exp-callout--warn" role="note">
           <TriangleAlert size={16} aria-hidden="true" />
           <span>{compat}</span>
+        </p>
+      )}
+
+      {analysing && (
+        <p className="exp-callout" role="note">
+          <Sparkles size={16} aria-hidden="true" />
+          <span>{t('export.wait.note', { pct: analysisPct })}</span>
         </p>
       )}
 

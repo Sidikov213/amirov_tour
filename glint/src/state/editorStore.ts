@@ -716,13 +716,20 @@ export const useEditor = create<EditorState>()((set, get) => {
       const live = (): boolean => token === autoZoomToken && session === sessionToken;
       const crop = p.settings.crop;
       set({ autoZoom: { status: 'running', progress: 0, found: 0 } });
+      // Workers report every few frames (dozens of times a second); the UI only needs whole percents,
+      // and each update re-renders the timeline and inspector.
+      let shown = 0;
       try {
         const found = await runAutoZoomAnalysis(media.screen, p.screen.duration, {
           ...opts,
           crop,
           signal: controller.signal,
           onProgress: (pr) => {
-            if (live() && Number.isFinite(pr)) set({ autoZoom: { status: 'running', progress: Math.min(Math.max(pr, 0), 1), found: 0 } });
+            if (!live() || !Number.isFinite(pr)) return;
+            const v = Math.min(Math.max(pr, 0), 1);
+            if (v - shown < 0.01 && v < 1) return;
+            shown = v;
+            set({ autoZoom: { status: 'running', progress: v, found: 0 } });
           },
         });
         if (!live()) return;

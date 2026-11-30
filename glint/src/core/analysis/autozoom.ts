@@ -7,7 +7,7 @@
  * --------
  * 1. A worker plans the sampling (first timestamp, end, number of samples) and, for long videos,
  *    probes how far apart key frames are.
- * 2. Videos of a minute or more whose key frames are close together are split into chunks analyzed by
+ * 2. Videos of a minute or more are split into chunks (at least 30 s and 3× the key-frame distance) analyzed by
  *    up to 4 workers in parallel (one per core, minus one for the UI) (each chunk decodes one extra frame before its range, so the stitched
  *    series is identical to a single pass). Otherwise one worker does the whole range. Decoding is the
  *    bottleneck; analysis of a 160×90 frame costs well under a millisecond.
@@ -52,14 +52,14 @@ const DEFAULT_SAMPLE_FPS = 6;
 const DEFAULT_WIDTH = 160;
 /** Videos shorter than this are analyzed by a single worker (parallel start-up is not worth it). */
 const PARALLEL_MIN_SPAN = 60;
-/**
- * Parallel chunks are only used when every probe point is at most this far (s) from a key frame: each
- * chunk first decodes from the key frame before its start, so this bounds the wasted work per chunk
- * (≤ 1/3 of a minimum-size chunk).
- */
-const PARALLEL_MAX_KEYFRAME_LAG = 10;
 /** Each parallel chunk covers at least this many seconds. */
 const PARALLEL_MIN_CHUNK = 30;
+/**
+ * ...and at least this many times the measured key-frame lag: each chunk first decodes from the key
+ * frame before its start, so this bounds the wasted work to about 1/3 of a chunk however far apart
+ * the key frames are (a 10 s GOP → 30 s chunks; a single key frame at the start → one worker).
+ */
+const PARALLEL_LAG_FACTOR = 3;
 const MAX_WORKERS = 4;
 
 /** How the most recent analysis ran (diagnostics: dev tools, "analyzed in 3.2 s" UI, bug reports). */
@@ -197,13 +197,16 @@ function splitRange(count: number, parts: number): [number, number][] {
   return out;
 }
 
-function workerCountFor(plan: SamplingPlan, maxWorkers: number): number {
+const hardwareCores = (): number => (typeof navigator !== 'undefined' && navigator.hardwareConcurrency > 0 ? navigator.hardwareConcurrency : 2);
+
+/** How many parallel decoding workers analyze `plan` (exported for tests). */
+export function workerCountFor(plan: SamplingPlan, maxWorkers: number, cores: number = hardwareCores()): number {
   const span = plan.end - plan.t0;
-  if (maxWorkers <= 1 || span < PARALLEL_MIN_SPAN || !(plan.keyframeLag <= PARALLEL_MAX_KEYFRAME_LAG)) return 1;
-  const cores = typeof navigator !== 'undefined' && navigator.hardwareConcurrency > 0 ? navigator.hardwareConcurrency : 2;
+  if (maxWorkers <= 1 || span < PARALLEL_MIN_SPAN || !Number.isFinite(plan.keyframeLag) || plan.keyframeLag < 0) return 1;
+  const minChunk = Math.max(PARALLEL_MIN_CHUNK, PARALLEL_LAG_FACTOR * plan.keyframeLag);
   // Decoding is CPU-bound: one worker per core, keeping one core for the UI (measured on 4 cores, 1080p
   // VP9 software decode: 1 worker 40 s, 3 workers 26 s, 4 workers 26 s for 10 minutes of video).
-  return clamp(Math.min(cores - 1, Math.floor(span / PARALLEL_MIN_CHUNK), maxWorkers), 1, MAX_WORKERS);
+  return clamp(Math.min(cores - 1, Math.floor(span / minChunk), maxWorkers), 1, MAX_WORKERS);
 }
 
 function stitch(parts: SamplingResult[]): SamplingResult {

@@ -982,20 +982,23 @@
 
 .home-fv__typed {
   flex: none;
+  width: 52%;
   height: 6px;
   border-radius: var(--radius-full);
   background: var(--text-2);
+  /* transform, not width: no layout on every tick */
+  transform-origin: left center;
   animation: home-type 7s steps(12) infinite;
 }
 
 @keyframes home-type {
   0%,
   22% {
-    width: 0;
+    transform: scaleX(0);
   }
   50%,
   100% {
-    width: 52%;
+    transform: none;
   }
 }
 
@@ -1781,4 +1784,14 @@
     white-space: normal;
     overflow-wrap: anywhere;
   }
+}
+
+/* Decorative loops only run on screen (HomeScreen toggles .is-inview with an IntersectionObserver). */
+.home-anim:not(.is-inview),
+.home-anim:not(.is-inview) *,
+.home-anim:not(.is-inview) *::before,
+.home-anim:not(.is-inview) *::after,
+.home-anim:not(.is-inview)::before,
+.home-anim:not(.is-inview)::after {
+  animation-play-state: paused !important;
 }

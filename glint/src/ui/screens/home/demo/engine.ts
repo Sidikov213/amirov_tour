@@ -5,6 +5,11 @@
  * Per frame: blit the cached app base + paint its moving parts → draw the avatar → cameraAt() →
  * Compositor.render(). At each loop boundary the background preset changes and the last frame of the
  * previous loop cross-fades out (a snapshot drawn on top with decreasing alpha).
+ *
+ * Cost control (a marketing animation must stay cheap, also without GPU raster): frames are drawn at
+ * most 30 times a second, the backing store is capped at 1.5× DPR, and the fake app is painted only as
+ * sharp as the strongest zoom needs at the current output size. When frames still take long to draw
+ * (software canvas, low-end devices) the engine drops to 24 fps at 1× DPR.
  */
 import type { ActiveOverlay, ProjectSettings, TextOverlay, ZoomSegment } from '../../../../core/types';
 import { cameraAt, IDENTITY_CAMERA } from '../../../../core/camera';
@@ -13,6 +18,8 @@ import { Compositor, computeLayout, preloadRenderFonts } from '../../../../core/
 import { BACKGROUND_PRESETS, getPreset } from '../../../../core/render/backgrounds';
 import { defaultSettings } from '../../../../core/defaults';
 import {
+  APP_H,
+  APP_W,
   AVATAR_SIZE,
   drawAvatar,
   drawBase,
@@ -21,10 +28,9 @@ import {
   drawRowsSprite,
   FOCUS,
   LOOP,
-  NEW_ROW_SPRITE,
-  ROWS_SPRITE,
-  SRC_H,
-  SRC_W,
+  newRowSpriteSize,
+  rowsSpriteSize,
+  SS,
   type DemoTexts,
 } from './scene';
 
@@ -52,7 +58,18 @@ const ZOOMS: ZoomSegment[] = [
 /** Frame shown for prefers-reduced-motion (everything visible, camera at rest). */
 const STATIC_T = 6.6;
 const FADE = 0.9;
-const MAX_DPR = 2;
+const MAX_DPR = 1.5;
+const FPS = 30;
+/** Low-power mode (frames are expensive to draw here). */
+const LOW_FPS = 24;
+const LOW_DPR = 1;
+/** Average draw time (ms) above which the engine switches to low-power mode... */
+const SLOW_DRAW_MS = 9;
+/** ...measured over this many frames. */
+const COST_FRAMES = 40;
+/** Strongest zoom of the demo: the source must be this sharp at that zoom. */
+const MAX_ZOOM = Math.max(...ZOOMS.map((z) => z.scale));
+const MIN_SS = 0.5;
 
 function makeCanvas(w: number, h: number): HTMLCanvasElement {
   const c = document.createElement('canvas');
@@ -77,11 +94,13 @@ export class DemoEngine {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
   private readonly compositor = new Compositor({ quality: 'preview' });
-  private readonly src = makeCanvas(SRC_W, SRC_H);
+  /** Supersampling of the fake app (source canvas px per app px). */
+  private ss = SS;
+  private readonly src = makeCanvas(APP_W * SS, APP_H * SS);
   private readonly srcCtx: CanvasRenderingContext2D;
-  private readonly base = makeCanvas(SRC_W, SRC_H);
-  private readonly rows = makeCanvas(ROWS_SPRITE.w, ROWS_SPRITE.h);
-  private readonly newRow = makeCanvas(NEW_ROW_SPRITE.w, NEW_ROW_SPRITE.h);
+  private readonly base = makeCanvas(APP_W * SS, APP_H * SS);
+  private readonly rows = makeCanvas(rowsSpriteSize(SS).w, rowsSpriteSize(SS).h);
+  private readonly newRow = makeCanvas(newRowSpriteSize(SS).w, newRowSpriteSize(SS).h);
   private readonly cam = makeCanvas(AVATAR_SIZE, AVATAR_SIZE);
   private readonly camCtx: CanvasRenderingContext2D;
   private fade: HTMLCanvasElement | null = null;
@@ -95,8 +114,15 @@ export class DemoEngine {
   private layout: ReturnType<typeof computeLayout> | null = null;
 
   private t = 0;
+  /** Time of the last drawn frame (rAF clock). */
   private last = 0;
   private raf = 0;
+  private cssSize = { w: 0, h: 0, dpr: 1 };
+  private lowPower = false;
+  private costSum = 0;
+  private costFrames = 0;
+  /** First frames build caches (fonts, background, sprites): not measured. */
+  private warmup = 12;
   private visible = true;
   private paused = false;
   private reduced = false;
@@ -126,15 +152,44 @@ export class DemoEngine {
     });
   }
 
-  /** CSS size of the canvas → backing store (device px, capped) + layout. */
+  /** CSS size of the canvas → backing store (device px, capped) + source sharpness + layout. */
   resize(cssW: number, cssH: number, dpr: number): void {
-    const k = Math.min(MAX_DPR, Math.max(1, dpr || 1));
+    this.cssSize = { w: cssW, h: cssH, dpr };
+    this.applySize();
+  }
+
+  /** Low-power mode is on (diagnostics / tests). */
+  get lowPowerMode(): boolean {
+    return this.lowPower;
+  }
+
+  private applySize(): void {
+    const { w: cssW, h: cssH, dpr } = this.cssSize;
+    const k = Math.min(this.lowPower ? LOW_DPR : MAX_DPR, Math.max(1, dpr || 1));
     const w = Math.max(16, Math.round(cssW * k));
     const h = Math.max(9, Math.round(cssH * k));
     if (w === this.canvas.width && h === this.canvas.height && this.layout) return;
     this.canvas.width = w;
     this.canvas.height = h;
-    this.layout = computeLayout(this.settings, { w: SRC_W, h: SRC_H }, { w, h });
+    // Paint the app just sharp enough for the strongest zoom at this size (in 1/8 steps, so small
+    // resizes don't repaint the cached layers).
+    const content = computeLayout(this.settings, { w: APP_W, h: APP_H }, { w, h }).content.w;
+    const ss = Math.min(SS, Math.max(MIN_SS, Math.ceil(((content * MAX_ZOOM) / APP_W) * 8) / 8));
+    if (ss !== this.ss) {
+      this.ss = ss;
+      this.src.width = Math.round(APP_W * ss);
+      this.src.height = Math.round(APP_H * ss);
+      this.base.width = this.src.width;
+      this.base.height = this.src.height;
+      const rows = rowsSpriteSize(ss);
+      const newRow = newRowSpriteSize(ss);
+      this.rows.width = rows.w;
+      this.rows.height = rows.h;
+      this.newRow.width = newRow.w;
+      this.newRow.height = newRow.h;
+      this.rebuildContent();
+    }
+    this.layout = computeLayout(this.settings, { w: this.src.width, h: this.src.height }, { w, h });
     this.fade = null;
     this.fadeStart = -1;
     this.renderNow();
@@ -215,6 +270,12 @@ export class DemoEngine {
   private readonly tick = (now: number): void => {
     this.raf = 0;
     if (!this.running()) return;
+    // Frame cap: skip display frames until the next 1/30 s (1/24 s in low-power mode) is due.
+    const interval = 1000 / (this.lowPower ? LOW_FPS : FPS);
+    if (now - this.last < interval - 2) {
+      this.raf = requestAnimationFrame(this.tick);
+      return;
+    }
     const dt = Math.min(0.1, Math.max(0, (now - this.last) / 1000));
     this.last = now;
     let t = this.t + dt;
@@ -226,9 +287,29 @@ export class DemoEngine {
       this.onPresetChange?.(this.presetId);
     }
     this.t = t;
+    const t0 = performance.now();
     this.draw(t, now, false);
+    this.measure(performance.now() - t0);
     this.raf = requestAnimationFrame(this.tick);
   };
+
+  /** Switch to low-power mode once when frames are consistently expensive to draw. */
+  private measure(ms: number): void {
+    if (this.lowPower) return;
+    if (this.warmup > 0) {
+      this.warmup--;
+      return;
+    }
+    this.costSum += ms;
+    if (++this.costFrames < COST_FRAMES) return;
+    const avg = this.costSum / this.costFrames;
+    this.costSum = 0;
+    this.costFrames = 0;
+    if (avg > SLOW_DRAW_MS) {
+      this.lowPower = true;
+      this.applySize();
+    }
+  }
 
   private snapshotForFade(now: number): void {
     const { width: w, height: h } = this.canvas;
@@ -264,7 +345,7 @@ export class DemoEngine {
       this.settings,
       {
         screen: this.src,
-        screenSize: { w: SRC_W, h: SRC_H },
+        screenSize: { w: this.src.width, h: this.src.height },
         webcam: this.cam,
         webcamSize: { w: AVATAR_SIZE, h: AVATAR_SIZE },
       },
