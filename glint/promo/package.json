@@ -1,0 +1,23 @@
+{
+  "name": "glint-promo-vertical",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Vertical (1080x1920) Glint promo with voiceover, built with Remotion following the video-shotcraft pipeline.",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts GlintVertical out/glint-vertical.mp4",
+    "still": "remotion still src/index.ts GlintVertical"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.484",
+    "@remotion/google-fonts": "4.0.484",
+    "@remotion/shapes": "4.0.484",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "remotion": "4.0.484"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.14",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,6 @@
+node_modules
+out
+# Mixkit license: the music may be used inside videos but not redistributed as a standalone file.
+# Copy it from video-shotcraft/assets/audio/bgm/house-vibez.mp3 (see README).
+public/audio/bgm-*.mp3
+public/audio/vo-take*.mp3
