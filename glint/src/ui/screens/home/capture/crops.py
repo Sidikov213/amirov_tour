@@ -12,14 +12,14 @@ os.makedirs(OUT, exist_ok=True)
 D = 2  # device pixel ratio of the captures
 CROPS = {
     # name: (source, (x0, y0, x1, y1) in CSS px, output size)
-    'step-record': ('recorder.png', (830, 468, 1330, 780.5), (800, 500)),
+    'step-record': ('recorder.png', (830, 540, 1330, 852.5), (800, 500)),  # countdown/quality/fps rows, REC button, privacy lines
     'step-edit': ('editor.png', (0, 450, 720, 900), (800, 500)),
     'step-export': ('export.png', (315, 197, 1125, 703.25), (800, 500)),
     'f-zoom': ('editor.png', (0, 680, 352, 900), (400, 250)),
-    'f-background': ('editor.png', (1100, 48, 1440, 260.5), (400, 250)),
+    'f-background': ('editor.png', (1100, 90, 1440, 302.5), (400, 250)),  # 'Presets' + all three rows
     'f-camera': ('webcam.png', (1100, 48, 1440, 260.5), (400, 250)),
     'f-trim': ('trim.png', (1100, 48, 1440, 260.5), (400, 250)),
-    'f-text': ('text.png', (310, 352, 790, 652), (400, 250)),
+    'f-text': ('text.png', (310, 335, 790, 635), (400, 250)),  # ends above the play button
     'f-export': ('export.png', (345, 215, 825, 515), (400, 250)),
     'f-screenshot': ('image.png', (40, 150, 1060, 787.5), (400, 250)),
 }
