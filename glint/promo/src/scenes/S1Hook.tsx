@@ -135,7 +135,7 @@ export const S1Hook: React.FC = () => {
         <div
           style={{
             position: 'absolute', left: VIDEO.x, width: VIDEO.w, top: META_Y, display: 'flex', alignItems: 'center',
-            justifyContent: 'space-between', ...monoLabel(26, C.text2), opacity: vidIn,
+            justifyContent: 'space-between', ...monoLabel(32, C.text2), opacity: vidIn,
           }}
         >
           <span style={{ display: 'flex', alignItems: 'center', gap: 14 }}>

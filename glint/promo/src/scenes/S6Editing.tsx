@@ -37,9 +37,12 @@ const FLIGHT = 16;
 const STATIONS = [
   { cam: { cx: 720, cy: 470, zoom: 0.75 }, at: 0, fl: FLIGHT },
   // wide at f0 → lands on «Разрезать» on «Обрезаете», holds through «лишнее»
-  { cam: { cx: SPLIT.x + 110, cy: 760, zoom: 2.1 }, at: 12, fl: 12 },
+  // (framed 40 CSS px further left than centred so the preview's text callout at the right edge is fully out of
+  // frame instead of a cropped «Д» fragment)
+  { cam: { cx: SPLIT.x + 70, cy: 760, zoom: 2.1 }, at: 12, fl: 12 },
   // a real ~700 px move to the «2×» badge, arriving just before «ускоряете»
-  { cam: { cx: SPEED.x + 24, cy: 770, zoom: 2.75 }, at: L('ускоряете') - 2, fl: 14 },
+  // (cx + 36: the preview canvas's right edge sits ≈ 20 px outside the frame — no light sliver on the left edge)
+  { cam: { cx: SPEED.x + 36, cy: 770, zoom: 2.75 }, at: L('ускоряете') - 2, fl: 14 },
   { cam: { cx: TEXT.x + 10, cy: 800, zoom: 2.15 }, at: L('добавляете') + 4, fl: FLIGHT },
 ];
 

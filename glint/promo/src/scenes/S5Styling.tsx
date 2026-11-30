@@ -51,7 +51,7 @@ const TAGS: Tag[] = [
   { label: 'Веб-камера', meta: CAM_VAL, at: L('кружок') - 2 },
 ];
 // left-aligned stack on the gutter (tag top-left corners)
-const STACK = { x: 72, y: 214, h: 58, gap: 12 };
+const STACK = { x: 72, y: 214, h: 64, gap: 12 };
 const SLOT = TAGS.map((_, i) => ({ x: STACK.x, y: STACK.y + i * (STACK.h + STACK.gap) }));
 const STACK_MID = STACK.y + (TAGS.length * (STACK.h + STACK.gap) - STACK.gap) / 2;
 const MERGE_AT = { x: STACK.x, y: STACK_MID - 40 }; // merged tag top-left (80 px tall)
@@ -67,8 +67,8 @@ const TagView: React.FC<{ tag: Tag; style?: React.CSSProperties }> = ({ tag, sty
       ...style,
     }}
   >
-    <span style={monoLabel(26, C.text)}>{tag.label}</span>
-    {tag.meta ? <span style={{ ...monoLabel(26, C.text2), textTransform: 'none', letterSpacing: '0.02em' }}>{tag.meta}</span> : null}
+    <span style={monoLabel(32, C.text)}>{tag.label}</span>
+    {tag.meta ? <span style={{ ...monoLabel(32, C.text2), textTransform: 'none', letterSpacing: '0.02em' }}>{tag.meta}</span> : null}
   </div>
 );
 
@@ -110,6 +110,9 @@ export const S5Styling: React.FC = () => {
   return (
     <AbsoluteFill style={{ background: C.black, overflow: 'hidden' }}>
       <AbsoluteFill style={{ transform: `scale(${groupScale.toFixed(5)})` }}>
+        {/* the previous still, unshifted, under the sliding pair: the band a shifted layer uncovers at the frame
+            edge shows the same background instead of the black stage (no grey seam) */}
+        {cur > 0 && t < 1 && shiftPrev !== 0 && <Img src={staticFile(LAYERS[cur - 1].src)} style={{ position: 'absolute', width: 1080, height: 1920 }} />}
         {cur > 0 && t < 1 && (
           <AbsoluteFill style={{ transform: `translateY(${shiftPrev.toFixed(2)}px)` }}>
             <Img src={staticFile(LAYERS[cur - 1].src)} style={{ width: 1080, height: 1920 }} />

@@ -39,9 +39,9 @@ const OUT_RES = '1080×1920';
 const Label: React.FC<{ label: string; meta: string; x: number; right?: boolean }> = ({ label, meta, x, right }) => (
   <div
     style={{
-      position: 'absolute', top: 236, ...(right ? { right: x } : { left: x }), height: 52, padding: '0 16px',
-      display: 'flex', alignItems: 'center', gap: 14, borderRadius: 4, background: 'rgba(17,17,17,0.86)',
-      fontFamily: FONT.mono, fontWeight: 500, fontSize: 26, letterSpacing: '0.08em', textTransform: 'uppercase',
+      position: 'absolute', top: 236, ...(right ? { right: x } : { left: x }), height: 58, padding: '0 18px',
+      display: 'flex', alignItems: 'center', gap: 16, borderRadius: 4, background: 'rgba(17,17,17,0.86)',
+      fontFamily: FONT.mono, fontWeight: 500, fontSize: 32, letterSpacing: '0.08em', textTransform: 'uppercase',
       fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap',
     }}
   >

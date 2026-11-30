@@ -33,7 +33,7 @@ const WIND = PUSH - 3; // 3 f wind-up
 const PEAK = 2.26;
 const REST = 2.12; // 6 % rebound
 const WIDE = { cx: 720, cy: 450 };
-const FINAL_SY = 985; // button's screen y once punched in (captions live lower, ~1405)
+const FINAL_SY = 965; // button's screen y once punched in (captions live lower, ~1405); keeps the panel tops (page y ≈ 233) just above the frame edge — no dark sliver along the top
 const CLICK = HIT + 4;
 const COUNT0 = L('и') - 1; // countdown overlay starts as «и просто работаете» begins
 const NUMS = [3, 2, 1];
@@ -113,12 +113,15 @@ const World: React.FC<{ f: number; frame: number; overlay: number }> = ({ f, fra
   );
 };
 
-// time-sampled motion blur for the push frames only (≈200° shutter, adaptive sample count)
+// time-sampled motion blur for the push frames only (≈200° shutter): up to 40 samples (≤ ~8 px apart where the
+// move allows) fused by a small gaussian of about half the sample spacing, so the push reads as one smooth
+// smear — no stair-stepped copies, no repeated legible text. The rebound after the hit is not sampled.
 const SHUTTER = 0.55;
-const samplesAt = (f: number) => {
+const blurAt = (f: number) => {
   const a = camAt(f), b = camAt(f - SHUTTER);
   const edge = Math.abs(a.cam.zoom - b.cam.zoom) * 700 + Math.hypot(a.anchor.x - b.anchor.x, a.anchor.y - b.anchor.y);
-  return Math.max(1, Math.min(14, Math.ceil(edge / 14)));
+  const n = Math.max(1, Math.min(40, Math.ceil(edge / 8)));
+  return { n, fuse: n > 1 ? Math.min(16, (edge / (n - 1)) * 0.6) : 0 };
 };
 
 const Kbd: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -135,7 +138,7 @@ const Kbd: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 export const S3Record: React.FC = () => {
   const frame = useCurrentFrame();
   const overlay = ramp(frame, COUNT0, 6, EASE.snappy);
-  const n = frame >= PUSH && frame <= HIT + 1 ? samplesAt(frame) : 1;
+  const { n, fuse } = frame > PUSH && frame <= HIT ? blurAt(frame) : { n: 1, fuse: 0 };
   const { cam, anchor } = camAt(frame);
   const cur = toScreen(cam, cursorAt(frame), anchor);
   const press = pressAt(frame, CLICK);
@@ -144,11 +147,13 @@ export const S3Record: React.FC = () => {
   return (
     <AbsoluteFill style={{ background: PAGE_BG, overflow: 'hidden' }}>
       {n > 1 ? (
-        Array.from({ length: n }, (_, i) => (
-          <AbsoluteFill key={i} style={{ opacity: 1 / (i + 1) }}>
-            <World f={frame - (SHUTTER * i) / (n - 1)} frame={frame} overlay={overlay} />
-          </AbsoluteFill>
-        ))
+        <AbsoluteFill style={{ filter: fuse > 0.3 ? `blur(${fuse.toFixed(2)}px)` : undefined }}>
+          {Array.from({ length: n }, (_, i) => (
+            <AbsoluteFill key={i} style={{ opacity: 1 / (i + 1) }}>
+              <World f={frame - (SHUTTER * i) / (n - 1)} frame={frame} overlay={overlay} />
+            </AbsoluteFill>
+          ))}
+        </AbsoluteFill>
       ) : (
         <World f={frame} frame={frame} overlay={overlay} />
       )}

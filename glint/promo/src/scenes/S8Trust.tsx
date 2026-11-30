@@ -48,7 +48,8 @@ const Words: React.FC<{ words: Word[]; size?: number; style?: React.CSSPropertie
 };
 
 // browser window outline (rounded rect, drawn from the top-left corner clockwise)
-const WIN = { x: 60, y: 440, w: 960, h: 664, r: 8 };
+// inset so that, with the shot's slow 1.02 push, the outline stays inside x 70–1010 and the tagline (at WIN.x) sits on the 72 px gutter
+const WIN = { x: 80, y: 440, w: 920, h: 664, r: 8 };
 const CHROME = 76;
 const PADX = 52;
 const ROW_H = (WIN.h - CHROME) / 3;
@@ -135,7 +136,7 @@ export const S8Trust: React.FC = () => {
             style={{
               position: 'absolute', left: 190, right: 190, top: 18, height: 40, borderRadius: 6, background: C.paper,
               boxShadow: `inset 0 0 0 1px ${C.rule}`, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
-              ...monoLabel(22, C.ink3), textTransform: 'none', letterSpacing: '0.02em',
+              ...monoLabel(28, C.ink3), textTransform: 'none', letterSpacing: '0.02em',
             }}
           >
             <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke={C.ink3} strokeWidth={2.2} strokeLinecap="round">
@@ -154,7 +155,7 @@ export const S8Trust: React.FC = () => {
             const rule = ramp(frame, at + 4, 18, EASE.out);
             return (
               <div key={row.label} style={{ position: 'relative', height: ROW_H, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 14 }}>
-                <div style={{ ...monoLabel(28, C.ink3), opacity: lp, transform: `translateY(${((1 - lp) * 8).toFixed(2)}px)` }}>{row.label}</div>
+                <div style={{ ...monoLabel(32, C.ink3), opacity: lp, transform: `translateY(${((1 - lp) * 8).toFixed(2)}px)` }}>{row.label}</div>
                 <Words
                   words={row.words}
                   style={{ fontFamily: FONT.sans, fontWeight: 700, fontSize: TEXT_SIZE, letterSpacing: '-0.025em', color: C.ink, lineHeight: 1.05 }}

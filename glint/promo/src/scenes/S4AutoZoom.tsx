@@ -86,14 +86,16 @@ export const S4AutoZoom: React.FC = () => {
   const push = 1 + 0.035 * ramp(frame, LOCK, HANDOFF - LOCK, EASE.smooth);
   const pushPt = (x: number, y: number) => ({ x: TCX + (x - TCX) * push, y: TCY + (y - TCY) * push });
 
-  // readout tag: appears on the bite at the top-left mark, detaches to the HUD slot on the hand-off
+  // readout tag: appears on the bite under the bottom-left mark (over the table rows, so the invoice header stays
+  // readable during the lock), detaches to the HUD slot on the hand-off
   const tagIn = ramp(frame, LOCK + 1, 6, EASE.out);
   const detach = ramp(frame, HANDOFF, 14, EASE.smooth);
-  const anchorPt = pushPt(TCX - hw, TCY - hh - 12);
+  const anchorPt = pushPt(TCX - hw, TCY + hh + 12);
   const tagX = mix(anchorPt.x, HUD.x, detach);
-  const tagBottom = mix(anchorPt.y, HUD.y + 44, detach);
+  const tagTop = mix(anchorPt.y, HUD.y, detach);
   const outFrame = START_FROM + frame;
-  const readout = `Автозум ${glintScale(outFrame).toFixed(1)}× · ${timecode(outFrame)}`;
+  // RU decimal comma, as Glint's own RU timeline writes it («1,4×»)
+  const readout = `Автозум ${glintScale(outFrame).toFixed(1).replace('.', ',')}× · ${timecode(outFrame)}`;
 
   const corners = [
     { x: TCX - hw, y: TCY - hh, sx: 1, sy: 1 },
@@ -148,9 +150,9 @@ export const S4AutoZoom: React.FC = () => {
       {tagIn > 0.001 && (
         <div
           style={{
-            position: 'absolute', left: tagX, top: tagBottom, transform: `translateY(-100%) translateY(${((1 - tagIn) * 6).toFixed(2)}px)`,
-            opacity: tagIn, height: 44, padding: '0 12px', display: 'flex', alignItems: 'center', borderRadius: 3,
-            background: MARK, ...monoLabel(24, '#FFFFFF'),
+            position: 'absolute', left: tagX, top: tagTop, transform: `translateY(${((1 - tagIn) * -6).toFixed(2)}px)`,
+            opacity: tagIn, height: 52, padding: '0 14px', display: 'flex', alignItems: 'center', borderRadius: 3,
+            background: MARK, ...monoLabel(32, '#FFFFFF'),
           }}
         >
           {readout}
