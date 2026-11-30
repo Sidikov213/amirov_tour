@@ -10,9 +10,23 @@ MP4, WebM or GIF — in minutes, right in your browser.
 
 **Free · Private (nothing is uploaded) · No sign‑up · Works offline**
 
+<br/>
+
+<img src="docs/demo.gif" width="720" alt="A screen recording polished with Glint: background, window frame, auto-zoom" />
+
+<sub>This GIF was recorded, auto-zoomed and exported with Glint itself.</sub>
+
 </div>
 
 ---
+
+## Screenshots
+
+| Landing (live auto-zoom demo) | Editor |
+|---|---|
+| <img src="docs/landing.png" alt="Glint landing page" /> | <img src="docs/editor.png" alt="Glint editor with timeline, auto-zooms and inspector" /> |
+| **Export settings** | **Result** |
+| <img src="docs/export.png" alt="Export dialog: MP4, WebM, GIF up to 4K" /> | <img src="docs/export-done.png" alt="Finished GIF with a gradient background and macOS window frame" /> |
 
 ## Why Glint
 
@@ -64,10 +78,13 @@ npm run preview
 Tests:
 
 ```bash
-npm test                              # unit tests (Vitest)
+npm test                              # 418 unit tests (Vitest)
 ./tests/fixtures/make-fixtures.sh     # generate synthetic screen recordings (needs ffmpeg)
-npm run e2e                           # end-to-end in headless Chromium with fake camera/mic/screen
+npm run e2e                           # 6 end-to-end scenarios in headless Chromium with fake camera/mic/screen
 ```
+
+The E2E suite records with fake devices, imports, edits (split, speed, zoom, text), exports MP4/GIF/PNG and checks
+the files with `ffprobe`, verifies persistence across reloads and audits ~2,000 strings of the Russian UI.
 
 ## Deploy
 
