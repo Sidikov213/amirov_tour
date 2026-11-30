@@ -1,29 +1,25 @@
-// Font loading. Metadata (family names, unicode-ranges per subset) comes from @remotion/google-fonts;
-// the woff2 files themselves are the exact Google Fonts files, self-hosted in public/fonts/ because the
-// render browser cannot reach fonts.gstatic.com through this machine's TLS proxy. Every face is loaded
-// with its Cyrillic subset and the render is held (delayRender) until all faces are ready.
+// Font loading — design language v2: Onest (UI + headlines, 400–700) and JetBrains Mono (data, labels,
+// timecodes, 400/500), both with their Cyrillic subset. Metadata (family names, unicode-ranges per subset)
+// comes from @remotion/google-fonts; the woff2 files themselves are the exact Google Fonts files (variable
+// fonts: one file per subset covers every weight), self-hosted in public/fonts/ because the render browser
+// cannot reach fonts.gstatic.com through this machine's TLS proxy. The render is held (delayRender) until
+// every face is ready.
 import { continueRender, delayRender, staticFile } from 'remotion';
-import { getInfo as interInfo } from '@remotion/google-fonts/Inter';
-import { getInfo as instrumentInfo } from '@remotion/google-fonts/InstrumentSerif';
-import { getInfo as playfairInfo } from '@remotion/google-fonts/PlayfairDisplay';
+import { getInfo as onestInfo } from '@remotion/google-fonts/Onest';
+import { getInfo as monoInfo } from '@remotion/google-fonts/JetBrainsMono';
 
-type Face = { family: string; file: string; style: 'normal' | 'italic'; weight: string; range: string };
+type Face = { family: string; file: string; weight: string; range: string };
 
 const ranges = (info: { unicodeRanges: Record<string, string> }, subset: string) => info.unicodeRanges[subset];
 
-const INTER = interInfo().fontFamily; // "Inter"
-const INSTRUMENT = instrumentInfo().fontFamily; // "Instrument Serif"
-const PLAYFAIR = playfairInfo().fontFamily; // "Playfair Display"
+const ONEST = onestInfo().fontFamily; // "Onest"
+const MONO = monoInfo().fontFamily; // "JetBrains Mono"
 
 const FACES: Face[] = [
-  // Inter (variable file covers 600–800)
-  { family: INTER, file: 'fonts/Inter-normal-latin.woff2', style: 'normal', weight: '500 800', range: ranges(interInfo(), 'latin') },
-  { family: INTER, file: 'fonts/Inter-normal-cyrillic.woff2', style: 'normal', weight: '500 800', range: ranges(interInfo(), 'cyrillic') },
-  // Instrument Serif italic — Latin only (the family ships no Cyrillic)
-  { family: INSTRUMENT, file: 'fonts/InstrumentSerif-italic-latin.woff2', style: 'italic', weight: '400', range: ranges(instrumentInfo(), 'latin') },
-  // Playfair Display italic — Cyrillic + Latin; carries the Russian accent words
-  { family: PLAYFAIR, file: 'fonts/PlayfairDisplay-italic-latin.woff2', style: 'italic', weight: '400 700', range: ranges(playfairInfo(), 'latin') },
-  { family: PLAYFAIR, file: 'fonts/PlayfairDisplay-italic-cyrillic.woff2', style: 'italic', weight: '400 700', range: ranges(playfairInfo(), 'cyrillic') },
+  { family: ONEST, file: 'fonts/Onest-normal-latin.woff2', weight: '400 700', range: ranges(onestInfo(), 'latin') },
+  { family: ONEST, file: 'fonts/Onest-normal-cyrillic.woff2', weight: '400 700', range: ranges(onestInfo(), 'cyrillic') },
+  { family: MONO, file: 'fonts/JetBrainsMono-normal-latin.woff2', weight: '400 500', range: ranges(monoInfo(), 'latin') },
+  { family: MONO, file: 'fonts/JetBrainsMono-normal-cyrillic.woff2', weight: '400 500', range: ranges(monoInfo(), 'cyrillic') },
 ];
 
 let loaded: Promise<void> | null = null;
@@ -34,11 +30,11 @@ export const loadFonts = (): Promise<void> => {
     loaded = Promise.resolve();
     return loaded;
   }
-  const handle = delayRender('glint-promo: fonts (Inter + Playfair cyrillic)', { timeoutInMilliseconds: 60000 });
+  const handle = delayRender('glint-promo: fonts (Onest + JetBrains Mono, cyrillic)', { timeoutInMilliseconds: 60000 });
   loaded = Promise.all(
     FACES.map(async (f) => {
       const face = new FontFace(f.family, `url(${staticFile(f.file)}) format('woff2')`, {
-        style: f.style,
+        style: 'normal',
         weight: f.weight,
         unicodeRange: f.range,
       });
@@ -56,8 +52,6 @@ export const loadFonts = (): Promise<void> => {
 loadFonts();
 
 export const FAMILY = {
-  sans: `"${INTER}", sans-serif`,
-  // Per-glyph fallback: Latin from Instrument Serif, Cyrillic from Playfair Display italic.
-  serif: `"${INSTRUMENT}", "${PLAYFAIR}", serif`,
-  serifCyr: `"${PLAYFAIR}", serif`,
+  sans: `"${ONEST}", ui-sans-serif, system-ui, sans-serif`,
+  mono: `"${MONO}", ui-monospace, monospace`,
 };

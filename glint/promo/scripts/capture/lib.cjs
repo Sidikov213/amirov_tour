@@ -4,7 +4,9 @@ const path = require('path');
 const ARGS = ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--auto-select-desktop-capture-source=Entire screen', '--autoplay-policy=no-user-gesture-required'];
 const BASE = 'http://127.0.0.1:5261/';
 const PUB = '/home/user/amirov_tour/glint/promo/public';
-const PROFILE = '/tmp/promo-rec/profile';
+// Scratch dir for takes, projects.json, intermediate stills (never glint/public). v2: PROMO_WORK env.
+const WORK = process.env.PROMO_WORK || '/tmp/promo-rec';
+const PROFILE = path.join(WORK, 'profile');
 
 async function open(opts = {}) {
   const ctx = await chromium.launchPersistentContext(opts.profile || PROFILE, {
@@ -17,6 +19,12 @@ async function open(opts = {}) {
   });
   await ctx.addInitScript(() => {
     try { localStorage.setItem('glint.locale', 'ru'); } catch {}
+  });
+  // Footage for the import is served from WORK under /__promo/ by Playwright (nothing is copied into glint/public).
+  await ctx.route('**/__promo/**', (route) => {
+    const file = path.join(WORK, decodeURIComponent(new URL(route.request().url()).pathname.replace(/^\/__promo\//, '')));
+    if (!fs.existsSync(file)) return route.fulfill({ status: 404, body: 'missing ' + file });
+    return route.fulfill({ status: 200, contentType: file.endsWith('.mp4') ? 'video/mp4' : 'application/octet-stream', body: fs.readFileSync(file) });
   });
   const page = ctx.pages()[0] || (await ctx.newPage());
   page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log('[page ' + m.type() + ']', m.text().slice(0, 300)); });
@@ -33,4 +41,4 @@ function writeB64(file, b64) {
   console.log('wrote', file, fs.statSync(file).size);
 }
 
-module.exports = { open, BASE, PUB, B64, writeB64 };
+module.exports = { open, BASE, PUB, WORK, B64, writeB64 };

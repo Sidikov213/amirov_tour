@@ -1,15 +1,16 @@
-// S3 · Record (232–334) — camera/crash-zoom-punch (rebound variant, CrashZoomReal.tsx) on the real recorder page.
-// Wide (page fitted to width, near-static creep) while the cursor travels to «Начать запись» on «Нажимаете»;
-// 3 f wind-up (−3.5 %), 6 f log-space ease-in push (time-sampled motion blur on the push only), arriving on
-// «Записать»; one damped rebound (PEAK→REST, 6 %), warm exposure flash, periphery pressed down around the
-// button. The cursor clicks (press + ripple + click SFX). Then Glint's own countdown overlay fades in over the
-// page (its CSS: 22 px backdrop blur, rgba(6,6,10,.86), glint glow, rec-count keyframes) and counts 3·2·1 on
-// «просто работаете», handing over to the recording (S4).
+// S3 · Record (232–329) — camera/crash-zoom-punch (rebound variant, CrashZoomReal.tsx) on the real recorder page.
+// Wide (page fitted to width, near-static creep) while the cursor travels to the REC-red «Начать запись» button
+// on «Нажимаете»; 3 f wind-up (−3.5 %), 6 f log-space ease-in push (time-sampled motion blur on the push only),
+// arriving on «Записать»; one damped rebound (PEAK→REST, 6 %), periphery pressed down around the button (a plain
+// neutral dim — no warm flash, no glow). The cursor clicks (press + one thin white ring + click SFX). Then
+// Glint's own v2 countdown overlay fades in over the page (recorder.css .rec-countdown: rgba(14,14,16,.97),
+// mono uppercase title with the REC dot, Onest 700 white numerals with the rec-count keyframes, Esc hint,
+// outlined «Отмена») and counts 3·2·1 on «просто работаете», handing over to the recording (S4).
 import React from 'react';
 import { AbsoluteFill, Img, staticFile, useCurrentFrame } from 'remotion';
 import layout from '../../public/pages/layout.json';
-import { C, FONT, GLINT_GRADIENT_135, gradientText } from '../theme';
-import { EASE, Grain, Vignette, alpha, bezier, mix, ramp } from '../lib/polish';
+import { C, FONT, monoLabel } from '../theme';
+import { EASE, bezier, mix, ramp } from '../lib/polish';
 import { Cam, PageLayer, toScreen } from '../lib/PageCam';
 import { Cursor, Ripple, pressAt } from '../components/Cursor';
 import { SHOTS } from '../timeline';
@@ -20,6 +21,8 @@ const L = (w: string) => cue(w, F0) - F0;
 const PAGE = { w: 1440, h: 900 };
 const BTN = layout['recorder-ru.png'].startButton; // CSS px
 const B = { x: BTN.x + BTN.w / 2, y: BTN.y + BTN.h / 2 };
+const BTN_R = 6; // v2 control radius (CSS px)
+const PAGE_BG = C.bg; // recorder page background (graphite --app-bg) — the stage continues the page
 
 // ── crash-zoom timing (local frames) ──
 const HIT = L('записать'); // arrival on «Записать»
@@ -65,13 +68,13 @@ const cursorAt = (f: number) => {
   return { x: mix(P0.x, P1.x, u) + (-dy / len) * bow, y: mix(P0.y, P1.y, u) + (dx / len) * bow };
 };
 
-// rec-count keyframes: 0% scale 1.35 op 0 → 18% 1/1 → 78% .96/1 → 100% .8/0 (ease-out between stops)
+// v2 rec-count keyframes: 0% scale 1.12 op 0 → 15% 1/1 → 80% op 1 → 100% op 0 (ease-out between stops)
 const recCount = (t: number) => {
   const e = bezier(0.16, 1, 0.3, 1);
-  if (t < 0.18) { const u = e(t / 0.18); return { s: mix(1.35, 1, u), o: u }; }
-  if (t < 0.78) { const u = (t - 0.18) / 0.6; return { s: mix(1, 0.96, u), o: 1 }; }
-  const u = e((t - 0.78) / 0.22);
-  return { s: mix(0.96, 0.8, u), o: 1 - u };
+  if (t < 0.15) { const u = e(t / 0.15); return { s: mix(1.12, 1, u), o: u }; }
+  if (t < 0.8) return { s: 1, o: 1 };
+  const u = (t - 0.8) / 0.2;
+  return { s: 1, o: 1 - u };
 };
 
 const World: React.FC<{ f: number; frame: number; overlay: number }> = ({ f, frame, overlay }) => {
@@ -85,24 +88,20 @@ const World: React.FC<{ f: number; frame: number; overlay: number }> = ({ f, fra
       pageH={PAGE.h}
       cam={cam}
       anchor={anchor}
-      filter={overlay > 0.001 ? `blur(${(22 * cam.zoom * overlay).toFixed(2)}px) saturate(${(1 + 0.2 * overlay).toFixed(3)})` : undefined}
     >
-      {/* feather the page's own top/bottom edges into the stage (only visible in the wide) */}
-      <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 60, background: `linear-gradient(${C.bg}, ${alpha(C.bg, 0)})` }} />
-      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 80, background: `linear-gradient(${alpha(C.bg, 0)}, ${C.bg})` }} />
-      {/* spotlight: periphery pressed down around the button (card "点名") */}
+      {/* spotlight: periphery pressed down around the button (card "点名") — a plain neutral dim */}
       {focus > 0.001 && (
         <div
           style={{
-            position: 'absolute', left: BTN.x, top: BTN.y, width: BTN.w, height: BTN.h, borderRadius: 10,
-            boxShadow: `0 0 0 3000px rgba(6,6,10,${(0.55 * focus).toFixed(3)}), 0 0 ${(18).toFixed(1)}px ${alpha(C.coral, 0.45 * focus)}`,
+            position: 'absolute', left: BTN.x, top: BTN.y, width: BTN.w, height: BTN.h, borderRadius: BTN_R,
+            boxShadow: `0 0 0 3000px rgba(17,17,17,${(0.55 * focus).toFixed(3)})`,
           }}
         />
       )}
       {/* the real button, re-cut from the same texture so it can be pressed */}
       <div
         style={{
-          position: 'absolute', left: BTN.x, top: BTN.y, width: BTN.w, height: BTN.h, borderRadius: 10, overflow: 'hidden',
+          position: 'absolute', left: BTN.x, top: BTN.y, width: BTN.w, height: BTN.h, borderRadius: BTN_R, overflow: 'hidden',
           transform: `scale(${(1 - 0.03 * press).toFixed(4)})`, filter: press > 0.01 ? `brightness(${(1 - 0.12 * press).toFixed(3)})` : undefined,
         }}
       >
@@ -123,8 +122,8 @@ const samplesAt = (f: number) => {
 const Kbd: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <span
     style={{
-      display: 'inline-flex', alignItems: 'center', height: 44, padding: '0 14px', borderRadius: 10, fontSize: 24, fontWeight: 600,
-      color: C.text2, background: alpha('#FFFFFF', 0.06), boxShadow: `inset 0 0 0 1px ${C.hairlineStrong}, inset 0 -2px 0 rgba(255,255,255,0.06)`,
+      display: 'inline-flex', alignItems: 'center', height: 44, padding: '0 12px', borderRadius: 4,
+      fontFamily: FONT.mono, fontSize: 24, fontWeight: 500, color: C.text2, background: C.panel2, boxShadow: `inset 0 0 0 1.5px ${C.line}`,
     }}
   >
     {children}
@@ -139,11 +138,9 @@ export const S3Record: React.FC = () => {
   const cur = toScreen(cam, cursorAt(frame), anchor);
   const press = pressAt(frame, CLICK);
   const ripple = (frame - CLICK) / 18;
-  const flash = frame >= HIT ? Math.exp(-(frame - HIT) / 3) : 0;
-  const vig = 0.25 + 0.3 * ramp(frame, PUSH, 6, EASE.exit) - 0.3 * ramp(frame, HIT, 18, EASE.out);
 
   return (
-    <AbsoluteFill style={{ background: C.bg, overflow: 'hidden' }}>
+    <AbsoluteFill style={{ background: PAGE_BG, overflow: 'hidden' }}>
       {n > 1 ? (
         Array.from({ length: n }, (_, i) => (
           <AbsoluteFill key={i} style={{ opacity: 1 / (i + 1) }}>
@@ -154,15 +151,6 @@ export const S3Record: React.FC = () => {
         <World f={frame} frame={frame} overlay={overlay} />
       )}
 
-      {flash > 0.01 && (
-        <div
-          style={{
-            position: 'absolute', inset: 0, mixBlendMode: 'screen',
-            background: `radial-gradient(ellipse 60% 34% at 50% ${((FINAL_SY / 1920) * 100).toFixed(1)}%, ${alpha(C.gold, 0.34 * flash)}, ${alpha(C.coral, 0.14 * flash)} 55%, ${alpha(C.coral, 0)} 80%)`,
-          }}
-        />
-      )}
-
       {overlay < 0.999 && (
         <>
           <Ripple x={cur.x + 4} y={cur.y + 4} progress={ripple} size={130} />
@@ -170,48 +158,42 @@ export const S3Record: React.FC = () => {
         </>
       )}
 
-      {/* Glint's countdown overlay (recorder.css .rec-countdown), scaled for the vertical frame */}
+      {/* Glint's v2 countdown overlay (recorder.css .rec-countdown), scaled for the vertical frame */}
       {overlay > 0.001 && (
-        <AbsoluteFill style={{ background: `rgba(6,6,10,${(0.86 * overlay).toFixed(3)})` }}>
+        <AbsoluteFill style={{ background: `rgba(14,14,16,${(0.97 * overlay).toFixed(3)})` }}>
           <div
             style={{
-              position: 'absolute', left: 540 - 380, top: 860 - 380, width: 760, height: 760, borderRadius: '50%',
-              background: GLINT_GRADIENT_135, filter: 'blur(150px)',
-              opacity: overlay * (0.18 + 0.05 * Math.sin(((frame - COUNT0) / 60) * Math.PI * 2)),
-            }}
-          />
-          <div
-            style={{
-              position: 'absolute', left: 0, right: 0, top: 520, textAlign: 'center', fontFamily: FONT.sans, fontWeight: 600, fontSize: 32,
-              letterSpacing: '0.14em', textTransform: 'uppercase', color: C.text2, opacity: overlay,
+              position: 'absolute', left: 0, right: 0, top: 560, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 16,
+              ...monoLabel(30, C.text2), letterSpacing: '0.08em', opacity: overlay,
             }}
           >
+            <span style={{ width: 18, height: 18, borderRadius: 9, background: C.rec }} />
             Запись начнётся через
           </div>
           {NUMS.map((num, i) => {
-            // each numeral's rec-count runs PER + 5 f, so the outgoing one is still shrinking away while the
-            // next zooms in (no empty frames at this compressed pace)
+            // one numeral per PER frames, no overlap (the v2 keyframes fade out in place — two numerals must
+            // never share the frame)
             const start = COUNT0 + 2 + i * PER;
-            const t = (frame - start) / (PER + 5);
-            if (t < 0 || t > 1) return null;
+            const t = (frame - start) / PER;
+            if (t < 0 || t >= 1) return null;
             const { s, o } = recCount(t);
             return (
               <div
                 key={num}
                 style={{
-                  position: 'absolute', left: 0, right: 0, top: 600, height: 520, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  fontFamily: FONT.sans, fontWeight: 700, fontSize: 460, lineHeight: 1, letterSpacing: '-0.04em', fontVariantNumeric: 'tabular-nums',
-                  transform: `scale(${s.toFixed(4)})`, opacity: o,
+                  position: 'absolute', left: 0, right: 0, top: 640, height: 480, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  fontFamily: FONT.sans, fontWeight: 700, fontSize: 420, lineHeight: 1, letterSpacing: '-0.04em', fontVariantNumeric: 'tabular-nums',
+                  color: '#ffffff', transform: `scale(${s.toFixed(4)})`, opacity: o,
                 }}
               >
-                <span style={{ padding: '0 0.06em', ...gradientText(GLINT_GRADIENT_135) }}>{num}</span>
+                <span style={{ padding: '0 0.04em' }}>{num}</span>
               </div>
             );
           })}
           <div
             style={{
-              position: 'absolute', left: 0, right: 0, top: 1160, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 26,
-              fontFamily: FONT.sans, fontWeight: 600, fontSize: 32, color: C.text2, opacity: overlay,
+              position: 'absolute', left: 0, right: 0, top: 1170, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 30,
+              fontFamily: FONT.sans, fontWeight: 400, fontSize: 32, color: C.text2, opacity: overlay,
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -221,11 +203,11 @@ export const S3Record: React.FC = () => {
             </div>
             <div
               style={{
-                display: 'flex', alignItems: 'center', gap: 12, height: 72, padding: '0 30px', borderRadius: 18, color: C.text,
-                background: 'rgba(22,22,30,0.62)', boxShadow: `inset 0 0 0 1px rgba(255,255,255,0.12)`, fontSize: 30,
+                display: 'flex', alignItems: 'center', gap: 12, height: 68, padding: '0 26px', borderRadius: 6, color: C.text,
+                boxShadow: `inset 0 0 0 1.5px ${C.line}`, fontSize: 30, fontWeight: 500,
               }}
             >
-              <svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke={C.text} strokeWidth={2.2} strokeLinecap="round">
+              <svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke={C.text} strokeWidth={2} strokeLinecap="round">
                 <path d="M6 6l12 12M18 6L6 18" />
               </svg>
               Отмена
@@ -233,8 +215,6 @@ export const S3Record: React.FC = () => {
           </div>
         </AbsoluteFill>
       )}
-      <Vignette strength={Math.max(0, vig)} inner={0.45} />
-      <Grain opacity={0.05} />
     </AbsoluteFill>
   );
 };

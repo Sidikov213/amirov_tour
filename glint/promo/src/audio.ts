@@ -38,8 +38,8 @@ export const SFX: SfxPin[] = [
   pin('s1-crash', 'whoosh', SHOTS.s2.from, 0.3, 23, 'S1→S2 crash-zoom hand-off: whoosh peaks on the cut'),
   pin('s3-punch', 'whoosh', S3_EVENTS.hit, 0.28, 23, 'S3 crash-zoom lands on «Начать запись» (on «Записать»)'),
   pin('s3-click', 'click', S3_EVENTS.click, 0.5, 4, 'S3 cursor presses the record button (ripple)'),
-  pin('s4-lock', 'click', S4_EVENTS.lock, 0.5, 4, 'S4 reticle bites onto the activity area'),
+  pin('s4-lock', 'click', S4_EVENTS.lock, 0.5, 4, 'S4 lock-on corner marks bite onto the card Glint zooms into'),
   pin('s5-click', 'click', S5_EVENTS.click, 0.5, 4, 'S5 «в один клик» — cursor click merges the chips'),
-  pin('s9-swoop', 'whoosh', S9_EVENTS.land - 1, 0.24, 23, 'S9 sparkle mark collapses into the lockup'),
-  pin('s9-chime', 'chime', S9_EVENTS.land, 0.6, 58, 'S9 logo lands — sparkle chime'),
+  pin('s9-swoop', 'whoosh', S9_EVENTS.land - 1, 0.24, 23, 'S9 viewfinder brackets close from the frame corners onto the mark'),
+  pin('s9-chime', 'chime', S9_EVENTS.land, 0.6, 58, 'S9 focus lock — REC dot switches on (soft chime, -15 dBFS peak)'),
 ].map((s): SfxPin => ({ ...s, from: Math.max(0, Math.round(s.at - s.peak - OUTPUT_OFFSET)) }));

@@ -1,8 +1,10 @@
-// Reels-style karaoke captions (shots 2–7). Chunks of 2–4 words from voiceover.json; the chunk pops in
-// over 6 f, the word being spoken is filled with the glint gradient (and lifts 1.04×).
+// Reels-style karaoke captions (shots 2–7). Chunks of 2–4 words from voiceover.json; the chunk fades/rises in
+// over 6 f. Design v2: Onest 700 #ECECEE on a quiet solid graphite backing (radius 6, 1 px hairline, no blur,
+// no glow); the word being spoken is marked by a solid light chip with near-black text (same treatment in
+// every shot) — no gradients, no scale bounce.
 import React from 'react';
 import { useCurrentFrame } from 'remotion';
-import { C, CAPTION_Y, FONT, gradientText } from '../theme';
+import { C, CAPTION_Y, FONT } from '../theme';
 import { EASE, ramp } from '../lib/polish';
 import { CAPTION_WINDOW, SHOT_LIST } from '../timeline';
 import { SENTENCES, VoWord } from '../vo';
@@ -48,8 +50,9 @@ const buildChunks = (): Chunk[] => {
 };
 
 const shotAt = (f: number) => SHOT_LIST.find((s) => f >= s.from && f < s.from + s.dur) ?? SHOT_LIST[SHOT_LIST.length - 1];
-// Shots whose picture is dark UI (frozen/zoomed cards, the editor): the pill needs more body to separate.
-const DENSE_PILL = new Set(['s4', 's6']);
+// Shots whose picture is dark graphite UI (recorder, editor, export): the backing needs a touch more body
+// and a hairline to separate from panels of nearly the same value.
+const ON_GRAPHITE = new Set(['s3', 's6', 's7']);
 
 export const CHUNKS = buildChunks();
 
@@ -68,6 +71,7 @@ export const Captions: React.FC = () => {
   chunk.words.forEach((w, i) => {
     if (frame >= w.f) active = i; // the rendered VO sounds ~1.3 f late (AAC priming), so this still leads slightly
   });
+  const graphite = ON_GRAPHITE.has(shotAt(chunk.words[0].f).key);
   return (
     <div
       style={{
@@ -77,53 +81,52 @@ export const Captions: React.FC = () => {
         top: CAPTION_Y,
         display: 'flex',
         justifyContent: 'center',
-        transform: `translateY(-50%) translateY(${((1 - p) * 16).toFixed(2)}px) scale(${(0.9 + 0.1 * p).toFixed(4)})`,
-        transformOrigin: '50% 50%',
+        transform: `translateY(-50%) translateY(${((1 - p) * 12).toFixed(2)}px)`,
         opacity: p * out,
       }}
     >
-    <div
-      style={{
-        maxWidth: 960,
-        padding: '16px 30px 20px',
-        borderRadius: 30,
-        background: DENSE_PILL.has(shotAt(chunk.words[0].f).key) ? 'rgba(10,10,15,0.86)' : 'rgba(10,10,15,0.66)',
-        backdropFilter: 'blur(18px) saturate(1.2)',
-        WebkitBackdropFilter: 'blur(18px) saturate(1.2)',
-        boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.08), 0 18px 40px -16px rgba(0,0,0,0.55)',
-        display: 'flex',
-        flexWrap: 'wrap',
-        justifyContent: 'center',
-        alignItems: 'baseline',
-        columnGap: '0.26em',
-        rowGap: 0,
-        fontFamily: FONT.sans,
-        fontWeight: 800,
-        fontSize: 62,
-        lineHeight: 1.12,
-        letterSpacing: '-0.02em',
-        color: C.text,
-        textAlign: 'center',
-      }}
-    >
-      {chunk.words.map((w, i) => {
-        const on = i === active;
-        const lift = on ? ramp(frame, w.f, 4, EASE.snappy) : 0;
-        return (
-          <span
-            key={`${chunk.from}-${i}`}
-            style={{
-              display: 'inline-block',
-              transform: `scale(${(1 + 0.04 * lift).toFixed(4)})`,
-              transformOrigin: '50% 80%',
-              ...(on ? gradientText() : null),
-            }}
-          >
-            {display(w.text, i === chunk.words.length - 1)}
-          </span>
-        );
-      })}
-    </div>
+      <div
+        style={{
+          maxWidth: 960,
+          padding: '14px 22px 16px',
+          borderRadius: 6,
+          background: graphite ? 'rgba(17,17,17,0.94)' : 'rgba(24,24,26,0.9)',
+          boxShadow: `inset 0 0 0 1px ${graphite ? 'rgba(236,236,238,0.14)' : 'rgba(236,236,238,0.08)'}`,
+          display: 'flex',
+          flexWrap: 'wrap',
+          justifyContent: 'center',
+          alignItems: 'baseline',
+          columnGap: '0.06em',
+          rowGap: 4,
+          fontFamily: FONT.sans,
+          fontWeight: 700,
+          fontSize: 60,
+          lineHeight: 1.16,
+          letterSpacing: '-0.02em',
+          color: C.text,
+          textAlign: 'center',
+        }}
+      >
+        {chunk.words.map((w, i) => {
+          const on = i === active;
+          // the chip switches on the cue (a 2 f fade keeps it from strobing)
+          const k = on ? ramp(frame, w.f, 2, EASE.linear) : 0;
+          return (
+            <span
+              key={`${chunk.from}-${i}`}
+              style={{
+                display: 'inline-block',
+                padding: '0 0.1em 0.04em',
+                borderRadius: 4,
+                background: k > 0 ? `rgba(236,236,238,${k.toFixed(3)})` : 'transparent',
+                color: k > 0.5 ? C.black : C.text,
+              }}
+            >
+              {display(w.text, i === chunk.words.length - 1)}
+            </span>
+          );
+        })}
+      </div>
     </div>
   );
 };

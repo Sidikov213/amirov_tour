@@ -3,13 +3,13 @@
 // «Обрезаете» → the real «Разрезать» (split) tool in the timeline toolbar; «ускоряете» → the «2×» badge on
 // clip 2 (a real ~700 px camera move away); «подписи» → the text track block «Смотрите сюда». Card rules kept: cursor leads (starts 2 f earlier, arrives ~6 f before the
 // camera settles, light arc), camera uses bezier(.55,0,.18,1) with an ~8 % hop between stations and speed blur
-// (amount .09, ≤8 px). At each station a hand-drawn loop (pen head, in-out, closing flash) is traced around the
-// target in the glint gradient, in page space so it rides with the camera.
+// (amount .09, ≤8 px). At each station a loop (pen head, in-out) is traced around the target in solid Signal
+// blue (design v2: selection/focus — no gradient, no glow, no flash), in page space so it rides with the camera.
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import layout from '../../public/pages/layout.json';
 import { C } from '../theme';
-import { EASE, Grain, SpeedBlur, Vignette, alpha, bezier, mix, ramp } from '../lib/polish';
+import { EASE, SpeedBlur, bezier, mix, ramp } from '../lib/polish';
 import { Cam, PageLayer, toScreen } from '../lib/PageCam';
 import { Cursor } from '../components/Cursor';
 import { SHOTS } from '../timeline';
@@ -22,7 +22,7 @@ const ANCHOR = { x: 540, y: 990 };
 
 // targets (CSS px)
 const SPLIT = { x: ED.splitTool.x + ED.splitTool.w / 2, y: ED.splitTool.y + ED.splitTool.h / 2 };
-const EDITOR_EDGE = '#111118'; // the editor's own left-column colour (surface 1): continues the page past x = 0
+const EDITOR_EDGE = C.panel; // the editor's own timeline panel colour (graphite --panel): continues the page past x = 0
 const SPEED = { x: ED.speedBadge2x.x + ED.speedBadge2x.w / 2, y: ED.speedBadge2x.y + ED.speedBadge2x.h / 2 };
 const TEXT = { x: ED.textTrackBlock.x + ED.textTrackBlock.w / 2, y: ED.textTrackBlock.y + ED.textTrackBlock.h / 2 };
 
@@ -84,7 +84,7 @@ const loopPath = (cx: number, cy: number, rx: number, ry: number, seed: number) 
   for (let i = 0; i <= N; i++) {
     const t = i / N;
     const a = start + t * Math.PI * 2 * 1.1; // 10 % overlap past the start, like a pen loop
-    const wob = 1 + 0.045 * Math.sin(3 * a + seed * 2.1) + 0.02 * Math.sin(5 * a + seed);
+    const wob = 1 + 0.02 * Math.sin(3 * a + seed * 2.1) + 0.008 * Math.sin(5 * a + seed); // a steady hand
     const drift = 1 + 0.06 * t; // the loop opens up slightly as the pen comes round
     const x = cx + Math.cos(a) * rx * wob * drift;
     const y = cy + Math.sin(a) * ry * wob * drift - 0.08 * ry * t;
@@ -100,31 +100,22 @@ const LOOPS = [
 ];
 const DRAW = 22;
 
-const Loop: React.FC<{ d: string; at: number; draw?: number; until: number; frame: number; zoom: number; id: string }> = ({ d, at, draw = DRAW, until, frame, zoom, id }) => {
+const TRACE = C.signal;
+
+const Loop: React.FC<{ d: string; at: number; draw?: number; until: number; frame: number; zoom: number }> = ({ d, at, draw = DRAW, until, frame, zoom }) => {
   if (frame < at) return null;
   const fade = 1 - ramp(frame, until, 6, EASE.out); // the previous loop clears as the next one starts
   if (fade <= 0.001) return null;
   const p = ramp(frame, at, draw, (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2));
-  const close = at + draw;
-  const flash = frame < close + 2 ? ramp(frame, close, 2, EASE.linear) : 1 - ramp(frame, close + 2, 6, EASE.out);
-  const w = (5 + 2.5 * flash) / zoom; // constant on screen
+  const w = 4.5 / zoom; // constant on screen
   const penOp = p > 0.01 && p < 0.985 ? 1 : 0;
   return (
     <svg style={{ position: 'absolute', left: 0, top: 0, width: 1440, height: 900, overflow: 'visible', opacity: fade }} viewBox="0 0 1440 900">
-      <defs>
-        <linearGradient id={`lg-${id}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor={C.gold} />
-          <stop offset="0.52" stopColor={C.coral} />
-          <stop offset="1" stopColor={C.violet} />
-        </linearGradient>
-      </defs>
-      <path d={d} fill="none" stroke={alpha('#000000', 0.45)} strokeWidth={w + 3 / zoom} strokeLinecap="round" strokeLinejoin="round"
+      <path d={d} fill="none" stroke={TRACE} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round"
         pathLength={1} strokeDasharray="1" strokeDashoffset={1 - p} />
-      <path d={d} fill="none" stroke={`url(#lg-${id})`} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round"
-        pathLength={1} strokeDasharray="1" strokeDashoffset={1 - p} style={{ filter: flash > 0.05 ? `drop-shadow(0 0 ${(6 * flash) / zoom}px ${alpha(C.gold, 0.8)})` : undefined }} />
       {penOp > 0 && (
-        <path d={d} fill="none" stroke="#FFF1E0" strokeWidth={w * 1.5} strokeLinecap="round" pathLength={1}
-          strokeDasharray="0.012 0.988" strokeDashoffset={0.012 - p} />
+        <path d={d} fill="none" stroke={TRACE} strokeWidth={w * 1.9} strokeLinecap="round" pathLength={1}
+          strokeDasharray="0.001 0.999" strokeDashoffset={0.001 - p} />
       )}
     </svg>
   );
@@ -144,17 +135,12 @@ export const S6Editing: React.FC = () => {
         <PageLayer src="pages/editor-ru.png" pageW={1440} pageH={900} cam={cam} anchor={ANCHOR}>
           {/* the editor continues past its left edge (the split tool sits at x 8) — hairlines fade into it */}
           <div style={{ position: 'absolute', left: -600, top: 0, width: 600, height: 900, background: EDITOR_EDGE }} />
-          <div style={{ position: 'absolute', left: 0, top: 0, width: 6, height: 900, background: `linear-gradient(90deg, ${EDITOR_EDGE}, ${alpha(EDITOR_EDGE, 0)})` }} />
-          <div style={{ position: 'absolute', left: -600, right: 0, top: 0, height: 50, background: `linear-gradient(${C.bg}, ${alpha(C.bg, 0)})` }} />
-          <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 30, background: `linear-gradient(${alpha(C.bg, 0)}, ${C.bg})` }} />
           {LOOPS.map((l, i) => (
-            <Loop key={i} d={l.d} at={l.at} draw={(l as { draw?: number }).draw} until={LOOPS[i + 1]?.at ?? 1e9} frame={frame} zoom={cam.zoom} id={`s6-${i}`} />
+            <Loop key={i} d={l.d} at={l.at} draw={(l as { draw?: number }).draw} until={LOOPS[i + 1]?.at ?? 1e9} frame={frame} zoom={cam.zoom} />
           ))}
         </PageLayer>
       </SpeedBlur>
       <Cursor x={cur.x} y={cur.y} size={48} opacity={intro} />
-      <Vignette strength={0.35} inner={0.5} cy={0.45} />
-      <Grain opacity={0.035} />
     </AbsoluteFill>
   );
 };

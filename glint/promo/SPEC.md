@@ -17,21 +17,33 @@ Skill repo (read-only reference): `/home/user/vincentwei1021/video-shotcraft` �
   `src/data/voiceover.json` (`sentences[].words[] {text,start,end}` in seconds). BGM =
   `public/audio/bgm-house-vibez.mp3` (Mixkit free license, House ~123 BPM) at low level under the voice
   (≈ −24 dB relative, i.e. volume ~0.10–0.14, fade in 0.5 s, fade out over the last 1.5 s). Optional synthesized
-  SFX (generated with ffmpeg, no third-party samples): soft UI click, airy whoosh, final sparkle chime.
+  SFX (generated with ffmpeg, no third-party samples): soft UI click, airy whoosh, a soft final chime on the logo's
+  focus lock (peaks ≈ −15 dBFS in the mix).
 - **Data safety**: all footage is Glint's own UI and synthetic content. No personal data.
 - **Truthfulness**: only show features Glint really has.
 
-## Stage 1 — visual direction (from Glint's own design system)
+## Stage 1 — visual direction (design language v2 «Studio instrument», `glint/DESIGN.md`)
 
-Tokens (from `glint/src/styles/tokens.css`):
-- bg `#0A0A0F`, surfaces `#111118` / `#17171F` / `#1E1E28`, hairline `rgba(255,255,255,.08)`
-- text `#EDEDF3`, secondary `#A1A1B5`, tertiary `#6B6B80`
-- **glint gradient** `linear-gradient(90deg,#FFD36E,#FF7A59,#B45CFF)` — only for the hero accents (key words,
-  active states, logo), never as wallpaper everywhere.
-- Type: **Inter** 600–800 for headlines/captions (tight tracking −0.02em), **Instrument Serif italic** for the
-  single emotional accent word per title (as on the landing: "that *shine*." → «которые *сияют*.»).
-- Motion personality: premium creative tool → entrances `Easing.bezier(0.16, 1, 0.3, 1)` (expo-out), main
-  duration ~18–24 f, overshoot ≤ 1.04, no squash; holds: logo ≥ 36 f, batch animations rest ≥ 15 f.
+The product was redesigned after the first cut (owner: v1 looked "too AI-made, template-like, neon"). The promo
+follows the same language as the product (`glint/src/styles/tokens.css`, `src/theme.ts` here):
+
+- **Surfaces**: graphite for app/footage shots — stage `#18181A`, panel `#202023`, line `#34343A`, text
+  `#ECECEE` / `#A3A3AA` / `#71717A`; paper for the brand end (S8, S9) — `#F6F6F4`, surface `#FFFFFF`, ink
+  `#111111` / `#55565A` / `#8B8C90`, rule `#E3E3DF`.
+- **Exactly two functional colors**: REC red `#E5322D` only for recording/live moments (S1 REC dot, S3 record
+  button + countdown dot, S9 logo dot); Signal blue (`#4C82FF` on graphite, `#2F6BFF` on light content) only
+  for selection/focus (S4 lock-on marks + readout, S6 traces, S7 selection rings). Nothing else is colored.
+- **Type**: Onest 400–700 for everything read (headlines 600–700, tracking −0.02…−0.035em); JetBrains Mono
+  400/500 for metadata — timecodes, resolutions, scales, labels (uppercase, letter-spacing 0.06–0.08em). Both
+  self-hosted with their Cyrillic subset (`public/fonts/`, metadata via `@remotion/google-fonts`).
+- **Hard rules** (checked per shot): no gradients in titles/captions/tags/rings, no glows/blooms/halos, no
+  sparkles/stars, no italic serif accent, no pill badges/chip rows/icon-chip trust rows, no neon; small radii
+  (3–8 px), 1 px hairlines, shadows only on floating layers (cursor, dialog); left-aligned grid on a 72 px
+  gutter for type; metadata is always true (e.g. «REC 00:00:02:00 · 1280×800 · без монтажа»,
+  «АВТОЗУМ 2.6× · 00:10.9» from `footage/autozoom-notes.json`, «9:16 1080×1920»).
+- Motion personality: calm and exact — entrances `Easing.bezier(0.16, 1, 0.3, 1)` (expo-out), main duration
+  ~18–24 f, overshoot ≤ 1.02, no squash; holds: logo ≥ 36 f, batch animations rest ≥ 15 f. No grain, no
+  vignette.
 - Deterministic rendering only (no Math.random / Date.now; seeded noise).
 - Safe zones for vertical social: keep important content within x 60–1020, y 180–1560 (TikTok/Reels UI covers
   the bottom ~360 px and the right ~120 px). Captions live at y ≈ 1330–1480.
@@ -44,9 +56,9 @@ Tokens (from `glint/src/styles/tokens.css`):
 | 2 | «Glint превращает обычную запись в видео, которое хочется досмотреть.» | core value | `data/before-after-slider-scrub` raw → Glint result |
 | 3 | «Нажимаете «Записать» и просто работаете.» | recording | `camera/crash-zoom-punch` onto the Record button + click ripple → countdown «3» |
 | 4 | «Автозум сам находит, где происходит действие, и плавно приближает камеру.» | auto-zoom | real Glint 9:16 export with auto-zoom + `effects/fui-hud-moves` (reticle-lock-on) |
-| 5 | «Красивый фон, рамка окна, тень и кружок с веб-камерой в один клик.» | styling | word-synced build-up of real Glint compositor stills (bg → chrome → shadow → webcam), chips pop on each spoken word |
+| 5 | «Красивый фон, рамка окна, тень и кружок с веб-камерой в один клик.» | styling | word-synced build-up of real Glint compositor stills (bg → chrome → shadow → webcam), a plain mono tag lands on each spoken word |
 | 6 | «Обрезаете лишнее, ускоряете скучные моменты, добавляете подписи.» | editing | `camera/cursor-flyover` over the real editor (timeline) + `ui-entrance/draw-svg-trace` circles on split / 2× / text |
-| 7 | «Экспорт в MP4 или GIF до 4K и вертикально, для Reels и TikTok.» | export | export dialog close-up, format chips pop on words, then landscape → vertical aspect morph |
+| 7 | «Экспорт в MP4 или GIF до 4K и вертикально, для Reels и TikTok.» | export | export dialog close-up, selection rings + a plain mono format line on the words, then landscape → vertical aspect morph |
 | 8 | «Бесплатно, без регистрации, и видео никуда не загружается: всё прямо в браузере.» | trust | `typography/blur-slide` three statements, each lands on its word |
 | 9 | «Glint. Записи экрана, которые сияют.» | brand | `outro/logo-shrink-wordmark-lockup`-style lockup; logo + wordmark + tagline, hold ≥ 36 f |
 
@@ -59,19 +71,20 @@ Shot boundaries lead the voice by ~4–6 frames. Word cue frame = round(word.sta
 
 | # | from–to (f) | Picture | Notes |
 |---|---|---|---|
-| 1 | 0–96 | Dark bg. The **raw recording** (`footage/raw-session.mp4`, playing, desaturated 60%, slightly dimmed, small, grey letterbox — deliberately boring) sits in the upper half. Kinetic type: «ХВАТИТ» huge (lead word zoom, 2.3× → settles) then «скучных записей экрана» assembles word by word under it, synced to the spoken words. | No captions (the type is the caption). |
-| 2 | 96–232 | Full-frame before/after: left = the same raw frame (`stills/before-raw.png` on flat grey), right = Glint result (`stills/after-9x16.png`). The split bar whips across then slow-sweeps (card timing), revealing Glint fully by ~f190; Glint logo glint-sparkles at the bar on «Glint». End on the full Glint look. | Captions on. |
-| 3 | 232–329 | Real recorder page (`pages/recorder-ru.png`, 2x) in a PageCam: start wide (page fitted to width), crash-zoom onto the «Начать запись» button on «Записать» (~f253), click ripple + soft click SFX, then a cut to the countdown (`pages/recorder-countdown-ru.png` or an animated «3 · 2 · 1» in Glint's style) on «просто работаете». | Captions on. |
-| 4 | 329–480 | `footage/glint-autozoom-9x16.mp4` (real Glint export of the RU landing, auto-zoom on) plays full-bleed from the Features grid at rest (out frame 232); reticle brackets fly in on «Автозум» and lock onto the «Автозум, который следует за действием» card on «находит» (chip «Автозум» pops in its top-centre slot), hold the lock with a slow anticipation push, then hand off to Glint's own 2.6× zoom, which starts on «плавно приближает» (out frame 329) and plays live to the cut — no freeze. | Captions on. |
-| 5 | 480–634 | Real Glint compositor stills, all 1080×1920, a different hero moment and background preset («mint») than S2: `stills/build-0-bare.png` → on «Красивый» the bare recording morphs (scale) into the inset window while presets flick behind it (`build-1-flick-citrus/ocean/berry.png`) and settle on «фон» (`build-1-bg.png`) → on «рамка окна» `build-2-chrome.png` → on «тень» `build-3-shadow.png` → on «кружок с веб-камерой» `build-4-webcam.png`; each later switch is a registered 3–4 f dissolve (content never doubles) with a tiny whole-frame pulse, and a chip (Фон / Рамка окна / Тень / Веб-камера) stacks in at the top on its word; on «в один клик» a cursor clicks and all chips merge into one ✓ pill, settled ≥14 f before the cut. | Captions on. |
-| 6 | 634–770 | Real editor (`pages/editor-ru.png`, 2x) — PageCam flyover along the timeline: on «Обрезаете» focus the «Разрезать» (split) tool in the timeline toolbar, on «ускоряете» the «2×» clip badge, on «подписи» the text track block; each focus gets a hand-drawn circle trace (draw-svg-trace) in the glint gradient. | Captions on. |
-| 7 | 770–935 | Export dialog close-up (`pages/export-ru.png`, 2x): chips «MP4», «GIF», «4K» pop on their words; on «вертикально» a Glint frame morphs from 16:9 (`stills/frame-16x9.png`) to 9:16 (`stills/frame-9x16.png`) with «Reels · TikTok» labels. | Captions on. |
-| 8 | 935–1120 | Dark bg with a faint glint glow. Three statements blur-slide in, each landing on its word: «Бесплатно», «Без регистрации», «Ничего не загружается» (with small line icons), then «Всё — прямо в браузере» as a browser-window outline wraps them. | No captions. |
-| 9 | 1120–1275 | Logo lockup: sparkle mark scales in with a single sheen, wordmark «Glint» on «Glint.» (~f1126), tagline «Записи экрана, которые *сияют*.» (italic serif gradient on «сияют») on its words; final hold ≥ 36 f; sparkle chime SFX on the logo. | No captions. |
+| 1 | 0–96 | Graphite stage. The **raw recording** (`footage/raw-session.mp4`, playing, desaturated, dimmed, no frame — deliberately boring) sits in the upper half with a mono metadata bar under it: «● REC 00:00:02:00 · 1280×800 · без монтажа» (timecode runs with the clip). Plain Onest 700, left-aligned: «Хватит» opens at 1.6× centred (lead word zoom) and settles into its slot, then «скучных» (dull grey) / «записей экрана» assemble word by word on the spoken words. | No captions (the type is the caption). |
+| 2 | 96–232 | Full-frame before/after: left = the raw frame (`stills/before-raw.png`), right = Glint result (`stills/after-9x16.png`). The divider is the landing's own slider (2–3 px white line, 1 px ink outline, small white grip with two ink hairlines) — whips across then slow-sweeps (card timing), revealing Glint fully by ~f190. Small mono labels «ДО 1280×800» / «ПОСЛЕ 1080×1920» in the top corners of their layers. End on the full Glint look. | Captions on. |
+| 3 | 232–329 | Real v2 recorder page (`pages/recorder-ru.png`, 2x) in a PageCam: start wide, crash-zoom onto the REC-red «Начать запись» button on «Записать» (~f253), neutral periphery dim, cursor click + one thin white ring + soft click SFX, then Glint's v2 countdown overlay (rgba(14,14,16,.97), mono «● ЗАПИСЬ НАЧНЁТСЯ ЧЕРЕЗ», white Onest 700 numerals «3 · 2 · 1», Esc hint, outlined «Отмена») on «просто работаете». | Captions on. |
+| 4 | 329–480 | `footage/glint-autozoom-9x16.mp4` (real Glint v2 export with auto-zoom) plays full-bleed from the section at rest; thin solid Signal-blue corner marks fly in on «Автозум» and lock onto the card Glint will zoom into on «находит», with a mono readout tag of Glint's own plan («АВТОЗУМ 2.6× · 00:10.9», from `autozoom-notes.json`); hold the lock with a slow anticipation push, then hand off to Glint's own zoom, which starts on «плавно приближает» and plays live to the cut — no freeze, no glow. | Captions on. |
+| 5 | 480–634 | Real Glint v2 compositor stills (1080×1920): `stills/build-0-bare.png` → on «Красивый» the bare recording morphs (scale) into the inset window while calm presets flick behind it (`build-1-flick-*.png`) and settle on «фон» (`build-1-bg.png`) → «рамка окна» `build-2-chrome.png` → «тень» `build-3-shadow.png` → «кружок с веб-камерой» `build-4-webcam.png`; registered 3–4 f dissolves with a tiny whole-frame pulse; a plain mono tag (solid graphite, 1 px hairline, radius 4) with the real setting stacks in on the left gutter on each word; on «в один клик» a cursor clicks and the tags collapse into one solid light tag «✓ В ОДИН КЛИК», settled ≥14 f before the cut. | Captions on. |
+| 6 | 634–770 | Real v2 editor (`pages/editor-ru.png`, 2x) — PageCam flyover along the timeline: on «Обрезаете» the «Разрезать» (split) tool, on «ускоряете» the «2×» clip badge, on «подписи» the text track block; each focus gets a traced loop in solid Signal blue (draw-svg-trace, steady hand, no gradient/glow). | Captions on. |
+| 7 | 770–935 | Export dialog close-up (`pages/export-ru.png`, 2x): solid Signal-blue selection rings on the real MP4 / GIF / 4K controls and a plain mono line «MP4 / GIF / 4K» landing on the words; on «вертикально» a Glint frame morphs from 16:9 (`stills/frame-16x9.png`) to 9:16 (`stills/frame-9x16.png`) with a mono tag «16:9 1920×1080 → 9:16 1080×1920» and plain «Reels · TikTok» labels. | Captions on. |
+| 8 | 935–1120 | Paper. A left-aligned spec list: mono label + Onest 700 statement per row, 1 px rules between rows — «ЦЕНА · 0 ₽ / Бесплатно», «АККАУНТ · НЕ НУЖЕН / Без регистрации», «НА СЕРВЕР · 0 МБ / Ничего не загружается» — each landing on its word; on «всё» a thin ink browser-window outline (radius 8) is traced around them, neutral chrome fades in, and «Всё — прямо в браузере» lands underneath. | No captions. |
+| 9 | 1120–1275 | Paper. New logo: the viewfinder's four corner brackets close from the frame corners onto the mark (focus lock, lands on «Glint.» ~f1130), the REC-red dot switches on and gives one quiet tally blink, lowercase «glint» (Onest 600) slides in; tagline «Записи экрана, которые сияют.» in plain Onest 600 on its words (left-aligned, «сияют.» in ink); final hold ≥ 36 f; soft chime + whoosh on the lock. | No captions. |
 
-Captions (shots 2–7): Reels-style chunks of 2–4 words from `voiceover.json`, Inter 800, 60–64 px, white with a
-soft dark shadow, current word highlighted with the glint gradient, quick 6 f pop-in per chunk. Keep within the
-safe zone. Never show the bracket tags (already removed from the JSON).
+Captions (shots 2–7): Reels-style chunks of 2–4 words from `voiceover.json`, Onest 700, 60 px, #ECECEE on a quiet
+solid graphite backing (radius 6, 1 px hairline, no blur/glow); the current word is marked by a solid light chip
+(#ECECEE) with near-black text — the same treatment in every shot, no gradients; quick 6 f fade/rise-in per chunk.
+Keep within the safe zone. Never show the bracket tags (already removed from the JSON).
 
 ## Stage 4 — assets (`public/`)
 
@@ -85,7 +98,8 @@ safe zone. Never show the bracket tags (already removed from the JSON).
 | `stills/build-0..4-*.png`, `stills/build-1-flick-*.png` | styling build-up (1080×1920) + preset flicks | Glint compositor |
 | `stills/frame-16x9.png`, `stills/frame-9x16.png` | aspect morph | Glint compositor |
 | `pages/recorder-ru.png`, `pages/recorder-countdown-ru.png`, `pages/editor-ru.png`, `pages/export-ru.png` | 2x UI screenshots (RU) + `pages/layout.json` bboxes | Playwright |
-| `brand/logo.svg` | Glint mark | glint/public/favicon.svg |
+| `brand/logo.svg` | Glint v2 mark (viewfinder + REC dot) | glint/public/favicon.svg |
+| `fonts/Onest-*.woff2`, `fonts/JetBrainsMono-*.woff2` | Onest / JetBrains Mono, latin + cyrillic (variable) | Google Fonts |
 
 ## Stage 7 — acceptance
 
