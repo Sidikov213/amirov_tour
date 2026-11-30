@@ -17,30 +17,31 @@ import { cue } from '../vo';
 const F0 = SHOTS.s5.from;
 const L = (w: string) => cue(w, F0) - F0;
 
-// bare recording → inset window (build-1-bg window: x 65–1015, y 664–1256; bare content: x 0–1080, y 622–1297;
-// both centred on 540,960 → a pure scale)
+// bare recording → inset window (v2 stills, padding 0.08: build-1-bg content x 86.4–993.6, y 676.5–1243.5;
+// bare content x 0–1080, y 622.5–1297.5; both centred on 540,960 → a pure scale)
 const MORPH = L('красивый');
 const MORPH_DUR = 10;
-const BARE = { y: 622, h: 675 };
-const BARE_SCALE = 950 / 1080;
+const BARE = { y: 622.5, h: 675 };
+const BARE_SCALE = 907.2 / 1080;
 
 type Layer = { src: string; at: number; fade: number; shiftPrev?: number; pulse?: boolean };
 const LAYERS: Layer[] = [
-  { src: 'stills/build-1-flick-citrus.png', at: MORPH, fade: 6 },
-  { src: 'stills/build-1-flick-ocean.png', at: MORPH + 5, fade: 2 },
-  { src: 'stills/build-1-flick-berry.png', at: MORPH + 9, fade: 2 },
+  // calm v2 presets flick behind the window (Студия → Сланец → Глина), settling on Шалфей
+  { src: 'stills/build-1-flick-studio.png', at: MORPH, fade: 6 },
+  { src: 'stills/build-1-flick-slate.png', at: MORPH + 5, fade: 2 },
+  { src: 'stills/build-1-flick-clay.png', at: MORPH + 9, fade: 2 },
   { src: 'stills/build-1-bg.png', at: L('фон') - 2, fade: 3, pulse: true },
-  { src: 'stills/build-2-chrome.png', at: L('рамка') - 3, fade: 4, shiftPrev: 18, pulse: true }, // title bar pushes content 18 px down
+  { src: 'stills/build-2-chrome.png', at: L('рамка') - 3, fade: 4, shiftPrev: 19.05, pulse: true }, // the macOS bar pushes content 19.05 px down
   { src: 'stills/build-3-shadow.png', at: L('тень') - 3, fade: 4, pulse: true },
   { src: 'stills/build-4-webcam.png', at: L('кружок') - 3, fade: 4, pulse: true },
 ];
 
 
-// real settings shown in the stills (filled from the capture notes; plain text, mono)
-const BG_NAME = 'studio';
-const CHROME_NAME = 'macOS';
-const SHADOW_VAL = '0.35';
-const CAM_VAL = '24 %';
+// the real settings in the stills (ASSETS_READY notes.looks), worded as Glint's RU inspector shows them
+const BG_NAME = 'Шалфей'; // preset «sage»
+const CHROME_NAME = 'macOS тёмное'; // chrome «macos-dark»
+const SHADOW_VAL = '50 %'; // frame shadow 0.5 (slider ×100, unit %)
+const CAM_VAL = '24 %'; // webcam size 0.24
 
 type Tag = { label: string; meta?: string; at: number };
 const TAGS: Tag[] = [
@@ -67,7 +68,7 @@ const TagView: React.FC<{ tag: Tag; style?: React.CSSProperties }> = ({ tag, sty
     }}
   >
     <span style={monoLabel(26, C.text)}>{tag.label}</span>
-    {tag.meta ? <span style={{ ...monoLabel(26, C.text3), textTransform: 'none', letterSpacing: '0.02em' }}>{tag.meta}</span> : null}
+    {tag.meta ? <span style={{ ...monoLabel(26, C.text2), textTransform: 'none', letterSpacing: '0.02em' }}>{tag.meta}</span> : null}
   </div>
 );
 

@@ -8,7 +8,7 @@ Config.setVideoImageFormat('jpeg');
 Config.setJpegQuality(95);
 Config.setConcurrency(3);
 // Delivery encode: limited-range yuv420p tagged BT.709 (players and platform re-encoders read it correctly),
-// CRF 16 so the dark glows/halos (S3, S8, S9) don't band; slower x264 preset for the same reason.
+// CRF 16 so the flat graphite fields and the footage gradients (slate/dune presets) do not band; slower x264 preset for the same reason.
 Config.setPixelFormat('yuv420p');
 Config.setColorSpace('bt709');
 Config.setCrf(16);

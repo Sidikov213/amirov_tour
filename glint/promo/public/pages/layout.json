@@ -1,5 +1,6 @@
 {
- "_about": "CSS-px bounding boxes {x,y,w,h} in page coordinates of a 1440x900 viewport. The PNGs are deviceScaleFactor 2 (2880x1800): multiply by 2 for image pixels.",
+ "_about": "v2 (redesigned Glint UI, RU). CSS-px bounding boxes {x,y,w,h} in page coordinates of a 1440x900 viewport. The PNGs are deviceScaleFactor 2 (2880x1800): multiply by 2 for image pixels.",
+ "version": 2,
  "viewport": {
   "w": 1440,
   "h": 900,
@@ -7,98 +8,136 @@
  },
  "recorder-ru.png": {
   "startButton": {
-   "x": 849,
-   "y": 640.3,
-   "w": 398,
-   "h": 48
+   "x": 868,
+   "y": 658.1,
+   "w": 236.1,
+   "h": 72
   },
   "micRow": {
-   "x": 849,
-   "y": 210.4,
-   "w": 398,
-   "h": 126.1
+   "x": 868,
+   "y": 219.2,
+   "w": 400,
+   "h": 122.1
   },
   "previewStage": {
    "x": 172,
-   "y": 201.4,
-   "w": 624,
-   "h": 390
-  }
+   "y": 218.2,
+   "w": 656,
+   "h": 421.3
+  },
+  "optionsColumn": {
+   "x": 868,
+   "y": 218.2,
+   "w": 400,
+   "h": 545.9
+  },
+  "settingsBlock": {
+   "x": 868,
+   "y": 489.1,
+   "w": 400,
+   "h": 145
+  },
+  "title": {
+   "x": 172,
+   "y": 88,
+   "w": 1096,
+   "h": 43.2
+  },
+  "_state": "setup view «Запись экрана»: microphone on (fake device, level meter live), camera off, system audio off, countdown 3, 30 fps, quality high; big round REC button «Начать запись» [Enter]; nothing hovered/focused"
  },
  "recorder-countdown-ru.png": {
   "countdownNumber3": {
-   "x": 606.7,
-   "y": 259.8,
-   "w": 226.5,
-   "h": 311.8
-  }
+   "x": 610.9,
+   "y": 263.5,
+   "w": 218.2,
+   "h": 306
+  },
+  "countdownTitle": {
+   "x": 626.3,
+   "y": 233.5,
+   "w": 187.4,
+   "h": 18
+  },
+  "countdownHint": {
+   "x": 608.7,
+   "y": 597.5,
+   "w": 222.6,
+   "h": 21
+  },
+  "_state": "countdown overlay (near-opaque #0E0E10): mono «● ЗАПИСЬ НАЧНЁТСЯ ЧЕРЕЗ», numeral «3» Onest 700 white (animation frozen at 420 ms = settled), hint «Нажмите [Esc], чтобы отменить» + «Отменить» button"
  },
  "editor-ru.png": {
   "previewCanvas": {
-   "x": 134,
-   "y": 80,
-   "w": 832,
-   "h": 520
+   "x": 124.5,
+   "y": 76,
+   "w": 851,
+   "h": 532
   },
   "cutMarker": {
-   "x": 747.2,
+   "x": 1104.5,
    "y": 746,
    "w": 28,
    "h": 69,
    "note": "cut between clip 1 and clip 2: diamond at the top of the video track + the gap between the two clip blocks"
   },
-  "cutX": 761.2,
+  "cutX": 1118.5,
   "splitTool": {
    "x": 8,
    "y": 687.5,
-   "w": 97.9,
+   "w": 96.6,
    "h": 26
   },
   "speedBadge2x": {
-   "x": 776.2,
+   "x": 1133.5,
    "y": 758,
-   "w": 24.6,
-   "h": 18
+   "w": 20,
+   "h": 16
   },
   "firstClip": {
    "x": 53,
    "y": 753,
-   "w": 707.2,
+   "w": 1064.5,
    "h": 58
   },
   "secondClip2x": {
-   "x": 762.2,
+   "x": 1119.5,
    "y": 753,
-   "w": 636.8,
+   "w": 279.4,
    "h": 58
   },
   "textTrackBlock": {
-   "x": 260.6,
+   "x": 447,
    "y": 853,
-   "w": 391.1,
+   "w": 246.9,
    "h": 24
   },
   "zoomTrackBlock": {
-   "x": 88.9,
+   "x": 705.5,
    "y": 819,
-   "w": 817.5,
+   "w": 200,
    "h": 24
   },
   "zoomTrackBlocks": [
    {
-    "x": 88.9,
+    "x": 705.5,
     "y": 819,
-    "w": 817.5,
+    "w": 200,
     "h": 24
    },
    {
-    "x": 1120.4,
+    "x": 905.4,
     "y": 819,
-    "w": 279.6,
+    "w": 101.2,
+    "h": 24
+   },
+   {
+    "x": 1282.3,
+    "y": 819,
+    "w": 98.8,
     "h": 24
    }
   ],
-  "playheadX": 443.1,
+  "playheadX": 565.5,
   "timelineToolbar": {
    "x": 0,
    "y": 681,
@@ -106,62 +145,62 @@
    "h": 40
   },
   "exportTopbarButton": {
-   "x": 1324,
-   "y": 9.5,
-   "w": 104,
+   "x": 1330.3,
+   "y": 7.5,
+   "w": 99.7,
    "h": 32
   },
-  "_state": "project «Демо Glint» 2560x1600 source (RU landing): clips 0–5.44 s @1x, 5.44–15.24 s @2x (output 10.34 s, cut at output 5.44 s); 2 auto-zooms found by Glint (1.4x, 2.6x); text overlay «Смотрите сюда» output 1.6–4.6 s; macOS dark chrome; 'glint' background; nothing selected; playhead 3.0 s; timeline fitted («Целиком»)"
+  "_state": "project «Glint — главная» 2560x1600 (the RU landing take): clip 1 = 0–10.8 s @1x, clip 2 = 10.8–16.5 s @2x (output 13.65 s, cut at output 10.8 s); 3 auto-zooms found by Glint (1.4x src 6.62–8.64, 2.6x src 8.64–9.67, 1.77x src 14.12–16.12); text «Добавляем строку в счёт» output 4–6.5 s (caption style); 'studio' background, v2 frame + macOS dark bar, watermark on; nothing selected; playhead 5.2 s; timeline fitted («Целиком»); inspector tab «Фон»"
  },
  "export-ru.png": {
   "dialog": {
    "x": 330,
-   "y": 171.5,
+   "y": 108,
    "w": 780,
-   "h": 557
+   "h": 595.3
   },
   "mp4Card": {
-   "x": 355,
-   "y": 272.8,
-   "w": 235.3,
-   "h": 68.6
+   "x": 351,
+   "y": 206.3,
+   "w": 240.7,
+   "h": 66.2
   },
   "webmCard": {
-   "x": 602.3,
-   "y": 272.8,
-   "w": 235.3,
-   "h": 68.6
+   "x": 599.7,
+   "y": 206.3,
+   "w": 240.7,
+   "h": 66.2
   },
   "gifCard": {
-   "x": 849.7,
-   "y": 272.8,
-   "w": 235.3,
-   "h": 68.6
+   "x": 848.3,
+   "y": 206.3,
+   "w": 240.7,
+   "h": 66.2
   },
   "segment4k": {
-   "x": 914.9,
-   "y": 390.4,
-   "w": 167.1,
+   "x": 917.3,
+   "y": 321.5,
+   "w": 168.7,
    "h": 26
   },
   "segment1080p": {
-   "x": 539.2,
-   "y": 390.4,
-   "w": 187.6,
+   "x": 536.7,
+   "y": 321.5,
+   "w": 190.3,
    "h": 26
   },
   "exportButton": {
-   "x": 615.2,
-   "y": 667.5,
-   "w": 164,
+   "x": 921.6,
+   "y": 642.3,
+   "w": 167.4,
    "h": 40
   },
   "watermarkRow": {
-   "x": 355,
-   "y": 513.4,
-   "w": 730,
+   "x": 351,
+   "y": 444.5,
+   "w": 738,
    "h": 63.1
   },
-  "_state": "MP4 selected, 1080p selected (4K enabled), 30 fps, quality High, watermark on, codecs H.264"
+  "_state": "MP4 selected, 1080p selected (4K enabled), 30 fps, quality «Высокое», watermark on, codecs H.264 · только видео; formats: true:MP4Открывается почти везде | false:WebMФайлы меньше, для веба | false:GIFДля документации, без звука"
  }
 }

@@ -1,22 +1,40 @@
 {
+ "version": 2,
  "file": "footage/glint-autozoom-9x16.mp4",
- "video": { "w": 1080, "h": 1920, "fps": 30, "codec": "H.264 High (yuvj420p, full range)", "duration": 15.233, "frames": 457, "audio": false },
- "madeWith": "Glint exportVideo (mp4, 1080p, 30 fps, quality high) in the real app (committed HEAD snapshot, served from a scratch copy); auto-zoom = Glint's own analysis of footage/raw-session.mp4 (2 segments found)",
- "source": "footage/raw-session.mp4 — RU landing (glint.locale=ru) recorded with Playwright/CDP screencast at 1280x800, 25 fps, 15.24 s: hero 0–7.68 s, hard cut (instant scroll) to the Features section at 7.68 s. The features «Автозум, который следует за действием» card's decorative CSS loop was held at its idle start for ~2.2 s after the cut (choreography of the source), so the card starts typing at ≈11.0 s.",
+ "video": { "w": 1080, "h": 1920, "fps": 30, "codec": "H.264 High (yuvj420p, full range)", "duration": 16.5, "frames": 495, "audio": false },
+ "madeWith": "Glint exportVideo (mp4, 1080p, 30 fps, quality high) in the redesigned app (live glint/ source, vite :5261); auto-zoom = Glint's own analysis (sensitivity 0.5, «Сбалансированно») of the take — 3 segments found, none edited",
+ "source": "the same take as footage/raw-session.mp4, imported as its 2560x1600 master (raw-session-2x, scratch only) so Glint's zooms stay sharp. The take: NEW RU landing at 1280x800 CSS px, device scale 2, captured frame by frame at exactly 30 fps on a virtual clock (no dropped/doubled frames), 16.5 s, no blank lead-in. Choreography: 0–3.0 s page top (headline «Запишите экран. Монтаж Glint сделает сам.», cursor glides onto «Начать запись», hover); 3.0–3.8 s eased scroll to the camera-monitor hero demo (monitor fills the viewport under the header); 3.8–11.3 s the hero demo (invoice app «Счёт № 0142», preset Туман) plays one loop from its overview: demo cursor walks to the line input (4.1–6.3), the demo's OWN 1.6× camera push onto the input (6.1–6.9 s, frames 183–207, part of the page), click 6.42, types «Выезд на замер» 6.65–8.35, price «4 000,00» 8.6–9.2, its caption «Зум следует за кликами» 6.6–9.6, demo camera pans to «Добавить» 9.8–10.6, click 10.35 → line added 10.66; 11.3–12.3 s eased scroll to «Что умеет Glint»; 12.55–13.55 cursor onto the «Автозум» item, 14.35–15.15 onto «Фон и рамка». The page cursor is parked in the right page margin (outside the monitor) during 3.25–12.55.",
  "project": {
-  "clip": "source 0–15.24 s @1x (no trim: the recording has no blank lead-in), so output t = source t",
-  "aspect": "9:16", "background": "aurora preset",
-  "frame": { "padding": 0.06, "radius": 0.026, "shadow": 0.6, "chrome": "macos-dark" },
+  "clip": "source 0–16.5 s @1x, output t = source t",
+  "aspect": "9:16", "background": "slate preset (gradient #4a5563 → #2e3640, 165°)",
+  "frame": { "padding": 0.08, "radius": 0.012, "shadow": 0.35, "chrome": "macos-dark" },
   "watermark": true, "webcam": false,
-  "camera": { "easing": "smooth", "transition": 0.8, "motionBlur": false }
+  "camera": { "easing": "smooth", "transition": 0.8, "motionBlur": false },
+  "layout": { "card": { "x": 86.4, "y": 657.45, "w": 907.2, "h": 605.1 }, "screenContent": { "x": 86.4, "y": 695.55, "w": 907.2, "h": 567 }, "chromeBar": 38.1, "scaleFromTakeCssPx": 0.70875, "note": "export px = (86.4 + x·0.70875, 695.55 + y·0.70875) for take CSS px (x,y) when the camera is at rest" }
  },
  "timesAreOutputSeconds": true,
- "cutToFeatures": { "t": 7.68, "frame30": 230.4 },
+ "scrollToMonitor": { "t": [3.0, 3.8], "frames30": [90, 114] },
+ "scrollToFeatures": { "t": [11.3, 12.3], "frames30": [339, 369] },
  "zooms": [
-  { "scale": 1.4, "focus": { "x": 0.71, "y": 0.4033 }, "auto": true, "outStart": 0.283, "outEnd": 7.667,
-    "seen": "1.4x push on the hero's live demo (RU Projects app)" },
-  { "scale": 2.6, "focus": { "x": 0.364, "y": 0.5654 }, "auto": true, "outStart": 10.95, "outEnd": 15.24,
-    "frames30": { "zoomInStart": 328.5, "fullyZoomed": 352.5, "zoomOutStart": 433.2, "atRest": 457 },
-    "seen": "2.6x push onto the «Автозум, который следует за действием» card's mini window as it starts typing; at rest (frames 231–328) the card is at x 83–533, y 955–1130 of the 1080x1920 frame" }
- ]
+  { "scale": 1.4, "focus": { "x": 0.3319, "y": 0.6586 }, "mode": "fixed", "auto": true, "outStart": 6.617, "outEnd": 8.642,
+    "frames30": { "zoomInStart": 199, "fullyZoomed": 223, "leavesForNext": 249 },
+    "seen": "push onto the hero demo's line input while «Выезд на замер» is typed (activity includes the demo's caption below, hence the modest 1.4×). Rides on top of the demo's own 1.6× push (frames 183–207)." },
+  { "scale": 2.6, "focus": { "x": 0.7187, "y": 0.4879 }, "mode": "fixed", "auto": true, "outStart": 8.642, "outEnd": 9.667,
+    "frames30": { "pushFrom1_4": 249, "fullyZoomed": 267, "zoomOutStart": 275, "atRest": 291 },
+    "seen": "tight 2.6× punch onto the price field as «4 000,00» is typed, with «Добавить» beside it (crisp: 2x source). Back at rest at 9.70 s (frame 291)." },
+  { "scale": 1.77, "focus": { "x": 0.2426, "y": 0.2856 }, "mode": "fixed", "auto": true, "outStart": 14.117, "outEnd": 16.117,
+    "frames30": { "zoomInStart": 424, "fullyZoomed": 448, "zoomOutStart": 461, "atRest": 484 },
+    "seen": "push onto the features list's first item «Автозум» (thumbnail + text) after the cursor rested on it" }
+ ],
+ "restTargetsAt5s": {
+  "_about": "export px (1080x1920 frame) with the camera at rest on the monitor (frames 114–198); verified by drawing on frame 165",
+  "monitorScreen": { "x": 129.6, "y": 755.8, "w": 820.8, "h": 461.4 },
+  "demoAppWindow": { "x": 226.0, "y": 789.8, "w": 628.0, "h": 392.7 },
+  "itemsCard": { "x": 257.9, "y": 873.4, "w": 411.1, "h": 247.4 },
+  "lineInput": { "x": 269.3, "y": 894.0, "w": 195.6, "h": 19.1 },
+  "priceField": { "x": 506.7, "y": 894.0, "w": 58.8, "h": 19.1 },
+  "addButton": { "x": 571.2, "y": 894.0, "w": 86.5, "h": 19.1 },
+  "addBar": { "x": 269.3, "y": 894.0, "w": 388.4, "h": 19.1, "note": "input + qty + price + «Добавить» row: where both Glint zooms land" }
+ },
+ "s4Suggestion": "monitor settled at frame 114; ~85 frames of rest (demo cursor walking to the input) before Glint's first push starts at frame 199 (fully 1.4× at 223), then the 2.6× punch 249→267, out 275→291. A 151-frame S4 starting at 114–120 ends inside the 2.6× punch / zoom-out."
 }

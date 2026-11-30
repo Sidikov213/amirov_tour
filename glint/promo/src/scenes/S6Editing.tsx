@@ -22,7 +22,12 @@ const ANCHOR = { x: 540, y: 990 };
 
 // targets (CSS px)
 const SPLIT = { x: ED.splitTool.x + ED.splitTool.w / 2, y: ED.splitTool.y + ED.splitTool.h / 2 };
-const EDITOR_EDGE = C.panel; // the editor's own timeline panel colour (graphite --panel): continues the page past x = 0
+// v2 editor's x = 0 column, top to bottom (CSS px): top bar, stage, timeline panel rows with 1 px hairlines
+const EDGE_BANDS = [
+  { y: 0, h: 47, c: C.panel }, { y: 47, h: 1, c: C.line }, { y: 48, h: 588, c: C.bg }, { y: 636, h: 1, c: C.line },
+  { y: 637, h: 43, c: C.panel }, { y: 680, h: 1, c: C.line }, { y: 681, h: 39, c: C.panel }, { y: 720, h: 1, c: C.line },
+  { y: 721, h: 25, c: C.panel }, { y: 746, h: 1, c: C.line }, { y: 747, h: 153, c: C.panel },
+];
 const SPEED = { x: ED.speedBadge2x.x + ED.speedBadge2x.w / 2, y: ED.speedBadge2x.y + ED.speedBadge2x.h / 2 };
 const TEXT = { x: ED.textTrackBlock.x + ED.textTrackBlock.w / 2, y: ED.textTrackBlock.y + ED.textTrackBlock.h / 2 };
 
@@ -58,7 +63,7 @@ const CUR_TARGETS = [
   { x: 560, y: 520 },
   { x: SPLIT.x + 30, y: SPLIT.y + 16 },
   { x: SPEED.x + 24, y: SPEED.y + 22 },
-  { x: TEXT.x + 120, y: TEXT.y + 6 },
+  { x: TEXT.x + ED.textTrackBlock.w / 2 - 20, y: TEXT.y + 6 },
 ];
 const cursorAt = (f: number) => {
   let { x, y } = CUR_TARGETS[0];
@@ -96,7 +101,7 @@ const loopPath = (cx: number, cy: number, rx: number, ry: number, seed: number) 
 const LOOPS = [
   { d: loopPath(SPLIT.x + 2, SPLIT.y, 66, 24, 1), at: 7, draw: 15 }, // closes before the camera leaves (24)
   { d: loopPath(SPEED.x + 1, SPEED.y, 30, 22, 2), at: L('ускоряете') + 1 },
-  { d: loopPath(TEXT.x, TEXT.y, 214, 30, 3), at: L('подписи') - 6 },
+  { d: loopPath(TEXT.x, TEXT.y, ED.textTrackBlock.w / 2 + 30, 30, 3), at: L('подписи') - 6 },
 ];
 const DRAW = 22;
 
@@ -133,8 +138,13 @@ export const S6Editing: React.FC = () => {
     <AbsoluteFill style={{ background: C.bg, overflow: 'hidden' }}>
       <SpeedBlur vx={a.x - b.x} vy={a.y - b.y} amount={0.09} max={8}>
         <PageLayer src="pages/editor-ru.png" pageW={1440} pageH={900} cam={cam} anchor={ANCHOR}>
-          {/* the editor continues past its left edge (the split tool sits at x 8) — hairlines fade into it */}
-          <div style={{ position: 'absolute', left: -600, top: 0, width: 600, height: 900, background: EDITOR_EDGE }} />
+          {/* the editor continues past its left edge (the split tool sits at x 8): its own bands and hairlines,
+              measured on the v2 screenshot's x = 0 column, extended to the left */}
+          {EDGE_BANDS.map((b, i) => (
+            <div key={i} style={{ position: 'absolute', left: -600, width: 600, top: b.y, height: b.h, background: b.c }} />
+          ))}
+          {/* …and the timeline panel continues below the page's bottom edge (no step to the stage colour) */}
+          <div style={{ position: 'absolute', left: -600, width: 2640, top: 900, height: 700, background: C.panel }} />
           {LOOPS.map((l, i) => (
             <Loop key={i} d={l.d} at={l.at} draw={(l as { draw?: number }).draw} until={LOOPS[i + 1]?.at ?? 1e9} frame={frame} zoom={cam.zoom} />
           ))}

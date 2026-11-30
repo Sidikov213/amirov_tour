@@ -19,9 +19,11 @@ import { cue } from '../vo';
 const F0 = SHOTS.s3.from;
 const L = (w: string) => cue(w, F0) - F0;
 const PAGE = { w: 1440, h: 900 };
-const BTN = layout['recorder-ru.png'].startButton; // CSS px
-const B = { x: BTN.x + BTN.w / 2, y: BTN.y + BTN.h / 2 };
-const BTN_R = 6; // v2 control radius (CSS px)
+const BTN = layout['recorder-ru.png'].startButton; // CSS px — v2: the big round REC button + its «Начать запись» label
+const B = { x: BTN.x + BTN.w / 2, y: BTN.y + BTN.h / 2 }; // camera centre: the whole call to action
+const REC = { x: BTN.x, y: BTN.y, d: BTN.h }; // the round REC button itself (72 CSS px circle at the bbox's left)
+const RC = { x: REC.x + REC.d / 2, y: REC.y + REC.d / 2 };
+const HOLE_PAD = 12; // spotlight hole around the call to action
 const PAGE_BG = C.bg; // recorder page background (graphite --app-bg) — the stage continues the page
 
 // ── crash-zoom timing (local frames) ──
@@ -59,7 +61,7 @@ const camAt = (f: number): { cam: Cam; anchor: { x: number; y: number } } => {
 
 // cursor (page space): glides from the preview stage to the button on «Нажимаете»
 const P0 = { x: 610, y: 455 };
-const P1 = { x: B.x + 78, y: B.y + 8 };
+const P1 = { x: RC.x + 12, y: RC.y + 14 }; // tip rests on the red button
 const cursorAt = (f: number) => {
   const u = ramp(f, 2, WIND - 1, EASE.swift);
   const dx = P1.x - P0.x, dy = P1.y - P0.y;
@@ -89,23 +91,23 @@ const World: React.FC<{ f: number; frame: number; overlay: number }> = ({ f, fra
       cam={cam}
       anchor={anchor}
     >
-      {/* spotlight: periphery pressed down around the button (card "点名") — a plain neutral dim */}
+      {/* spotlight: periphery pressed down around the call to action (card "点名") — a plain neutral dim */}
       {focus > 0.001 && (
         <div
           style={{
-            position: 'absolute', left: BTN.x, top: BTN.y, width: BTN.w, height: BTN.h, borderRadius: BTN_R,
-            boxShadow: `0 0 0 3000px rgba(17,17,17,${(0.55 * focus).toFixed(3)})`,
+            position: 'absolute', left: BTN.x - HOLE_PAD, top: BTN.y - HOLE_PAD, width: BTN.w + 2 * HOLE_PAD, height: BTN.h + 2 * HOLE_PAD,
+            borderRadius: 8, boxShadow: `0 0 0 3000px rgba(17,17,17,${(0.55 * focus).toFixed(3)})`,
           }}
         />
       )}
-      {/* the real button, re-cut from the same texture so it can be pressed */}
+      {/* the real round REC button, re-cut from the same texture so it can be pressed */}
       <div
         style={{
-          position: 'absolute', left: BTN.x, top: BTN.y, width: BTN.w, height: BTN.h, borderRadius: BTN_R, overflow: 'hidden',
-          transform: `scale(${(1 - 0.03 * press).toFixed(4)})`, filter: press > 0.01 ? `brightness(${(1 - 0.12 * press).toFixed(3)})` : undefined,
+          position: 'absolute', left: REC.x, top: REC.y, width: REC.d, height: REC.d, borderRadius: REC.d / 2, overflow: 'hidden',
+          transform: `scale(${(1 - 0.05 * press).toFixed(4)})`, filter: press > 0.01 ? `brightness(${(1 - 0.12 * press).toFixed(3)})` : undefined,
         }}
       >
-        <Img src={staticFile('pages/recorder-ru.png')} style={{ position: 'absolute', left: -BTN.x, top: -BTN.y, width: PAGE.w, height: PAGE.h }} />
+        <Img src={staticFile('pages/recorder-ru.png')} style={{ position: 'absolute', left: -REC.x, top: -REC.y, width: PAGE.w, height: PAGE.h }} />
       </div>
     </PageLayer>
   );

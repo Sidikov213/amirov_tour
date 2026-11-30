@@ -57,7 +57,7 @@ export const S7Export: React.FC = () => {
   const cw = mix(900, 500, m);
   const ch = mix(506, 889, m);
   const cy = 700;
-  const xf = ramp(frame, MORPH0 + 7, 9, EASE.linear); // stills cross-dissolve mid-morph
+  const xf = ramp(frame, MORPH0 + 10, 4, EASE.linear); // stills cross-dissolve at the morph's midpoint (short: two framings never ghost for long)
   const labels = [
     { text: 'Reels', at: L('reels') - 6 },
     { text: 'TikTok', at: L('tiktok') - 6 }, // settles 15 f before the cut

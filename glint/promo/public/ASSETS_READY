@@ -1,93 +1,138 @@
 {
  "ready": true,
- "createdBy": "asset capture (SPEC stage 4)",
+ "version": 2,
+ "createdBy": "asset capture v2 (redesigned Glint «Studio instrument», RU UI) — scripts in promo/scripts/capture/",
  "files": {
+  "footage/raw-session.mp4": {
+   "bytes": 2060972,
+   "w": 1280,
+   "h": 800,
+   "fps": 30.0,
+   "frames": 495,
+   "duration": 16.5
+  },
   "footage/glint-autozoom-9x16.mp4": {
-   "bytes": 6219356,
+   "bytes": 5600155,
    "w": 1080,
-   "h": 1920
+   "h": 1920,
+   "fps": 30.0,
+   "frames": 495,
+   "duration": 16.5
   },
   "footage/autozoom-notes.json": {
-   "bytes": 3367
+   "bytes": 4876
   },
   "stills/before-raw.png": {
-   "bytes": 325445,
+   "bytes": 212341,
    "w": 1080,
    "h": 1920
   },
   "stills/after-9x16.png": {
-   "bytes": 2580619,
+   "bytes": 1417400,
    "w": 1080,
    "h": 1920
   },
   "stills/build-0-bare.png": {
-   "bytes": 486435,
+   "bytes": 271767,
+   "w": 1080,
+   "h": 1920
+  },
+  "stills/build-1-flick-studio.png": {
+   "bytes": 1348170,
+   "w": 1080,
+   "h": 1920
+  },
+  "stills/build-1-flick-slate.png": {
+   "bytes": 1322597,
+   "w": 1080,
+   "h": 1920
+  },
+  "stills/build-1-flick-clay.png": {
+   "bytes": 1400401,
    "w": 1080,
    "h": 1920
   },
   "stills/build-1-bg.png": {
-   "bytes": 2520800,
+   "bytes": 1327202,
    "w": 1080,
    "h": 1920
   },
   "stills/build-2-chrome.png": {
-   "bytes": 2470061,
+   "bytes": 1306180,
    "w": 1080,
    "h": 1920
   },
   "stills/build-3-shadow.png": {
-   "bytes": 2533899,
+   "bytes": 1315007,
    "w": 1080,
    "h": 1920
   },
   "stills/build-4-webcam.png": {
-   "bytes": 2574411,
+   "bytes": 1326653,
    "w": 1080,
    "h": 1920
   },
   "stills/frame-16x9.png": {
-   "bytes": 1566644,
+   "bytes": 1143595,
    "w": 1920,
    "h": 1080
   },
   "stills/frame-9x16.png": {
-   "bytes": 2508480,
+   "bytes": 1356805,
    "w": 1080,
    "h": 1920
   },
   "pages/recorder-ru.png": {
-   "bytes": 1286364,
+   "bytes": 697046,
    "w": 2880,
    "h": 1800
   },
   "pages/recorder-countdown-ru.png": {
-   "bytes": 753016,
+   "bytes": 282532,
    "w": 2880,
    "h": 1800
   },
   "pages/editor-ru.png": {
-   "bytes": 2059698,
+   "bytes": 1911351,
    "w": 2880,
    "h": 1800
   },
   "pages/export-ru.png": {
-   "bytes": 1069078,
+   "bytes": 1048134,
    "w": 2880,
    "h": 1800
   },
   "pages/layout.json": {
-   "bytes": 2914
+   "bytes": 4253
+  },
+  "brand/logo.svg": {
+   "bytes": 295
   }
  },
+ "removed": [
+  "stills/build-1-flick-citrus.png",
+  "stills/build-1-flick-ocean.png",
+  "stills/build-1-flick-berry.png"
+ ],
+ "renamed": {
+  "stills/build-1-flick-citrus.png": "stills/build-1-flick-studio.png",
+  "stills/build-1-flick-ocean.png": "stills/build-1-flick-slate.png",
+  "stills/build-1-flick-berry.png": "stills/build-1-flick-clay.png",
+  "_note": "v1 neon preset ids no longer exist; S5 LAYERS must point to the new names (same order: studio → slate → clay, settle on build-1-bg = sage)"
+ },
  "notes": {
-  "stillsMoment": "before-raw / after-9x16 / build-0..4 = raw-session source t = 6.0 s; before-raw content rect (65,683,950x594) is pixel-aligned with the screen content of after-9x16 and build-1..4 (padding 0.06, chrome bar) for a clean slider reveal",
-  "looks": "after-9x16 & build-1..4: glint preset, padding 0.06, radius 0.026, shadow 0.6, macos-dark, webcam bubble = landing hero presenter avatar (Glint compositor, customPosition 0.79,0.62, size 0.24); watermark only on after-9x16. frame-16x9 / frame-9x16: aurora preset, source t = 9.6 s (Features grid), watermark on. glint-autozoom-9x16.mp4: aurora preset, macos-dark, shadow 0.6, watermark on, no webcam",
-  "pages": "1440x900 viewport @2x (2880x1800). layout.json boxes are CSS px; ×2 for image px",
+  "take": "raw-session.mp4 = NEW RU landing, 1280x800, 30 fps exactly (495 frames, 16.5 s), H.264 High yuv420p tv-range, no blank frames. Captured at device scale 2 frame by frame on a virtual clock (page rAF/performance.now/CSS transitions advanced 1/30 s per frame). 0–3.0 s page top (headline, cursor onto «Начать запись», hover); 3.0–3.8 scroll to the hero camera-monitor demo; 3.8–11.3 the invoice demo types «Выезд на замер» + «4 000,00» and adds the line; 11.3–12.3 scroll to «Что умеет Glint»; cursor over «Автозум» then «Фон и рамка». S1 startFrom=60 shows the page top + the scroll.",
+  "stillsMoment": "before-raw / after-9x16 = take t 2.4 s (page top, cursor resting on «Начать запись»). build-0..4 + flicks = t 5.0 s (monitor overview, demo invoice). frame-16x9 / frame-9x16 = t 13.8 s (features list, cursor on «Автозум»). before-raw = the raw frame on flat graphite #28282C in exactly after-9x16 screen-content rect (86.4, 695.55, 907.2 x 567 px) — pixel-aligned (mean abs diff 0.5/255 inside the rect).",
+  "looks": "All v2 frames: padding 0.08, radius 0.012, macOS dark bar (chrome bar 38.1 px), mono «Made with Glint» watermark only on after-9x16 / frame-* / the export video. after-9x16: «dune» preset, shadow 0.35, webcam bubble (circle, size 0.24, centre 0.80,0.655, mirror off, white 0.004 border) = the landing hero presenter avatar (new v2 drawAvatar). build-1..4: «sage» preset; build-1 has no bar (content y 676.5), build-2..4 add the bar (content y 695.55 → +19.05 px shift), build-3/4 shadow 0.5 (a touch above the 0.35 default so the step reads), build-4 adds the bubble. build-0-bare: the raw frame full width on black (content 0,622.5,1080x675 — same as v1). frame-9x16 / frame-16x9: «slate» preset, shadow 0.35, bubble (16:9: bottom-right corner, size 0.22 — the watermark moves to bottom-left there, Glint behaviour). glint-autozoom-9x16.mp4: «slate», v2 default frame (shadow 0.35), macOS dark bar, watermark on, no webcam.",
+  "autozoom": "Glint found 3 auto-zooms (sensitivity 0.5; 0.2–0.5 give the same three): 1.4× out 6.617–8.642 (frames: push 199→223, holds to 249), 2.6× out 8.642–9.667 (push 249→267, out 275→291 = at rest 9.70 s), 1.77× out 14.117–16.117 (push 424→448, out 461→484). Monitor at rest frames 114–198. Details + rest-frame target rects in footage/autozoom-notes.json.",
+  "pages": "1440x900 viewport @2x (2880x1800). layout.json boxes are CSS px; ×2 for image px; same keys as v1 (+ a few extra: optionsColumn, settingsBlock, title, countdownTitle, countdownHint, version). Verified by drawing every box on its PNG.",
+  "brand": "brand/logo.svg = glint/public/favicon.svg (v2 viewfinder mark: four corner brackets #F6F6F4 on #111 rounded square, solid REC-red dot #EF3B36).",
   "caveats": [
-   "raw-session.mp4 frames 0–12 (0–0.52 s) are blank white; the Glint export and editor project trim them",
-   "editor preview at playhead 3.0 s is inside the first 1.4x auto-zoom (zoomed-in preview)",
-   "countdown hint reads «Нажмите [Esc] , чтобы отменить» (Glint UI puts a gap before the comma) — crop to the numeral if shown large",
-   "the recorded landing in raw-session is the English UI; all Glint app screenshots are Russian"
+   "the hero demo inside the take has its own 1.6× camera push (6.1–6.9 s) and its own caption «Зум следует за кликами» (6.6–9.6 s) — part of the real landing; Glint's first zoom (1.4×) rides on top of the demo push",
+   "the page cursor is a small DOM arrow driven by the real Playwright mouse (headless captures never draw the OS cursor); it is parked in the right page margin while the demo plays (the demo draws its own cursor)",
+   "countdown hint still renders «Нажмите [Esc] , чтобы отменить» (Glint UI flex gap before the comma) — crop to the numeral if shown large",
+   "editor preview at playhead 5.2 s shows the overview with the text callout «Добавляем строку в счёт» (no zoom); the two auto-zoom blocks sit at 6.6–9.7 s, the cut at 10.8 s, the 2× clip after it",
+   "the 2560x1600 master of the take (Glint project source) is kept in the scratch dir only, not in public/"
   ]
  }
 }
