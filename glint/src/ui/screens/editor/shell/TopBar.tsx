@@ -3,8 +3,10 @@
  * shortcuts help, inspector toggle (narrow screens) and the primary Export button.
  */
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { ArrowLeft, CircleAlert, CircleCheck, Download, Keyboard, Moon, PanelRightClose, PanelRightOpen, Pencil, Redo2, Settings2, Sun, Undo2 } from 'lucide-react';
+import { ArrowLeft, CircleAlert, Download, Keyboard, Moon, PanelRightClose, PanelRightOpen, Pencil, Redo2, Settings2, Sun, Undo2 } from 'lucide-react';
 import { useEditor } from '../../../../state/editorStore';
+import { formatTime } from '../../../../core/timeline';
+import { screenSizeOf } from '../../../../core/export/sizing';
 import { useEditorUI } from '../../../../app/uiStore';
 import { navigate } from '../../../../app/router';
 import { useT } from '../../../../i18n';
@@ -38,12 +40,13 @@ export function TopBar({ minimal, inspectorOpen, onToggleInspector }: TopBarProp
           }}
           aria-label={t('editor.backToLibraryLogo')}
         >
-          <Logo size={22} />
+          <Logo size={20} />
         </a>
         {!minimal && (
           <>
             <span className="ed-topbar__divider" aria-hidden="true" />
             <ProjectName />
+            <SourceMeta />
             <SaveStatus />
           </>
         )}
@@ -110,6 +113,24 @@ function DisplayPrefs() {
         />
       </div>
     </Popover>
+  );
+}
+
+/** Source facts in mono: "1920 × 1080 · 0:12.4" (a screenshot shows its size only). */
+function SourceMeta() {
+  const t = useT();
+  // Select primitives: screenSizeOf() builds a new object on every call.
+  const w = useEditor((s) => (s.project ? screenSizeOf(s.project).w : 0));
+  const h = useEditor((s) => (s.project ? screenSizeOf(s.project).h : 0));
+  const kind = useEditor((s) => s.project?.kind);
+  const duration = useEditor((s) => s.duration);
+  if (w <= 0 || h <= 0) return null;
+  const dims = `${w} × ${h}`;
+  const text = kind === 'video' ? `${dims} · ${formatTime(duration, duration < 60)}` : dims;
+  return (
+    <span className="ed-topbar__meta" title={t('editor.sourceMeta')}>
+      {text}
+    </span>
   );
 }
 
@@ -241,8 +262,7 @@ function SaveStatus() {
   return (
     <Tooltip content={hint} side="bottom">
       <span className={cx('ed-save', `ed-save--${status}`)} role="status" aria-live="polite" tabIndex={0}>
-        {status === 'saving' && <span className="ed-save__dot" aria-hidden="true" />}
-        {status === 'saved' && <CircleCheck className="ed-save__icon" aria-hidden="true" />}
+        {status !== 'error' && <span className="ed-save__dot" aria-hidden="true" />}
         {status === 'error' && <CircleAlert className="ed-save__icon" aria-hidden="true" />}
         <span className="ed-save__label">{label}</span>
       </span>

@@ -2,9 +2,11 @@
  * Hero demo engine: the REAL Glint compositor + camera rendering a synthetic recording in a loop.
  * Framework-free; HeroDemo.tsx owns the DOM wiring (resize, visibility, reduced motion, locale).
  *
- * Per frame: blit the cached app base + paint its moving parts → draw the avatar → cameraAt() →
- * Compositor.render(). At each loop boundary the background preset changes and the last frame of the
- * previous loop cross-fades out (a snapshot drawn on top with decreasing alpha).
+ * Per frame: blit the cached app base + paint its moving parts → cameraAt() →
+ * Compositor.render(). At each loop boundary the background preset changes (calm presets only) and the
+ * last frame of the previous loop cross-fades out (a snapshot drawn on top with decreasing alpha).
+ * After every drawn frame `onFrame` reports the loop time and the camera zoom, so the page can show a
+ * truthful timecode / zoom readout under the canvas.
  *
  * Cost control (a marketing animation must stay cheap, also without GPU raster): frames are drawn at
  * most 30 times a second, the backing store is capped at 1.5× DPR, and the fake app is painted only as
@@ -20,13 +22,12 @@ import { defaultSettings } from '../../../../core/defaults';
 import {
   APP_H,
   APP_W,
-  AVATAR_SIZE,
-  drawAvatar,
   drawBase,
   drawFrame,
   drawNewRowSprite,
   drawRowsSprite,
   FOCUS,
+  loadSceneFonts,
   LOOP,
   newRowSpriteSize,
   rowsSpriteSize,
@@ -34,10 +35,23 @@ import {
   type DemoTexts,
 } from './scene';
 
-/** Background presets shown, one per loop (vivid first impressions, then variety). */
-export const DEMO_PRESETS = ['glint', 'aurora', 'dusk', 'sunset', 'candy', 'ocean', 'midnight', 'peach', 'neon', 'mint'].filter((id) =>
-  BACKGROUND_PRESETS.some((p) => p.id === id),
-);
+/** Background presets shown, one per loop: quiet, low-saturation looks only (DESIGN.md §6). */
+const CALM_PRESETS = ['studio', 'fog', 'sage', 'dune', 'slate'];
+export const DEMO_PRESETS: string[] = (() => {
+  const ids = CALM_PRESETS.filter((id) => BACKGROUND_PRESETS.some((p) => p.id === id));
+  return ids.length ? ids : BACKGROUND_PRESETS.slice(0, 1).map((p) => p.id);
+})();
+const FIRST_PRESET = DEMO_PRESETS[0] ?? 'studio';
+
+/** What the monitor bar under the canvas shows for the frame that was just drawn. */
+export interface DemoFrameInfo {
+  /** Loop time, seconds. */
+  t: number;
+  /** Camera zoom factor (1 = no zoom). */
+  zoom: number;
+  /** Frames per second the engine is drawing at (30, or 24 in low-power mode). */
+  fps: number;
+}
 
 export interface DemoCopy {
   app: DemoTexts;
@@ -47,6 +61,8 @@ export interface DemoCopy {
 
 export interface DemoEngineOptions {
   onPresetChange?: (presetId: string) => void;
+  /** Called after every drawn frame (also for the reduced-motion still). Keep it cheap. */
+  onFrame?: (info: DemoFrameInfo) => void;
 }
 
 const ZOOMS: ZoomSegment[] = [
@@ -56,7 +72,7 @@ const ZOOMS: ZoomSegment[] = [
 ];
 
 /** Frame shown for prefers-reduced-motion (everything visible, camera at rest). */
-const STATIC_T = 6.6;
+export const STATIC_T = 6.6;
 const FADE = 0.9;
 const MAX_DPR = 1.5;
 const FPS = 30;
@@ -83,8 +99,9 @@ function demoSettings(presetId: string, chromeTitle: string): ProjectSettings {
   const preset = getPreset(presetId) ?? BACKGROUND_PRESETS[0];
   s.aspect = '16:9';
   if (preset) s.background = preset.background;
-  s.frame = { ...s.frame, padding: 0.072, radius: 0.02, shadow: 0.75, chrome: 'macos-light', chromeTitle };
-  s.webcam = { ...s.webcam, enabled: true, shape: 'circle', size: 0.21, corner: 'bottom-right', margin: 0.045, mirror: false, shrinkOnZoom: true };
+  s.frame = { ...s.frame, padding: 0.075, radius: 0.014, shadow: 0.35, borderWidth: 0, chrome: 'none', chromeTitle };
+  // No camera bubble here: a drawn presenter would be an illustration, and the hero shows only real output.
+  s.webcam = { ...s.webcam, enabled: false };
   s.camera = { easing: 'smooth', transition: 0.8, motionBlur: false };
   s.watermark = false;
   return s;
@@ -101,8 +118,6 @@ export class DemoEngine {
   private readonly base = makeCanvas(APP_W * SS, APP_H * SS);
   private readonly rows = makeCanvas(rowsSpriteSize(SS).w, rowsSpriteSize(SS).h);
   private readonly newRow = makeCanvas(newRowSpriteSize(SS).w, newRowSpriteSize(SS).h);
-  private readonly cam = makeCanvas(AVATAR_SIZE, AVATAR_SIZE);
-  private readonly camCtx: CanvasRenderingContext2D;
   private fade: HTMLCanvasElement | null = null;
   private fadeStart = -1;
 
@@ -128,23 +143,24 @@ export class DemoEngine {
   private reduced = false;
   private disposed = false;
   private readonly onPresetChange?: (id: string) => void;
+  private readonly onFrame?: (info: DemoFrameInfo) => void;
+  private readonly info: DemoFrameInfo = { t: 0, zoom: 1, fps: FPS };
 
   /** Throws when Canvas2D is unavailable (caller hides the demo). */
   constructor(canvas: HTMLCanvasElement, copy: DemoCopy, opts: DemoEngineOptions = {}) {
     const ctx = canvas.getContext('2d', { alpha: false });
     const srcCtx = this.src.getContext('2d', { alpha: false });
-    const camCtx = this.cam.getContext('2d', { alpha: false });
-    if (!ctx || !srcCtx || !camCtx) throw new Error('Canvas 2D is not available');
+    if (!ctx || !srcCtx) throw new Error('Canvas 2D is not available');
     this.canvas = canvas;
     this.ctx = ctx;
     this.srcCtx = srcCtx;
-    this.camCtx = camCtx;
     this.copy = copy;
     this.onPresetChange = opts.onPresetChange;
-    this.settings = demoSettings(DEMO_PRESETS[0] ?? 'glint', copy.chromeTitle);
+    this.onFrame = opts.onFrame;
+    this.settings = demoSettings(FIRST_PRESET, copy.chromeTitle);
     this.rebuildContent();
-    // Inter may still be loading: redraw the cached text layers (and overlay sprites) once it is in.
-    void preloadRenderFonts().then(() => {
+    // The UI font may still be loading: redraw the cached text layers (and overlay sprites) once it is in.
+    void Promise.all([preloadRenderFonts(), loadSceneFonts()]).then(() => {
       if (!this.disposed) {
         this.rebuildContent();
         this.renderNow();
@@ -197,7 +213,7 @@ export class DemoEngine {
 
   setCopy(copy: DemoCopy): void {
     this.copy = copy;
-    this.settings = demoSettings(DEMO_PRESETS[this.presetIndex] ?? 'glint', copy.chromeTitle);
+    this.settings = demoSettings(DEMO_PRESETS[this.presetIndex] ?? FIRST_PRESET, copy.chromeTitle);
     this.rebuildContent();
     this.renderNow();
   }
@@ -219,7 +235,12 @@ export class DemoEngine {
   }
 
   get presetId(): string {
-    return DEMO_PRESETS[this.presetIndex] ?? 'glint';
+    return DEMO_PRESETS[this.presetIndex] ?? FIRST_PRESET;
+  }
+
+  /** Frames per second the engine draws at right now. */
+  get fps(): number {
+    return this.lowPower ? LOW_FPS : FPS;
   }
 
   dispose(): void {
@@ -239,16 +260,19 @@ export class DemoEngine {
     if (r) drawRowsSprite(r, this.copy.app);
     if (n) drawNewRowSprite(n, this.copy.app);
     // New overlay objects → the compositor builds fresh text sprites (its cache is keyed by identity).
-    const o1 = createOverlayAt(1.6, LOOP, this.copy.callouts[0]);
-    o1.end = 4.6;
-    o1.position = { x: 0.5, y: 0.87 };
-    o1.size = 0.036;
-    const o2 = createOverlayAt(8.4, LOOP, this.copy.callouts[1]);
-    o2.start = 8.4;
-    o2.end = 10.4;
-    o2.position = { x: 0.5, y: 0.87 };
-    o2.size = 0.036;
-    this.overlays = [o1, o2];
+    // Plain dark captions (the compositor's 'caption' style), the way most people annotate a demo.
+    const callout = (start: number, end: number, text: string) => {
+      const o = createOverlayAt(start, LOOP, text);
+      o.start = start;
+      o.end = end;
+      o.style = 'caption';
+      o.color = '#ffffff';
+      o.background = '#18191b';
+      o.position = { x: 0.5, y: 0.885 };
+      o.size = 0.032;
+      return o;
+    };
+    this.overlays = [callout(1.6, 4.6, this.copy.callouts[0]), callout(8.4, 10.4, this.copy.callouts[1])];
   }
 
   private running(): boolean {
@@ -330,7 +354,6 @@ export class DemoEngine {
     const layout = this.layout;
     if (!layout) return;
     drawFrame(this.srcCtx, t, this.copy.app, { base: this.base, rows: this.rows, newRow: this.newRow });
-    drawAvatar(this.camCtx, t);
     const camera = still ? IDENTITY_CAMERA : cameraAt(ZOOMS, t, this.settings.camera);
     let overlays: ActiveOverlay[];
     if (still) {
@@ -346,12 +369,16 @@ export class DemoEngine {
       {
         screen: this.src,
         screenSize: { w: this.src.width, h: this.src.height },
-        webcam: this.cam,
-        webcamSize: { w: AVATAR_SIZE, h: AVATAR_SIZE },
       },
       { camera, overlays, time: t },
       layout,
     );
+    if (this.onFrame) {
+      this.info.t = t;
+      this.info.zoom = camera.scale;
+      this.info.fps = this.fps;
+      this.onFrame(this.info);
+    }
     if (this.fade && this.fadeStart >= 0 && !still) {
       const k = (now - this.fadeStart) / 1000 / FADE;
       if (k < 1) {

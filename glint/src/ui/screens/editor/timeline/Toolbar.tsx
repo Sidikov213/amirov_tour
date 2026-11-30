@@ -13,7 +13,6 @@ import {
   Plus,
   RotateCcw,
   Scissors,
-  Sparkles,
   Trash2,
   Type,
   Volume2,
@@ -25,6 +24,7 @@ import { MAX_SPEED, MIN_CLIP_DURATION, clampSpeed, clipIndexAtOutput } from '../
 import { useEditor } from '../../../../state/editorStore';
 import { useT } from '../../../../i18n';
 import { Button, Divider, IconButton, Menu, Slider, Spinner, Tooltip, cx, type MenuItem } from '../../../kit';
+import { AutoGlyph } from '../shell/AutoMark';
 import { addTextAt, addZoomAt, targetClip } from './actions';
 import { formatSpeed } from './format';
 import { MAX_PPS, ppsToSlider, sliderToPps, useView } from './view';
@@ -267,7 +267,7 @@ export const TimelineToolbar = memo(function TimelineToolbar() {
                 <Button
                   size="sm"
                   variant="ghost"
-                  icon={<Sparkles className="tl-sparkle" />}
+                  icon={<AutoGlyph size={14} className="tl-autoglyph" />}
                   iconRight={<ChevronDown className="tl-chevron" />}
                   className={cx('tl-tool', 'tl-auto', azStatus === 'error' && 'is-error')}
                   aria-label={t('timeline.autoZoom')}

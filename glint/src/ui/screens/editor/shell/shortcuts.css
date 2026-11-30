@@ -16,7 +16,13 @@
 }
 
 .ed-keys__title {
-  margin-bottom: var(--space-8);
+  margin: 0 0 var(--space-6);
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .ed-keys__list {
@@ -31,7 +37,7 @@
   gap: var(--space-12);
   min-height: 34px;
   padding: var(--space-4) 0;
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--line);
 }
 
 .ed-keys__row:last-child {

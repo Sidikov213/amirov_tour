@@ -10,7 +10,7 @@ import type { Messages } from '../types';
 const messages: Messages = {
   en: {
     'common.appName': 'Glint',
-    'common.tagline': 'Beautiful screen recordings, right in your browser',
+    'common.tagline': 'Screen recorder and editor in your browser',
 
     // Actions
     'common.ok': 'OK',
@@ -80,7 +80,7 @@ const messages: Messages = {
     'common.pickColor': 'Pick a color',
     'common.hexColor': 'Color value',
     'common.useColor': 'Use {color}',
-    'common.invalidColor': 'Enter a color like #FF7A59',
+    'common.invalidColor': 'Enter a color like #2F6BFF',
     // Swatch names (kit/color.ts describeColor). {color} is the base name.
     'common.color.transparent': 'transparent',
     'common.color.white': 'white',
@@ -116,7 +116,7 @@ const messages: Messages = {
   },
   ru: {
     'common.appName': 'Glint',
-    'common.tagline': 'Красивые записи экрана прямо в браузере',
+    'common.tagline': 'Запись и монтаж экрана в браузере',
 
     'common.ok': 'ОК',
     'common.cancel': 'Отмена',
@@ -183,7 +183,7 @@ const messages: Messages = {
     'common.pickColor': 'Выбрать цвет',
     'common.hexColor': 'Значение цвета',
     'common.useColor': 'Выбрать {color}',
-    'common.invalidColor': 'Введите цвет, например #FF7A59',
+    'common.invalidColor': 'Введите цвет, например #2F6BFF',
     'common.color.transparent': 'прозрачный',
     'common.color.white': 'белый',
     'common.color.gray': 'серый',

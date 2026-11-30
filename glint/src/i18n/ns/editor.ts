@@ -33,6 +33,7 @@ const messages: Messages = {
     'editor.name.label': 'Project name',
     'editor.name.edit': 'Rename project',
     'editor.name.editLabel': 'Project name: {name}. Click to rename',
+    'editor.sourceMeta': 'Source size and length',
     'editor.save.saved': 'Saved',
     'editor.save.savedHint': 'Saved on this device. Every change is kept in this browser automatically — nothing is uploaded',
     'editor.save.saving': 'Saving…',
@@ -106,7 +107,7 @@ const messages: Messages = {
     // Shortcuts
     'editor.shortcuts.open': 'Keyboard shortcuts',
     'editor.shortcuts.title': 'Keyboard shortcuts',
-    'editor.shortcuts.description': 'Work faster — these keys work anywhere in the editor except while typing.',
+    'editor.shortcuts.description': 'These keys work anywhere in the editor except while you are typing.',
     'editor.shortcuts.groupPlayback': 'Playback',
     'editor.shortcuts.groupEditing': 'Editing',
     'editor.shortcuts.groupGeneral': 'General',
@@ -149,6 +150,7 @@ const messages: Messages = {
     'editor.name.label': 'Название проекта',
     'editor.name.edit': 'Переименовать проект',
     'editor.name.editLabel': 'Название проекта: {name}. Нажмите, чтобы переименовать',
+    'editor.sourceMeta': 'Размер и длительность исходника',
     'editor.save.saved': 'Сохранено',
     'editor.save.savedHint': 'Сохранено на этом устройстве. Все изменения автоматически хранятся в этом браузере — ничего не загружается',
     'editor.save.saving': 'Сохраняем…',
@@ -218,7 +220,7 @@ const messages: Messages = {
 
     'editor.shortcuts.open': 'Горячие клавиши',
     'editor.shortcuts.title': 'Горячие клавиши',
-    'editor.shortcuts.description': 'Работайте быстрее: клавиши действуют везде в редакторе, кроме полей ввода.',
+    'editor.shortcuts.description': 'Клавиши действуют везде в редакторе, кроме полей ввода.',
     'editor.shortcuts.groupPlayback': 'Воспроизведение',
     'editor.shortcuts.groupEditing': 'Монтаж',
     'editor.shortcuts.groupGeneral': 'Общее',

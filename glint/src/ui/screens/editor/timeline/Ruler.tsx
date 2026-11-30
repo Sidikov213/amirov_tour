@@ -28,9 +28,9 @@ export const Ruler = memo(function Ruler({ duration }: { duration: number }) {
       const c = readColors(rootRef.current);
       drawRuler(ctx, win, view.pps, duration, {
         text: c.text3,
-        tick: c.border,
-        tickMajor: c.borderStrong,
-        font: c.font,
+        tick: c.tick,
+        tickMajor: c.tickMajor,
+        font: c.mono,
       });
     },
     [view, duration],

@@ -5,15 +5,15 @@
  * backgrounds are rendered ONCE per (background, output size) into an off-screen surface and
  * blitted 1:1 every frame — the most expensive layer becomes the cheapest.
  */
-import type { Background, FrameImage, Size } from '../types';
-import { meshBlobs, MESH_FALLOFF } from './backgrounds';
+import type { Background, FrameImage, Rect, Size } from '../types';
+import { isFlatGradient, meshBlobs, MESH_FALLOFF } from './backgrounds';
 import { createCanvas, ensureSize, get2d, noiseTile, releaseCanvas, supportsCanvasFilter, type Ctx2D, type Surface } from './canvas';
-import { averageColor, mix, parseColor, rgba, type RGBA } from './color';
+import { averageColor, luminance, mix, parseColor, rgba, type RGBA } from './color';
 
 /** Fallback when a gradient/mesh is unusable or an image background has no decoded image yet. */
 const FALLBACK_STOPS: Array<[string, number]> = [
-  ['#3b3e47', 0],
-  ['#1c1d22', 1],
+  ['#2f2f33', 0],
+  ['#1b1b1e', 1],
 ];
 
 /** settings.background.blur is expressed in pixels at a 1080 px short side (scaled with the output). */
@@ -178,6 +178,53 @@ export function shadowTint(bg: Background): RGBA {
   return mix(black, avg, 0.2);
 }
 
+/**
+ * Rough luminance (WCAG, 0..1) of a background from its colours alone — used when the painted
+ * pixels cannot be sampled. Image backgrounds count as mid-dark (they are usually dimmed photos);
+ * transparent renders black in video.
+ */
+export function estimateLuminance(bg: Background): number {
+  let avg: RGBA | null = null;
+  if (!bg) return 0;
+  if (bg.type === 'gradient') avg = averageColor(Array.isArray(bg.stops) ? bg.stops.map((s) => s.color) : []);
+  else if (bg.type === 'mesh') avg = averageColor(Array.isArray(bg.colors) ? bg.colors : []);
+  else if (bg.type === 'solid') avg = parseColor(bg.color);
+  else if (bg.type === 'image') return 0.18;
+  return avg ? luminance(avg) : 0;
+}
+
+/** Tiny shared surface the luminance probe downsamples into. */
+let probe: Surface | null | undefined;
+
+/** Mean luminance of a region of a surface (downsampled to 4×2, then read back), or null. */
+function sampleLuminance(src: Surface, r: Rect): number | null {
+  if (probe === undefined) probe = createCanvas(4, 2);
+  const pctx = get2d(probe ?? null);
+  if (!probe || !pctx) return null;
+  const x = Math.max(0, Math.floor(r.x));
+  const y = Math.max(0, Math.floor(r.y));
+  const w = Math.min(src.width - x, Math.ceil(r.w));
+  const h = Math.min(src.height - y, Math.ceil(r.h));
+  if (!(w > 0 && h > 0)) return null;
+  try {
+    pctx.setTransform(1, 0, 0, 1, 0, 0);
+    pctx.clearRect(0, 0, 4, 2);
+    pctx.imageSmoothingEnabled = true;
+    pctx.drawImage(src, x, y, w, h, 0, 0, 4, 2);
+    const d = pctx.getImageData(0, 0, 4, 2).data;
+    let sum = 0;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] === 0) continue;
+      sum += luminance({ r: d[i], g: d[i + 1], b: d[i + 2], a: 1 });
+      n++;
+    }
+    return n ? sum / n : null;
+  } catch {
+    return null; // tainted / unsupported: fall back to the colour estimate
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Cache
 // ---------------------------------------------------------------------------
@@ -214,6 +261,13 @@ export class BackgroundLayer {
   private w = 0;
   private h = 0;
   private ver = 0;
+  // luminanceAt() memo
+  private lum = 0;
+  private lumVer = -1;
+  private lumX = NaN;
+  private lumY = NaN;
+  private lumW = NaN;
+  private lumH = NaN;
 
   /**
    * Make sure the cache matches (bg, size, image) and return its version. Cheap when nothing
@@ -230,6 +284,24 @@ export class BackgroundLayer {
     this.h = H;
     if (bg && isCachedKind(bg)) this.rebuild(bg, W, H, img, imageSize);
     return this.ver;
+  }
+
+  /**
+   * Luminance (WCAG, 0..1) of the painted background under `r` (output px), for picking a light or
+   * dark label tone. Sampled once from the cached surface and memoised per (version, rect); falls
+   * back to a colour estimate when there is no surface. Call after prepare()/draw().
+   */
+  luminanceAt(bg: Background, r: Rect): number {
+    if (this.lumVer === this.ver && this.lumX === r.x && this.lumY === r.y && this.lumW === r.w && this.lumH === r.h) return this.lum;
+    let v: number | null = null;
+    if (bg && isCachedKind(bg) && this.surface && this.ref === bg) v = sampleLuminance(this.surface, r);
+    this.lum = v ?? estimateLuminance(bg);
+    this.lumVer = this.ver;
+    this.lumX = r.x;
+    this.lumY = r.y;
+    this.lumW = r.w;
+    this.lumH = r.h;
+    return this.lum;
   }
 
   /** Whether this background fully covers the canvas (false for 'transparent'). */
@@ -279,8 +351,10 @@ export class BackgroundLayer {
 
   private paint(ctx: Ctx2D, bg: Background, W: number, H: number, img: FrameImage | null, imageSize: Size | undefined): void {
     if (bg.type === 'gradient') {
-      paintGradient(ctx, bg.angle, Array.isArray(bg.stops) ? bg.stops : [], W, H);
-      paintGrain(ctx, W, H);
+      const stops = Array.isArray(bg.stops) ? bg.stops : [];
+      paintGradient(ctx, bg.angle, stops, W, H);
+      // Flat (solid preset) fills stay perfectly clean: grain on pure white would only grey it.
+      if (!isFlatGradient(stops)) paintGrain(ctx, W, H);
     } else if (bg.type === 'mesh') {
       paintMesh(ctx, bg.presetId, Array.isArray(bg.colors) ? bg.colors : [], W, H);
       paintGrain(ctx, W, H);

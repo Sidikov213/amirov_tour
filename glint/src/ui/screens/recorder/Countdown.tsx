@@ -1,4 +1,4 @@
-/** Full-screen countdown with huge glint-gradient numerals. */
+/** Full-screen countdown: big white numerals on a dim overlay. */
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { Button, Kbd, openLayerCount } from '../../kit';
@@ -22,10 +22,9 @@ export function Countdown({ rec, initial, onCancel }: { rec: ScreenRecorder; ini
   const [hintBefore, hintAfter = ''] = t('recorder.countdownCancelHint', { key: '\u0000' }).split('\u0000');
   return (
     <div className="rec-countdown" role="dialog" aria-modal="true" aria-label={t('recorder.countdownTitle')}>
-      <div className="rec-countdown__glow" aria-hidden="true" />
-      <p className="rec-countdown__title eyebrow">{t('recorder.countdownTitle')}</p>
+      <p className="rec-countdown__title">{t('recorder.countdownTitle')}</p>
       <div className="rec-countdown__num" key={n} aria-hidden="true">
-        <span className="gradient-text tabular">{n}</span>
+        <span>{n}</span>
       </div>
       <span className="visually-hidden" role="status" aria-live="assertive">
         {t('recorder.countdownAnnounce', { n })}
@@ -36,7 +35,7 @@ export function Countdown({ rec, initial, onCancel }: { rec: ScreenRecorder; ini
           <Kbd shortcut="Escape" />
           <span>{hintAfter}</span>
         </p>
-        <Button variant="glass" size="md" icon={<X size={16} />} onClick={onCancel}>
+        <Button variant="secondary" size="md" icon={<X size={16} />} onClick={onCancel}>
           {t('recorder.countdownCancel')}
         </Button>
       </div>

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MediaRef, Project } from '../../src/core/types';
 import {
+  DEFAULT_BACKGROUND_PRESET_ID,
   FALLBACK_BACKGROUND,
   createProject,
   defaultBackground,
@@ -31,7 +32,7 @@ describe('defaultSettings', () => {
   it('has the documented video look', () => {
     const s = defaultSettings('video');
     expect(s.aspect).toBe('auto');
-    expect(s.frame).toEqual({ padding: 0.08, radius: 0.018, shadow: 0.6, borderWidth: 0, borderColor: 'rgba(255,255,255,0.18)', chrome: 'none' });
+    expect(s.frame).toEqual({ padding: 0.08, radius: 0.012, shadow: 0.35, borderWidth: 0, borderColor: 'rgba(255,255,255,0.18)', chrome: 'none' });
     expect(s.webcam).toEqual({
       enabled: true,
       shape: 'circle',
@@ -55,19 +56,22 @@ describe('defaultSettings', () => {
   it('uses a roomier frame for screenshots', () => {
     const s = defaultSettings('image');
     expect(s.frame.padding).toBe(0.1);
-    expect(s.frame.radius).toBe(0.022);
-    expect(s.frame.shadow).toBe(0.7);
+    expect(s.frame.radius).toBe(0.014);
+    expect(s.frame.shadow).toBe(0.4);
     expect(s.webcam.size).toBe(0.22);
   });
 
-  it('uses the glint preset (or the warm fallback gradient) as background', () => {
+  it('uses the calm studio preset as background (neutral fallback gradient without presets)', () => {
+    expect(DEFAULT_BACKGROUND_PRESET_ID).toBe('studio');
     const bg = defaultSettings('video').background;
-    const preset = getPreset('glint')?.background;
-    expect(bg).toEqual(preset ?? FALLBACK_BACKGROUND);
-    if (!preset) {
-      expect(bg).toMatchObject({ type: 'gradient', angle: 135 });
-      if (bg.type === 'gradient') expect(bg.stops.map((s) => s.color)).toEqual(['#ffb36b', '#ff6f91', '#8f5cff']);
-    }
+    const preset = getPreset('studio')?.background;
+    expect(preset).toBeDefined();
+    expect(bg).toEqual(preset);
+    expect(bg).not.toBe(preset); // a deep copy: callers can't mutate the preset table
+    expect(defaultSettings('image').background).toEqual(preset);
+    // The fallback is the same quiet grey, tagged with the same preset id.
+    expect(FALLBACK_BACKGROUND).toMatchObject({ type: 'gradient', presetId: 'studio' });
+    if (FALLBACK_BACKGROUND.type === 'gradient') expect(FALLBACK_BACKGROUND.stops.map((s) => s.color)).toEqual(['#d9d9d6', '#c9cacc']);
   });
 
   it('returns fresh objects every call (no shared mutable state)', () => {
@@ -193,7 +197,7 @@ describe('normalizeProject', () => {
     const old = { ...p, settings: { frame: { padding: 0.2 }, audio: {} } } as unknown as Project;
     const n = normalizeProject(old);
     expect(n.settings.frame.padding).toBe(0.2);
-    expect(n.settings.frame.radius).toBe(0.018);
+    expect(n.settings.frame.radius).toBe(0.012);
     expect(n.settings.audio).toEqual({ volume: 1, muted: false, muteSpedUp: true });
     expect(n.settings.camera.transition).toBe(0.8);
     expect(n.settings.webcam.enabled).toBe(false); // no webcam media → bubble off
@@ -218,7 +222,7 @@ describe('normalizeProject', () => {
     } as unknown as Project;
     const s = normalizeProject(bad).settings;
     expect(s.aspect).toBe('auto');
-    expect(s.frame).toMatchObject({ padding: 0.35, radius: 0, shadow: 0.6, chrome: 'none' });
+    expect(s.frame).toMatchObject({ padding: 0.35, radius: 0, shadow: 0.35, chrome: 'none' });
     expect(s.webcam).toMatchObject({ size: 0.5, corner: 'bottom-right', customPosition: { x: 1, y: 0 } });
     expect(s.camera).toEqual({ easing: 'smooth', transition: 2, motionBlur: false });
     expect(s.audio.volume).toBe(2);
@@ -236,6 +240,16 @@ describe('normalizeProject', () => {
     expect(g).toEqual({ type: 'gradient', angle: 270, stops: [{ color: '#000', pos: 0 }, { color: '#fff', pos: 1 }] });
     expect(normalizeProject(withBg({ type: 'plasma' })).settings.background).toEqual(defaultBackground());
     expect(normalizeProject(withBg({ type: 'transparent' })).settings.background).toEqual({ type: 'transparent' });
+  });
+
+  it('keeps v1 projects with retired preset backgrounds untouched (inline colours still render)', () => {
+    const p = createProject({ screen: videoRef() });
+    const withBg = (background: unknown): Project => ({ ...p, settings: { ...p.settings, background } }) as unknown as Project;
+    const oldMesh = { type: 'mesh', presetId: 'glint', colors: ['#ffd3bf', '#ff9a6b', '#ff6f8e', '#a77bff', '#ffc59a', '#ff8fa3'] };
+    const oldGradient = { type: 'gradient', presetId: 'sunset', angle: 160, stops: [{ color: '#2d1b57', pos: 0 }, { color: '#ffbd7a', pos: 1 }] };
+    expect(getPreset('glint')).toBeUndefined();
+    expect(normalizeProject(withBg(oldMesh)).settings.background).toEqual(oldMesh);
+    expect(normalizeProject(withBg(oldGradient)).settings.background).toEqual(oldGradient);
   });
 
   it('repairs clips, zooms and overlays', () => {

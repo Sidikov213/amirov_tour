@@ -6,7 +6,7 @@ import { Compositor, computeLayout, getOutputSize } from '../../src/core/render/
 self.onmessage = (e: MessageEvent<{ screen: ImageBitmap }>) => {
   try {
     const s = defaultSettings('video');
-    s.background = BACKGROUND_PRESETS.find((p) => p.id === 'dusk')!.background;
+    s.background = BACKGROUND_PRESETS.find((p) => p.id === 'dusk-muted')!.background;
     s.frame.chrome = 'browser-dark';
     s.background = { type: 'image', mediaId: 'x', blur: 30, dim: 0.2 };
     const screenSize = { w: 1920, h: 1080 };

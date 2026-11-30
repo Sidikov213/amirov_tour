@@ -1,6 +1,9 @@
-/** "Your projects": responsive grid of project cards with open / rename / duplicate / delete + storage meter. */
+/**
+ * "Your projects": a grid of hairline cards (real thumbnail, name, mono metadata) with open / rename /
+ * duplicate / delete, plus a plain storage readout.
+ */
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Copy, Image as ImageIcon, MoreHorizontal, Pencil, Play, Trash2, Video, ExternalLink } from 'lucide-react';
+import { Copy, Image as ImageIcon, MoreHorizontal, Pencil, Trash2, Video, ExternalLink } from 'lucide-react';
 import type { ProjectSummary } from '../../../core/types';
 import { formatTime } from '../../../core/timeline';
 import { formatBytes, useLocale, useT } from '../../../i18n';
@@ -75,33 +78,27 @@ const ProjectCard = memo(function ProjectCard({ project: p, edited, onRename, on
             <img src={p.thumbnail} alt="" loading="lazy" decoding="async" draggable={false} />
           ) : (
             <span className="home-card__placeholder" aria-hidden="true">
-              {isVideo ? <Video size={28} /> : <ImageIcon size={28} />}
+              {isVideo ? <Video size={22} strokeWidth={1.5} /> : <ImageIcon size={22} strokeWidth={1.5} />}
             </span>
           )}
-          <span className="home-card__kind">
-            {isVideo ? <Video size={12} aria-hidden="true" /> : <ImageIcon size={12} aria-hidden="true" />}
-            {isVideo ? t('home.lib.video') : t('home.lib.image')}
-          </span>
-          {isVideo && p.duration > 0 && (
-            // Rounded (not floored) whole seconds: a 6.6 s video reads 0:07 and a short clip never shows 0:00.
-            <span className="home-card__duration tabular">{formatTime(Math.max(1, Math.round(p.duration)), false)}</span>
-          )}
-          <span className="home-card__play" aria-hidden="true">
-            <Play size={18} />
-          </span>
         </div>
         <div className="home-card__body">
           <span className="home-card__name" title={name}>
             {name}
           </span>
           <span className="home-card__meta">
-            <span className="truncate">{edited}</span>
+            <span>{isVideo ? t('home.lib.video') : t('home.lib.image')}</span>
+            {isVideo && p.duration > 0 && (
+              // Rounded (not floored) whole seconds: a 6.6 s video reads 0:07 and a short clip never shows 0:00.
+              <span className="home-card__duration">{formatTime(Math.max(1, Math.round(p.duration)), false)}</span>
+            )}
             {p.width > 0 && p.height > 0 && (
-              <span className="home-card__res tabular">
+              <span className="home-card__res">
                 {p.width}×{p.height}
               </span>
             )}
           </span>
+          <span className="home-card__edited truncate">{edited}</span>
         </div>
       </a>
       <div className="home-card__menu">
@@ -109,7 +106,7 @@ const ProjectCard = memo(function ProjectCard({ project: p, edited, onRename, on
           align="end"
           aria-label={t('home.lib.menu')}
           items={items}
-          trigger={<IconButton size="sm" variant="glass" icon={<MoreHorizontal size={16} />} label={t('home.lib.menu')} tooltip={false} />}
+          trigger={<IconButton size="sm" variant="ghost" icon={<MoreHorizontal size={16} />} label={t('home.lib.menu')} tooltip={false} />}
         />
       </div>
     </li>
@@ -316,12 +313,12 @@ export function Library({ projects, onChanged, onRecord }: LibraryProps) {
   );
 
   return (
-    <section id="projects" className="home-lib" aria-labelledby="home-lib-title">
+    <section id="projects" className="home-section home-lib" aria-labelledby="home-lib-title">
       <div className="home-lib__head">
         <div className="home-lib__heading">
-          <h2 id="home-lib-title" className="home-lib__title">
-            {t('home.lib.title')}
-            <span className="home-lib__count tabular" aria-label={t('home.lib.countAria', { count: projects.length })}>
+          <h2 id="home-lib-title" className="home-h2">
+            {t('home.lib.title')}{' '}
+            <span className="home-lib__count" aria-label={t('home.lib.countAria', { count: projects.length })}>
               {projects.length}
             </span>
           </h2>
@@ -329,9 +326,10 @@ export function Library({ projects, onChanged, onRecord }: LibraryProps) {
         </div>
         <div className="home-lib__side">
           <StorageMeter refreshKey={version + projects.length} />
-          <Button size="sm" variant="secondary" onClick={onRecord}>
+          <button type="button" className="home-btn home-btn--outline home-btn--sm" onClick={onRecord}>
+            <span className="home-btn__dot" aria-hidden="true" />
             {t('home.lib.newRecording')}
-          </Button>
+          </button>
         </div>
       </div>
       <ul className="home-lib__grid" role="list">

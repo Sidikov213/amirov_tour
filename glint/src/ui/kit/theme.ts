@@ -22,7 +22,7 @@ function apply(theme: Theme): void {
   if (theme === 'light') html.dataset.theme = 'light';
   else delete html.dataset.theme;
   const meta = document.querySelector('meta[name="theme-color"]');
-  meta?.setAttribute('content', theme === 'light' ? '#f7f7fa' : '#0a0a0f');
+  meta?.setAttribute('content', theme === 'light' ? '#f6f6f4' : '#18181a');
 }
 
 /** Call once at startup (before first render) so the stored theme applies without a flash. */

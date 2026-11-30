@@ -19,16 +19,18 @@ interface StyleSpec {
   /** Box padding (em). */
   padX: number;
   padY: number;
-  /** Tracking (em). Inter looks best slightly tightened at display sizes. */
+  /** Tracking (em). Onest wants a slight tightening at display sizes (−0.02 em for titles). */
   tracking: number;
   /** Soft drop shadow under the box (or under the glyphs for box-less styles). */
   shadow: { sigma: number; dy: number; alpha: number } | null;
   box: boolean;
 }
 
+/** Box metrics (weight, line, pad, tracking) are mirrored by the editor's hit-testing (ui/…/shell/geometry.ts). */
 const STYLES: Record<OverlayStyle, StyleSpec> = {
-  pill: { weight: 600, line: 1.25, padX: 0.95, padY: 0.46, tracking: -0.008, shadow: { sigma: 0.38, dy: 0.16, alpha: 0.22 }, box: true },
-  caption: { weight: 600, line: 1.3, padX: 0.62, padY: 0.34, tracking: -0.004, shadow: { sigma: 0.22, dy: 0.06, alpha: 0.14 }, box: true },
+  // Boxed styles: a quiet, neutral contact shadow only — the solid box carries the contrast.
+  pill: { weight: 600, line: 1.25, padX: 0.95, padY: 0.46, tracking: -0.008, shadow: { sigma: 0.26, dy: 0.08, alpha: 0.16 }, box: true },
+  caption: { weight: 600, line: 1.3, padX: 0.62, padY: 0.34, tracking: -0.004, shadow: { sigma: 0.18, dy: 0.05, alpha: 0.1 }, box: true },
   // Box-less styles sit straight on the recording: a firm halo keeps any ink colour legible (see haloColor).
   title: { weight: 700, line: 1.12, padX: 0, padY: 0, tracking: -0.022, shadow: { sigma: 0.3, dy: 0.06, alpha: 0.5 }, box: false },
   plain: { weight: 600, line: 1.22, padX: 0, padY: 0, tracking: -0.01, shadow: { sigma: 0.22, dy: 0.05, alpha: 0.45 }, box: false },
@@ -135,7 +137,8 @@ function paint(ctx: Ctx2D, o: TextOverlay, p: Prepared, bx: number, by: number):
     }
     ctx.beginPath();
     roundRectPath(ctx, bx, by, p.bw, p.bh, p.radius);
-    ctx.fillStyle = o.style === 'caption' ? 'rgba(0,0,0,0.72)' : '#ffffff';
+    // Fallback for an unparsable colour (the assignment is ignored): near-black box, white ink.
+    ctx.fillStyle = o.style === 'caption' ? 'rgba(0,0,0,0.72)' : '#111111';
     ctx.fillStyle = o.background;
     ctx.fill();
     ctx.shadowColor = 'rgba(0,0,0,0)';
@@ -152,7 +155,7 @@ function paint(ctx: Ctx2D, o: TextOverlay, p: Prepared, bx: number, by: number):
   setTracking(ctx, p.tracking);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = '#111111';
+  ctx.fillStyle = '#ffffff';
   ctx.fillStyle = o.color;
   const cx = bx + p.bw / 2;
   for (let i = 0; i < p.lines.length; i++) {

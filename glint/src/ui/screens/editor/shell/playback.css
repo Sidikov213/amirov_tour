@@ -1,4 +1,4 @@
-/* Playback bar. Prefix: ed-playbar / ed-timecode / ed-volume */
+/* Playback (transport) bar. Prefix: ed-playbar / ed-timecode / ed-volume */
 
 .ed-playbar {
   display: grid;
@@ -7,9 +7,9 @@
   gap: var(--space-12);
   flex: 0 0 var(--ed-playbar-h);
   height: var(--ed-playbar-h);
-  padding: 0 var(--space-16);
-  background: var(--surface-1);
-  border-top: 1px solid var(--border-subtle);
+  padding: 0 var(--space-12) 0 var(--space-16);
+  background: var(--panel);
+  border-top: 1px solid var(--line);
 }
 
 .ed-playbar.ed-playbar--skeleton {
@@ -29,23 +29,37 @@
 }
 
 .ed-playbar__center {
-  gap: var(--space-8);
+  gap: var(--space-6);
 }
 
 .ed-playbar__right {
   justify-content: flex-end;
-  gap: var(--space-4);
+  gap: var(--space-2);
 }
 
-/* The big play button: round, raised, unmistakable. */
+/* Play / pause: the one solid transport key. */
 .ed-play.g-icon-btn {
-  --g-ib: 38px;
-  border-radius: var(--radius-full);
+  --g-ib: 32px;
+  width: 40px;
+  border-radius: 4px;
+  color: var(--app-bg);
+  background: var(--text);
+  border: 0;
+  box-shadow: none;
+}
+
+.ed-play.g-icon-btn:hover:not(:disabled) {
+  color: var(--app-bg);
+  background: color-mix(in srgb, var(--text) 86%, var(--app-bg));
+}
+
+.ed-play.g-icon-btn:disabled {
+  opacity: 0.4;
 }
 
 .ed-play.g-icon-btn svg {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
 }
 
 /* ---------- Timecode ---------- */
@@ -54,13 +68,15 @@
   align-items: baseline;
   gap: var(--space-6);
   flex: 0 0 auto;
-  font-size: var(--fs-md);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .ed-timecode__current {
   color: var(--text);
-  font-weight: var(--fw-medium);
+  font-weight: 500;
 }
 
 .ed-timecode__sep,
@@ -97,7 +113,7 @@
   }
 
   .ed-timecode {
-    font-size: var(--fs-sm);
+    font-size: 11px;
   }
 
   .ed-volume__slider {

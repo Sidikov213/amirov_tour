@@ -33,18 +33,17 @@ import { getOutputDuration, normalizeClips, normalizeOverlays, normalizeZooms } 
 // Background
 // ---------------------------------------------------------------------------
 
-/** Id of the signature background preset used by new projects. */
-export const DEFAULT_BACKGROUND_PRESET_ID = 'glint';
+/** Id of the background preset used by new projects: the calm neutral "studio" backdrop. */
+export const DEFAULT_BACKGROUND_PRESET_ID = 'studio';
 
-/** Warm peach → pink → violet gradient used when the preset list is unavailable. */
+/** Soft neutral grey (the studio tones as a plain gradient) used when the preset list is unavailable. */
 export const FALLBACK_BACKGROUND: Background = {
   type: 'gradient',
   presetId: DEFAULT_BACKGROUND_PRESET_ID,
-  angle: 135,
+  angle: 180,
   stops: [
-    { color: '#ffb36b', pos: 0 },
-    { color: '#ff6f91', pos: 0.5 },
-    { color: '#8f5cff', pos: 1 },
+    { color: '#d9d9d6', pos: 0 },
+    { color: '#c9cacc', pos: 1 },
   ],
 };
 
@@ -74,7 +73,10 @@ function cloneBackground(bg: Background): Background {
 // Settings
 // ---------------------------------------------------------------------------
 
-/** Default look for new video projects (pleasant out of the box: gradient bg, padding, radius, shadow). */
+/**
+ * Default look for new projects: calm studio backdrop, generous padding, a small radius and a soft
+ * shadow — the recording is the subject, the frame stays quiet.
+ */
 export function defaultSettings(kind: 'video' | 'image'): ProjectSettings {
   const image = kind === 'image';
   return {
@@ -84,8 +86,8 @@ export function defaultSettings(kind: 'video' | 'image'): ProjectSettings {
       // Screenshots sit a little deeper in the frame with a softer, larger shadow: they are static,
       // so the extra breathing room reads as "presentation" rather than wasted space.
       padding: image ? 0.1 : 0.08,
-      radius: image ? 0.022 : 0.018,
-      shadow: image ? 0.7 : 0.6,
+      radius: image ? 0.014 : 0.012,
+      shadow: image ? 0.4 : 0.35,
       borderWidth: 0,
       borderColor: 'rgba(255,255,255,0.18)',
       chrome: 'none',

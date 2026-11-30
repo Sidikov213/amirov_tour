@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Camera, Film, Globe, Image as ImageIcon, Download, Sparkles, TriangleAlert } from 'lucide-react';
+import { Camera, Download, TriangleAlert } from 'lucide-react';
+import { AutoGlyph } from '../shell/AutoMark';
 import { Button, Segmented, Switch, cx } from '../../../kit';
 import { formatBytes, useT } from '../../../../i18n';
 import { useEditor } from '../../../../state/editorStore';
@@ -7,11 +8,7 @@ import { estimateExportBytes, exportSize, getExportCapabilities, maxExportResolu
 import type { ExportFormat, ExportOptions, ExportResolution, Project } from '../../../../core/types';
 import { FPS_OPTIONS, GIF_FPS, GIF_WIDTHS, QUALITIES, RESOLUTIONS, audioCodecLabel, videoCodecLabel } from './prefs';
 
-const FORMATS: Array<{ id: ExportFormat; icon: typeof Film }> = [
-  { id: 'mp4', icon: Film },
-  { id: 'webm', icon: Globe },
-  { id: 'gif', icon: ImageIcon },
-];
+const FORMATS: Array<{ id: ExportFormat }> = [{ id: 'mp4' }, { id: 'webm' }, { id: 'gif' }];
 
 interface Props {
   project: Project;
@@ -81,7 +78,7 @@ export function VideoSettings({ project, options, onChange, onExport, onSaveFram
   return (
     <div className="exp-settings">
       <div className="exp-formats" role="radiogroup" aria-label={t('export.format')}>
-        {FORMATS.map(({ id, icon: Icon }) => {
+        {FORMATS.map(({ id }) => {
           const ok = supported(id);
           const selected = opts.format === id;
           return (
@@ -94,9 +91,6 @@ export function VideoSettings({ project, options, onChange, onExport, onSaveFram
               className={cx('exp-format', selected && 'is-selected')}
               onClick={() => set({ format: id })}
             >
-              <span className="exp-format__icon" aria-hidden="true">
-                <Icon size={18} />
-              </span>
               <span className="exp-format__name">{t(`export.format.${id}`)}</span>
               <span className="exp-format__desc">{ok ? t(`export.format.${id}.desc`) : t('export.format.unsupported')}</span>
             </button>
@@ -191,7 +185,7 @@ export function VideoSettings({ project, options, onChange, onExport, onSaveFram
 
       {analysing && (
         <p className="exp-callout" role="note">
-          <Sparkles size={16} aria-hidden="true" />
+          <AutoGlyph size={14} />
           <span>{t('export.wait.note', { pct: analysisPct })}</span>
         </p>
       )}

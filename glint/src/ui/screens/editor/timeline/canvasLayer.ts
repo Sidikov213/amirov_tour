@@ -99,20 +99,18 @@ export function useWindowedCanvas(
 }
 
 const COLOR_VARS = {
-  text2: '--text-2',
-  text3: '--text-3',
-  border: '--border',
-  borderStrong: '--border-strong',
-  surface2: '--surface-2',
-  surface3: '--surface-3',
-  surface4: '--surface-4',
-  accent: '--accent',
+  text3: '--tl-ruler-text',
+  tick: '--tl-tick',
+  tickMajor: '--tl-tick-major',
+  clip: '--tl-clip',
+  frameEmpty: '--tl-frame-empty',
+  ghostEdge: '--tl-tick-major',
   wave: '--tl-wave',
   waveMuted: '--tl-wave-muted',
   waveBg: '--tl-wave-bg',
 } as const;
 
-export type CanvasColors = Record<keyof typeof COLOR_VARS | 'font', string>;
+export type CanvasColors = Record<keyof typeof COLOR_VARS | 'font' | 'mono', string>;
 
 let colorCache: { theme: string; colors: CanvasColors } | null = null;
 
@@ -133,7 +131,9 @@ export function readColors(el: Element | null): CanvasColors {
     probe.style.color = `var(${v})`;
     out[k] = getComputedStyle(probe).color;
   }
-  out.font = getComputedStyle(host).getPropertyValue('--font-sans').trim() || 'system-ui, sans-serif';
+  const hostStyle = getComputedStyle(host);
+  out.font = hostStyle.getPropertyValue('--font-ui').trim() || 'system-ui, sans-serif';
+  out.mono = hostStyle.getPropertyValue('--font-mono').trim() || 'ui-monospace, monospace';
   host.removeChild(probe);
   if (el) colorCache = { theme, colors: out };
   return out;

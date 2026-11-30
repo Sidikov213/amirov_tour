@@ -9,12 +9,23 @@ import { Hint, ScaledSlider, setBackground } from '../shared';
 
 type Mode = 'gradient' | 'solid' | 'image' | 'transparent';
 
-const SWATCHES = ['#ffffff', '#f4f1ea', '#ffe2d6', '#1a1a1d', '#0b0b12', '#ff7a59', '#b45cff', '#3b82f6'];
+/** Quiet, low-saturation picks for a custom colour (white, paper, studio grey, sand, sage, slate, charcoal, black). */
+const SWATCHES = ['#ffffff', '#f1efea', '#d9d9d6', '#e8dccb', '#b9c6b4', '#4a5563', '#2a2a2d', '#0e0e10'];
 
+/** Starting point when a gradient is created from scratch: the soft "fog" two-tone. */
 const DEFAULT_STOPS: GradientStop[] = [
-  { color: '#ffb36b', pos: 0 },
-  { color: '#8f5cff', pos: 1 },
+  { color: '#dce3ea', pos: 0 },
+  { color: '#c7d0da', pos: 1 },
 ];
+
+type Preset = (typeof BACKGROUND_PRESETS)[number];
+
+/** Is `bg` this preset? Gradients and meshes carry the preset id; a solid preset matches by colour. */
+function isPreset(bg: Background, p: Preset): boolean {
+  if (bg.type === 'mesh' || bg.type === 'gradient') return bg.presetId === p.id;
+  if (bg.type === 'solid' && p.background.type === 'solid') return bg.color.toLowerCase() === p.background.color.toLowerCase();
+  return false;
+}
 
 function evenStops(colors: string[]): GradientStop[] {
   const n = colors.length;
@@ -71,13 +82,13 @@ export function BackgroundTab() {
     }
   };
 
-  const anyPreset = (bg.type === 'mesh' || bg.type === 'gradient') && BACKGROUND_PRESETS.some((p) => p.id === bg.presetId);
+  const anyPreset = BACKGROUND_PRESETS.some((p) => isPreset(bg, p));
   return (
     <>
       <Section title={t('inspector.bg.presets')}>
         <div className="insp-swatches" role="radiogroup" aria-label={t('inspector.bg.presets')} onKeyDown={radioGroupKeyDown}>
           {BACKGROUND_PRESETS.map((p, i) => {
-            const selected = (bg.type === 'mesh' || bg.type === 'gradient') && bg.presetId === p.id;
+            const selected = isPreset(bg, p);
             const name = tOr(`inspector.bg.preset.${p.id}`, p.name);
             return (
               <Tooltip key={p.id} content={name} delay={150}>

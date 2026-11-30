@@ -20,7 +20,7 @@ import type { RGBA } from './color';
 import { cameraTransform, transformRect, webcamBaseSize, webcamRectInto, type CameraTransform } from './layout';
 import { OverlayRenderer } from './overlays';
 import { cardShadowLayers, ShadowSprite, spriteScaleFor } from './shadow';
-import { smoothRectPath, sparklePath } from './shapes';
+import { smoothRectPath } from './shapes';
 import { WatermarkRenderer } from './watermark';
 import { WebcamRenderer } from './webcam';
 
@@ -80,6 +80,10 @@ export class Compositor {
   private tintFor: Background | null = null;
   private tint: RGBA = { r: 6, g: 6, b: 12, a: 1 };
 
+  // The watermark picks its light/dark plate from the backdrop under it (one probe, no per-frame allocation).
+  private lumBg: Background | null = null;
+  private readonly lumProbe = (r: Rect): number => (this.lumBg ? this.background.luminanceAt(this.lumBg, r) : 0);
+
   // Scratch objects reused every frame (no per-frame allocation).
   private readonly xf: CameraTransform = { s: 1, tx: 0, ty: 0 };
   private readonly cardDev: Rect = { x: 0, y: 0, w: 0, h: 0 };
@@ -133,7 +137,7 @@ export class Compositor {
 
       this.overlays.draw(ctx, state?.overlays, layout.output);
 
-      if (settings.watermark) this.watermark.draw(ctx, layout.output, wc);
+      if (settings.watermark) this.watermark.draw(ctx, layout.output, wc, this.backdropLuminance(settings.background));
     } finally {
       ctx.restore();
     }
@@ -169,6 +173,12 @@ export class Compositor {
     ctx.shadowOffsetY = 0;
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = this.quality === 'export' ? 'high' : 'medium';
+  }
+
+  /** Luminance probe of the painted background (memoised per background version and rect). */
+  private backdropLuminance(bg: Background): (r: Rect) => number {
+    this.lumBg = bg;
+    return this.lumProbe;
   }
 
   private shadowTint(bg: Background): RGBA {
@@ -415,35 +425,38 @@ function frameReady(src: FrameImage): boolean {
   return true;
 }
 
+/**
+ * Card stand-in while no screen frame is available: flat graphite with the Glint viewfinder mark
+ * (four corner brackets) drawn faintly in the middle — an empty monitor, not a decoration.
+ */
 function paintPlaceholder(ctx: Ctx2D, w: number, h: number): void {
-  const grad = ctx.createLinearGradient(0, 0, 0, h);
-  grad.addColorStop(0, '#1b1c22');
-  grad.addColorStop(1, '#121317');
-  ctx.fillStyle = grad;
+  ctx.fillStyle = '#1c1c1f';
   ctx.fillRect(0, 0, w, h);
-  // Dot grid
-  const step = Math.max(10, Math.min(w, h) / 22);
-  const r = Math.max(0.7, step * 0.06);
-  ctx.fillStyle = 'rgba(255,255,255,0.07)';
+  const s = Math.min(w, h) * 0.14;
+  const x = (w - s) / 2;
+  const y = (h - s) / 2;
+  const lw = Math.max(1, s * 0.035);
+  const arm = s * 0.28;
+  const i = lw / 2;
+  ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+  ctx.lineWidth = lw;
+  ctx.lineCap = 'butt';
   ctx.beginPath();
-  const ox = (w % step) / 2;
-  const oy = (h % step) / 2;
-  for (let y = oy; y <= h; y += step) {
-    for (let x = ox; x <= w; x += step) {
-      ctx.moveTo(x + r, y);
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-    }
-  }
-  ctx.fill();
-  // Soft centre glow + sparkle
-  const R = Math.min(w, h) * 0.5;
-  const glow = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, R);
-  glow.addColorStop(0, 'rgba(255,255,255,0.05)');
-  glow.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = 'rgba(255,255,255,0.13)';
+  ctx.moveTo(x + i, y + arm);
+  ctx.lineTo(x + i, y + i);
+  ctx.lineTo(x + arm, y + i);
+  ctx.moveTo(x + s - arm, y + i);
+  ctx.lineTo(x + s - i, y + i);
+  ctx.lineTo(x + s - i, y + arm);
+  ctx.moveTo(x + s - i, y + s - arm);
+  ctx.lineTo(x + s - i, y + s - i);
+  ctx.lineTo(x + s - arm, y + s - i);
+  ctx.moveTo(x + arm, y + s - i);
+  ctx.lineTo(x + i, y + s - i);
+  ctx.lineTo(x + i, y + s - arm);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.16)';
   ctx.beginPath();
-  sparklePath(ctx, w / 2, h / 2, Math.min(w, h) * 0.06, 0.14);
+  ctx.arc(w / 2, h / 2, s * 0.06, 0, Math.PI * 2);
   ctx.fill();
 }

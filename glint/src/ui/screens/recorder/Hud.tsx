@@ -93,7 +93,7 @@ export function RecordingHud({ rec, state, showMic, pipSupported, pipOpen, onTog
             >
               {paused ? t('recorder.resume') : t('recorder.pause')}
             </Button>
-            <Button variant="primary" size="lg" icon={<Square size={14} fill="currentColor" />} onClick={actions.onStop}>
+            <Button variant="primary" size="lg" className="rec-stopbtn" icon={<Square size={14} fill="currentColor" />} onClick={actions.onStop}>
               {t('recorder.stop')}
             </Button>
           </div>
@@ -241,7 +241,7 @@ function PipControls({ rec, state, actions }: { rec: ScreenRecorder; state: Reco
             onClick={paused ? actions.onResume : actions.onPause}
             aria-label={paused ? t('recorder.resume') : t('recorder.pause')}
           />
-          <Button variant="primary" icon={<Square size={13} fill="currentColor" />} onClick={actions.onStop}>
+          <Button variant="primary" className="rec-stopbtn" icon={<Square size={13} fill="currentColor" />} onClick={actions.onStop}>
             {t('recorder.stop')}
           </Button>
         </div>
@@ -250,7 +250,7 @@ function PipControls({ rec, state, actions }: { rec: ScreenRecorder; state: Reco
   }
   return (
     <div className="rec-pip rec-pip--idle">
-      {state === 'countdown' && n > 0 ? <span className="rec-pip__count gradient-text">{n}</span> : null}
+      {state === 'countdown' && n > 0 ? <span className="rec-pip__count">{n}</span> : null}
       <span className="rec-pip__msg">{state === 'countdown' ? t('recorder.countdownTitle') : state === 'stopping' || state === 'done' ? t('recorder.processingFinishing') : t('recorder.pipPrompt')}</span>
     </div>
   );

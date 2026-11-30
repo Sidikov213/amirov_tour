@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, ClipboardCopy, Download, RotateCcw, Share2 } from 'lucide-react';
+import { ClipboardCopy, Download, RotateCcw, Share2 } from 'lucide-react';
 import { Button, toast } from '../../../kit';
 import { formatBytes, useT } from '../../../../i18n';
 import type { ExportOptions, ExportResult, Size } from '../../../../core/types';
@@ -17,11 +17,6 @@ interface Props {
   onClose: () => void;
 }
 
-const SPARKS = Array.from({ length: 14 }, (_, i) => {
-  const a = (i / 14) * Math.PI * 2 + (i % 2) * 0.2;
-  const d = 54 + (i % 3) * 16;
-  return { x: Math.cos(a) * d, y: Math.sin(a) * d, s: 0.6 + (i % 4) * 0.22, delay: (i % 5) * 28 };
-});
 
 export function DoneView({ result, url, options, duration, size, onAgain, onClose }: Props) {
   const t = useT();
@@ -64,7 +59,7 @@ export function DoneView({ result, url, options, duration, size, onAgain, onClos
   };
   const share = async () => {
     try {
-      await navigator.share({ files: [file], title: result.fileName, text: '#MadeWithGlint' });
+      await navigator.share({ files: [file], title: result.fileName });
     } catch (e) {
       if ((e as { name?: string })?.name !== 'AbortError') toast.error(t('export.done.copyFailed'));
     }
@@ -80,18 +75,6 @@ export function DoneView({ result, url, options, duration, size, onAgain, onClos
             <video src={url} controls autoPlay muted loop playsInline aria-label={t('export.done.preview')} onLoadedData={() => setMediaReady(true)} />
           )}
           {!mediaReady && <div className="skeleton exp-preview__skel" />}
-        </div>
-        <div className="exp-burst" aria-hidden="true">
-          <span className="exp-burst__badge">
-            <Check size={18} strokeWidth={3} />
-          </span>
-          {SPARKS.map((s, i) => (
-            <span
-              key={i}
-              className="exp-spark"
-              style={{ ['--x' as string]: `${s.x}px`, ['--y' as string]: `${s.y}px`, ['--s' as string]: s.s, animationDelay: `${s.delay}ms` }}
-            />
-          ))}
         </div>
       </div>
 
@@ -112,6 +95,10 @@ export function DoneView({ result, url, options, duration, size, onAgain, onClos
           <div>
             <dt>{t('export.done.format')}</dt>
             <dd>{result.codecs}</dd>
+          </div>
+          <div>
+            <dt>{t('export.done.dimensions')}</dt>
+            <dd className="tabular">{size.w > 0 && size.h > 0 ? `${size.w} × ${size.h}` : '—'}</dd>
           </div>
         </dl>
       </div>

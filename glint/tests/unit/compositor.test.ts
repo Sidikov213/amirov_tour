@@ -8,7 +8,10 @@ import {
   webcamRect,
   type Ctx2D,
 } from '../../src/core/render/compositor';
-import { BACKGROUND_PRESETS, backgroundToCss, getPreset, meshBlobs } from '../../src/core/render/backgrounds';
+import { BACKGROUND_PRESETS, backgroundToCss, getPreset, isFlatGradient, meshBlobs } from '../../src/core/render/backgrounds';
+import { estimateLuminance } from '../../src/core/render/bgPaint';
+import { watermarkTone } from '../../src/core/render/watermark';
+import presetNames from '../../src/i18n/ns/presets';
 import { autoStandardAspect, chromeRatio, sourceCropRect } from '../../src/core/render/layout';
 import { parseColor } from '../../src/core/render/color';
 import type { AspectRatio, CameraState, Layout, ProjectSettings, Rect, Size, TextOverlay, WindowChrome } from '../../src/core/types';
@@ -306,15 +309,21 @@ describe('webcamRect', () => {
 });
 
 describe('background presets', () => {
+  // DESIGN.md §6: refined low-saturation studio backdrops (+ two quiet tonal meshes).
   const REQUIRED = [
-    'glint', 'sunset', 'ocean', 'aurora', 'midnight', 'peach', 'mint', 'lavender', 'candy', 'forest', 'ember', 'graphite',
-    'snow', 'sky', 'dusk', 'neon', 'sand', 'rose', 'lime', 'cobalt', 'mono-light', 'mono-dark', 'berry', 'citrus',
+    'studio', 'paper', 'fog', 'sage', 'dune', 'clay', 'slate', 'ink', 'charcoal', 'forest-deep', 'ocean-deep',
+    'sand-light', 'white', 'black', 'stone', 'dusk-muted', 'mist', 'linen',
   ];
+  const colorsOf = (bg: ProjectSettings['background']): string[] =>
+    bg.type === 'gradient' ? bg.stops.map((st) => st.color) : bg.type === 'mesh' ? bg.colors : bg.type === 'solid' ? [bg.color] : [];
 
   it('contains every required id exactly once, with valid colours', () => {
     const ids = BACKGROUND_PRESETS.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
+    expect(ids[0]).toBe('studio'); // the default leads the picker
     for (const id of REQUIRED) expect(getPreset(id), id).toBeDefined();
+    expect(ids.length).toBeGreaterThanOrEqual(16);
+    expect(ids.length).toBeLessThanOrEqual(22);
     for (const p of BACKGROUND_PRESETS) {
       expect(p.name.length).toBeGreaterThan(0);
       const bg = p.background;
@@ -322,44 +331,89 @@ describe('background presets', () => {
       if (bg.type === 'gradient') {
         expect(bg.presetId).toBe(p.id);
         expect(bg.stops.length).toBeGreaterThanOrEqual(2);
-        for (const s of bg.stops) expect(parseColor(s.color), s.color).not.toBeNull();
-        expect(bg.stops.map((s) => s.pos)).toEqual([...bg.stops.map((s) => s.pos)].sort((a, b) => a - b));
+        for (const st of bg.stops) expect(parseColor(st.color), st.color).not.toBeNull();
+        expect(bg.stops.map((st) => st.pos)).toEqual([...bg.stops.map((st) => st.pos)].sort((a, b) => a - b));
       } else if (bg.type === 'mesh') {
         expect(bg.presetId).toBe(p.id);
-        expect(bg.colors.length).toBeGreaterThanOrEqual(3);
+        expect(bg.colors.length).toBeGreaterThanOrEqual(2);
         for (const c of bg.colors) expect(parseColor(c), c).not.toBeNull();
       }
     }
-    // A real mix of both kinds.
-    expect(BACKGROUND_PRESETS.filter((p) => p.background.type === 'mesh').length).toBeGreaterThanOrEqual(8);
-    expect(BACKGROUND_PRESETS.filter((p) => p.background.type === 'gradient').length).toBeGreaterThanOrEqual(8);
+    // Soft tonal gradients, quiet meshes and solids (flat two-stop gradients that keep their presetId).
+    expect(BACKGROUND_PRESETS.filter((p) => p.background.type === 'mesh').length).toBeGreaterThanOrEqual(2);
+    expect(BACKGROUND_PRESETS.filter((p) => p.background.type === 'gradient' && isFlatGradient(p.background.stops)).length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('is calm: no neon — every colour is low in chroma', () => {
+    for (const p of BACKGROUND_PRESETS) {
+      for (const c of colorsOf(p.background)) {
+        const rgb = parseColor(c)!;
+        const chroma = Math.max(rgb.r, rgb.g, rgb.b) - Math.min(rgb.r, rgb.g, rgb.b);
+        expect(chroma, `${p.id} ${c}`).toBeLessThanOrEqual(80);
+      }
+    }
   });
 
   it('mesh blobs are deterministic and differ between presets', () => {
-    const a = meshBlobs({ presetId: 'aurora', colors: ['#000', '#f00', '#0f0', '#00f', '#ff0'] });
-    const b = meshBlobs({ presetId: 'aurora', colors: ['#000', '#f00', '#0f0', '#00f', '#ff0'] });
-    const c = meshBlobs({ presetId: 'neon', colors: ['#000', '#f00', '#0f0', '#00f', '#ff0'] });
+    const a = meshBlobs({ presetId: 'studio', colors: ['#000', '#f00', '#0f0'] });
+    const b = meshBlobs({ presetId: 'studio', colors: ['#000', '#f00', '#0f0'] });
+    const c = meshBlobs({ presetId: 'mist', colors: ['#000', '#f00', '#0f0'] });
     expect(a).toEqual(b);
-    expect(a.length).toBe(4);
+    expect(a.length).toBe(2);
     expect(a.map((x) => x.x)).not.toEqual(c.map((x) => x.x));
     for (const blob of a) {
       expect(blob.rx).toBeGreaterThan(0.2);
       expect(Number.isFinite(blob.x) && Number.isFinite(blob.y)).toBe(true);
     }
+    // Custom meshes (no curated layout) fall back to the procedural layout.
+    const custom = meshBlobs({ colors: ['#000', '#f00', '#0f0', '#00f', '#ff0'] });
+    expect(custom.length).toBe(4);
+  });
+
+  it('keeps rendering retired v1 mesh presets saved in old projects', () => {
+    const legacy = meshBlobs({ presetId: 'glint', colors: ['#ffd3bf', '#ff9a6b', '#ff6f8e', '#a77bff', '#ffc59a', '#ff8fa3'] });
+    expect(legacy.length).toBe(5);
+    expect(legacy[0]).toMatchObject({ x: 0.08, y: 0.12, rx: 0.62, ry: 0.78, opacity: 0.95 });
   });
 
   it('backgroundToCss produces CSS for every kind', () => {
     expect(backgroundToCss({ type: 'gradient', angle: 90, stops: [{ color: '#000', pos: 0 }, { color: '#fff', pos: 1 }] })).toBe(
       'linear-gradient(90deg, #000 0%, #fff 100%)',
     );
-    const mesh = backgroundToCss(getPreset('glint')!.background);
+    const mesh = backgroundToCss(getPreset('studio')!.background);
     expect(mesh.startsWith('radial-gradient(ellipse')).toBe(true);
-    expect(mesh.endsWith('#ffd3bf')).toBe(true);
+    expect(mesh.endsWith('#c8c9cb')).toBe(true);
     expect(mesh).not.toContain('NaN');
+    // Solid presets are flat gradients; their swatch is the plain colour.
+    expect(backgroundToCss(getPreset('paper')!.background)).toBe('#f1efea');
+    expect(backgroundToCss(getPreset('white')!.background)).toBe('#ffffff');
     expect(backgroundToCss({ type: 'solid', color: 'red' })).toBe('red');
     expect(backgroundToCss({ type: 'transparent' })).toContain('conic-gradient');
     expect(backgroundToCss({ type: 'image', mediaId: 'x', blur: 10, dim: 0.2 })).toContain('gradient');
     for (const p of BACKGROUND_PRESETS) expect(backgroundToCss(p.background)).not.toMatch(/NaN|undefined/);
+  });
+
+  it('has an English and a Russian name for every preset', () => {
+    for (const p of BACKGROUND_PRESETS) {
+      const key = `inspector.bg.preset.${p.id}`;
+      expect(presetNames.en[key], key).toBeTruthy();
+      expect(presetNames.ru[key], key).toBeTruthy();
+    }
+    expect(Object.keys(presetNames.ru).sort()).toEqual(Object.keys(presetNames.en).sort());
+  });
+});
+
+describe('watermark tone', () => {
+  it('uses the light plate on light backdrops and the dark plate on dark ones', () => {
+    expect(watermarkTone(estimateLuminance(getPreset('studio')!.background))).toBe('light');
+    expect(watermarkTone(estimateLuminance(getPreset('white')!.background))).toBe('light');
+    expect(watermarkTone(estimateLuminance(getPreset('stone')!.background))).toBe('light');
+    expect(watermarkTone(estimateLuminance(getPreset('ink')!.background))).toBe('dark');
+    expect(watermarkTone(estimateLuminance(getPreset('slate')!.background))).toBe('dark');
+    expect(watermarkTone(estimateLuminance(getPreset('dusk-muted')!.background))).toBe('dark');
+    expect(watermarkTone(estimateLuminance({ type: 'transparent' }))).toBe('dark');
+    expect(watermarkTone(estimateLuminance({ type: 'image', mediaId: 'x', blur: 0, dim: 0 }))).toBe('dark');
+    expect(watermarkTone(NaN)).toBe('dark');
   });
 });
 
@@ -409,8 +463,10 @@ describe('Compositor.render (fake context smoke test)', () => {
     const comp = new Compositor({ quality: 'export' });
     const frame = {} as CanvasImageSource;
     const bgs: ProjectSettings['background'][] = [
-      getPreset('glint')!.background,
-      getPreset('sunset')!.background,
+      getPreset('studio')!.background,
+      getPreset('dune')!.background,
+      getPreset('white')!.background,
+      { type: 'mesh', presetId: 'glint', colors: ['#ffd3bf', '#ff9a6b', '#ff6f8e', '#a77bff'] },
       { type: 'solid', color: '#222' },
       { type: 'image', mediaId: 'a', blur: 20, dim: 0.3 },
       { type: 'transparent' },

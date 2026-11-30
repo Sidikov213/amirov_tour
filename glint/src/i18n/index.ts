@@ -11,11 +11,13 @@ import editor from './ns/editor';
 import timeline from './ns/timeline';
 import inspector from './ns/inspector';
 import exportNsMessages from './ns/export';
+import presets from './ns/presets';
 
 export type { Locale } from './types';
 export { LOCALES } from './types';
 
-const ALL = [common, home, recorder, editor, timeline, inspector, exportNsMessages];
+// `presets` after `inspector`: background preset names (inspector.bg.preset.*) live there.
+const ALL = [common, home, recorder, editor, timeline, inspector, exportNsMessages, presets];
 const DICTS: Record<Locale, Dict> = { en: {}, ru: {} };
 for (const m of ALL) {
   Object.assign(DICTS.en, m.en);

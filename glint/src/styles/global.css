@@ -1,6 +1,7 @@
 /*
  * Glint global styles: modern reset, base typography, scrollbars, selection, focus ring,
  * a handful of utilities and the shared keyframes. Component styles live in src/ui/kit/kit.css.
+ * Design language v2 «Studio instrument»: see DESIGN.md (no gradients, glows or sparkles).
  */
 
 /* ---------- Reset ---------- */
@@ -19,12 +20,14 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   tab-size: 4;
-  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
   scrollbar-width: thin;
 }
 
-html[data-theme='light'] {
-  scrollbar-color: rgba(10, 10, 25, 0.18) transparent;
+html[data-theme='light'],
+html:has(#root > [data-surface='paper']),
+[data-surface='paper'] {
+  scrollbar-color: rgba(17, 17, 17, 0.2) transparent;
 }
 
 html,
@@ -35,13 +38,11 @@ body {
 body {
   background: var(--bg);
   color: var(--text);
-  font-family: var(--font-sans);
+  font-family: var(--font-ui);
   font-size: var(--fs-base);
   line-height: var(--lh-normal);
   font-weight: var(--fw-regular);
-  letter-spacing: var(--tracking-snug);
-  /* Inter character variants: open 4 (cv02), open 6/9 (cv03/cv04) read crisper at small UI sizes. */
-  font-feature-settings: 'cv02', 'cv03', 'cv04', 'calt';
+  letter-spacing: 0;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -123,7 +124,7 @@ table {
 
 /* ---------- Selection ---------- */
 ::selection {
-  background: rgba(255, 122, 89, 0.34);
+  background: var(--signal-soft);
   color: var(--text);
 }
 
@@ -147,13 +148,13 @@ table {
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.12);
+    background: rgba(127, 127, 127, 0.3);
     border: 3px solid transparent;
     border-radius: 999px;
     background-clip: padding-box;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background-color: rgba(255, 255, 255, 0.22);
+    background-color: rgba(127, 127, 127, 0.45);
   }
   ::-webkit-scrollbar-corner {
     background: transparent;
@@ -231,11 +232,25 @@ table {
 .tabular,
 .timecode {
   font-variant-numeric: tabular-nums;
-  font-feature-settings: 'tnum', 'cv02', 'cv03', 'cv04';
 }
 
-.timecode {
+/* Data (timecodes, durations, resolutions, fps, file sizes) is set in the mono face. */
+.timecode,
+.mono {
+  font-family: var(--font-mono);
   letter-spacing: 0;
+}
+
+/* Small uppercase mono label: "1080 × 1920 · 30 FPS", section captions, metadata rows. */
+.label-mono,
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+  letter-spacing: var(--tracking-caps);
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--text-3);
 }
 
 .truncate {
@@ -252,27 +267,13 @@ table {
   color: var(--text-3);
 }
 
-/* Editorial display heading for the landing page. */
-.serif {
-  font-family: var(--font-serif);
-  font-weight: 400;
-  letter-spacing: -0.01em;
-}
-
+/* Legacy v1 accents (italic serif word, gradient text) are neutralised: one family, solid ink. */
+.serif,
 .gradient-text {
-  background: var(--gradient-glint);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
-}
-
-.eyebrow {
-  font-size: var(--fs-xs);
-  font-weight: var(--fw-semibold);
-  letter-spacing: var(--tracking-caps);
-  text-transform: uppercase;
-  color: var(--text-3);
+  font-family: inherit;
+  font-style: normal;
+  font-weight: inherit;
+  color: inherit;
 }
 
 /* ---------- Keyframes ---------- */
@@ -352,27 +353,32 @@ table {
   }
 }
 
-@keyframes g-twinkle {
+/* REC indicator: a hard on/off blink like a camera's tally light, not a soft glow. */
+@keyframes g-blink {
   0%,
-  100% {
-    transform: scale(1) rotate(0deg);
+  55% {
+    opacity: 1;
   }
-  50% {
-    transform: scale(0.82) rotate(12deg);
+  56%,
+  100% {
+    opacity: 0.25;
   }
 }
 
-/* Skeleton placeholder (thumbnails, filmstrip while decoding). */
+@keyframes g-skeleton {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* Skeleton placeholder (thumbnails, filmstrip while decoding): a flat block that breathes. */
 .skeleton {
-  background: linear-gradient(
-      100deg,
-      transparent 30%,
-      rgba(255, 255, 255, 0.06) 50%,
-      transparent 70%
-    )
-    0 0 / 200% 100% no-repeat,
-    var(--surface-2);
-  animation: g-shimmer 1.6s linear infinite;
+  background: var(--surface-2);
+  animation: g-skeleton 1.6s var(--ease-in-out) infinite;
   border-radius: var(--radius-sm);
 }
 

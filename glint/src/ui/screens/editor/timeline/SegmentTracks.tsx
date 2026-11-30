@@ -12,7 +12,8 @@ import {
   type MouseEvent as RMouseEvent,
   type PointerEvent as RPointerEvent,
 } from 'react';
-import { Sparkles, Type, ZoomIn } from 'lucide-react';
+import { Type, ZoomIn } from 'lucide-react';
+import { AutoGlyph } from '../shell/AutoMark';
 import { clamp } from '../../../../core/ids';
 import {
   MIN_OVERLAY_DURATION,
@@ -86,7 +87,12 @@ const SegBlock = memo(function SegBlock(p: SegBlockProps) {
           {p.kind === 'zoom' ? <ZoomIn /> : <Type />}
         </span>
         <span className="tl-seg-text">{p.label}</span>
-        {p.auto && <Sparkles className="tl-seg-sparkle" aria-hidden="true" />}
+        {p.auto && (
+          <span className="tl-seg-auto" aria-hidden="true">
+            <AutoGlyph size={10} />
+            {t('timeline.auto')}
+          </span>
+        )}
       </span>
       <span className="tl-handle tl-handle--end" data-part="end" title={t('timeline.resizeEnd')} />
     </div>
@@ -304,7 +310,7 @@ export const ZoomTrack = memo(function ZoomTrack({ trim }: { trim: TrimInfo | nu
       {running && (
         <div className="tl-analyzing" aria-hidden="true">
           <span className="tl-analyzing-label">
-            <Sparkles />
+            <AutoGlyph />
             <span>{t('timeline.finding')}</span>
             <span className="tabular tl-analyzing-pct">{pct}%</span>
           </span>

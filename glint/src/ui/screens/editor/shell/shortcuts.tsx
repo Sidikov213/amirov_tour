@@ -303,7 +303,7 @@ export function ShortcutsModal() {
       <div className="ed-keys">
         {rows(kind).map((g) => (
           <section key={g.title} className="ed-keys__group" aria-label={g.title}>
-            <h3 className="ed-keys__title eyebrow">{g.title}</h3>
+            <h3 className="ed-keys__title">{g.title}</h3>
             <dl className="ed-keys__list">
               {g.items.map((r) => (
                 <div key={r.label} className="ed-keys__row">

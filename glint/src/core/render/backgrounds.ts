@@ -1,6 +1,7 @@
 /**
- * OWNER: agent "compositor" (Phase 1).
- * Curated background presets (gradients + mesh). Must look premium; ~24 presets.
+ * Curated background presets: calm, low-saturation studio backdrops (soft tonal gradients, quiet
+ * "light pool" meshes and solids). No neon, no multi-hue meshes: the recording is the subject, the
+ * backdrop only frames it.
  *
  * Mesh backgrounds are soft colour blobs on a base colour. Blob geometry is a pure function of the
  * preset id (or of the colours for custom meshes), so the canvas renderer (bgPaint.ts) and the CSS
@@ -13,7 +14,7 @@ import { parseColor, type RGBA } from './color';
 
 export interface BackgroundPreset {
   id: string;
-  /** English display name (UI may translate by id). */
+  /** English display name (UI translates by id: 'inspector.bg.preset.<id>'). */
   name: string;
   background: Background;
 }
@@ -25,37 +26,40 @@ const g = (id: string, angle: number, colors: Array<[string, number]>): Backgrou
   stops: colors.map(([color, pos]) => ({ color, pos })),
 });
 const m = (id: string, colors: string[]): Background => ({ type: 'mesh', presetId: id, colors });
+/**
+ * Solid preset. Stored as a two-stop gradient of one colour so it keeps its `presetId` (the
+ * 'solid' Background has none) and the picker can show it as selected. Painted without grain.
+ */
+const s = (id: string, color: string): Background => g(id, 180, [[color, 0], [color, 1]]);
+
+/** Diagonal tonal gradient (lighter top-left → darker bottom-right), the house angle. */
+const TONAL = 165;
 
 /**
- * Ordered for the picker: signature + vivid meshes first, then gradients, then neutrals.
+ * Ordered for the picker: light neutrals → warm/cool tints → mid tones → deep tones.
  * Mesh: colors[0] is the base, the rest are blobs (drawn in order, later on top).
  */
 export const BACKGROUND_PRESETS: BackgroundPreset[] = [
-  { id: 'glint', name: 'Glint', background: m('glint', ['#ffd3bf', '#ff9a6b', '#ff6f8e', '#a77bff', '#ffc59a', '#ff8fa3']) },
-  { id: 'aurora', name: 'Aurora', background: m('aurora', ['#050a20', '#14c8c4', '#3b6cf6', '#8b5cf6', '#10b981']) },
-  { id: 'midnight', name: 'Midnight', background: m('midnight', ['#06061a', '#3730a3', '#6d28d9', '#1d4ed8', '#0b0a2e']) },
-  { id: 'dusk', name: 'Dusk', background: m('dusk', ['#1a1240', '#7b4dd6', '#ff6f8e', '#ffad69', '#3b2f86']) },
-  { id: 'neon', name: 'Neon', background: m('neon', ['#0b0424', '#ff2bd6', '#6d28ff', '#00d9ff', '#2b6bff']) },
-  { id: 'candy', name: 'Candy', background: m('candy', ['#ffe6f3', '#ff9bd2', '#c3a2ff', '#9ddcff', '#ffcdb8']) },
-  { id: 'lavender', name: 'Lavender', background: m('lavender', ['#efe9ff', '#c6b3ff', '#f0c9ff', '#a9c1ff', '#ffd9ef']) },
-  { id: 'mint', name: 'Mint', background: m('mint', ['#e4fbf2', '#97f0cb', '#7cdde6', '#b6efff', '#d4f7a8']) },
-  { id: 'sky', name: 'Sky', background: m('sky', ['#dcefff', '#8fc5ff', '#c4e3ff', '#7ea8ff', '#ecd9ff']) },
-  { id: 'rose', name: 'Rose', background: m('rose', ['#ffe3e8', '#ff9db3', '#ffc3cf', '#f088b2', '#ffd5c6']) },
-  { id: 'berry', name: 'Berry', background: m('berry', ['#22062a', '#ff5c8a', '#7b1fa2', '#c2185b', '#4a148c']) },
-  { id: 'citrus', name: 'Citrus', background: m('citrus', ['#fff4cc', '#ff9f1c', '#ffd93d', '#ff7b54', '#ffe98a']) },
-
-  { id: 'sunset', name: 'Sunset', background: g('sunset', 160, [['#2d1b57', 0], ['#a8327a', 0.42], ['#f2625a', 0.74], ['#ffbd7a', 1]]) },
-  { id: 'ocean', name: 'Ocean', background: g('ocean', 145, [['#0c2a66', 0], ['#1b66d2', 0.5], ['#35cbe6', 1]]) },
-  { id: 'peach', name: 'Peach', background: g('peach', 135, [['#fff1e2', 0], ['#ffc8a6', 0.5], ['#ff9c8f', 1]]) },
-  { id: 'forest', name: 'Forest', background: g('forest', 160, [['#042a23', 0], ['#0a6a4f', 0.55], ['#2fbf8a', 1]]) },
-  { id: 'ember', name: 'Ember', background: g('ember', 135, [['#3a0716', 0], ['#c0262d', 0.5], ['#ff7a1a', 0.85], ['#ffae4a', 1]]) },
-  { id: 'cobalt', name: 'Cobalt', background: g('cobalt', 135, [['#0a1866', 0], ['#1d3fd8', 0.55], ['#5b93ff', 1]]) },
-  { id: 'lime', name: 'Lime', background: g('lime', 135, [['#eaff8f', 0], ['#a9ef6c', 0.5], ['#3ccf91', 1]]) },
-  { id: 'sand', name: 'Sand', background: g('sand', 135, [['#fbf2e4', 0], ['#f0dcbd', 0.55], ['#e3c197', 1]]) },
-  { id: 'graphite', name: 'Graphite', background: g('graphite', 160, [['#3b3e47', 0], ['#1c1d22', 1]]) },
-  { id: 'snow', name: 'Snow', background: g('snow', 180, [['#fdfdff', 0], ['#e7ebf2', 1]]) },
-  { id: 'mono-light', name: 'Mono light', background: g('mono-light', 180, [['#f5f5f6', 0], ['#e6e6e9', 1]]) },
-  { id: 'mono-dark', name: 'Mono dark', background: g('mono-dark', 180, [['#1a1a1d', 0], ['#0c0c0e', 1]]) },
+  // Default: a photo-studio sweep — a soft pool of light at the top falling off to cool grey.
+  { id: 'studio', name: 'Studio', background: m('studio', ['#c8c9cb', '#dcdcd9', '#d3d3d1']) },
+  { id: 'paper', name: 'Paper', background: s('paper', '#f1efea') },
+  { id: 'sand-light', name: 'Light sand', background: s('sand-light', '#f3ece1') },
+  { id: 'white', name: 'White', background: s('white', '#ffffff') },
+  { id: 'mist', name: 'Mist', background: m('mist', ['#d2d8de', '#e4e8ec', '#c4ccd5']) },
+  { id: 'fog', name: 'Fog', background: g('fog', TONAL, [['#dce3ea', 0], ['#c7d0da', 1]]) },
+  { id: 'sage', name: 'Sage', background: g('sage', TONAL, [['#d5ddd1', 0], ['#b9c6b4', 1]]) },
+  { id: 'linen', name: 'Linen', background: m('linen', ['#e2d9cc', '#eee8df', '#d4c7b6']) },
+  { id: 'dune', name: 'Dune', background: g('dune', TONAL, [['#e8dccb', 0], ['#d6c4aa', 1]]) },
+  { id: 'clay', name: 'Clay', background: g('clay', TONAL, [['#d9b8a6', 0], ['#c49a86', 1]]) },
+  { id: 'stone', name: 'Stone', background: g('stone', TONAL, [['#bdb8b0', 0], ['#a39e95', 1]]) },
+  { id: 'dusk-muted', name: 'Dusk', background: g('dusk-muted', TONAL, [['#6e6a80', 0], ['#4a4659', 1]]) },
+  { id: 'slate', name: 'Slate', background: g('slate', TONAL, [['#4a5563', 0], ['#2e3640', 1]]) },
+  { id: 'ocean-deep', name: 'Deep ocean', background: g('ocean-deep', TONAL, [['#2a3f55', 0], ['#17222f', 1]]) },
+  { id: 'forest-deep', name: 'Deep forest', background: g('forest-deep', TONAL, [['#2f3e35', 0], ['#1d2621', 1]]) },
+  // The dark twin of `studio`: the same light pool on near-black.
+  { id: 'ink', name: 'Ink', background: m('ink', ['#111317', '#22252c', '#191b21']) },
+  { id: 'charcoal', name: 'Charcoal', background: s('charcoal', '#2a2a2d') },
+  { id: 'black', name: 'Black', background: s('black', '#0e0e10') },
 ];
 
 const PRESET_INDEX = new Map(BACKGROUND_PRESETS.map((p) => [p.id, p]));
@@ -63,6 +67,13 @@ const PRESET_INDEX = new Map(BACKGROUND_PRESETS.map((p) => [p.id, p]));
 /** Preset by id. */
 export function getPreset(id: string): BackgroundPreset | undefined {
   return PRESET_INDEX.get(id) ?? BACKGROUND_PRESETS.find((p) => p.id === id);
+}
+
+/** True for a gradient whose stops are all the same colour (solid presets): painted without grain. */
+export function isFlatGradient(stops: readonly GradientStop[]): boolean {
+  if (!Array.isArray(stops) || stops.length === 0) return false;
+  const first = String(stops[0]?.color ?? '').trim().toLowerCase();
+  return first !== '' && stops.every((st) => String(st?.color ?? '').trim().toLowerCase() === first);
 }
 
 // ---------------------------------------------------------------------------
@@ -101,72 +112,52 @@ interface BlobGeom {
 }
 
 /**
- * Hand-tuned layouts for the presets (index = blob index): every mesh preset is curated so that
- * only analogous colours overlap — sRGB blending of complementary colours (orange over cyan, lime
- * over orange…) turns grey/brown, the "muddy" look we never want. Custom meshes use the procedural
- * layout. Values are normalized: x/y centre, rx relative to the width, ry to the height.
+ * Hand-tuned layouts for the mesh presets (index = blob index). They are all single-hue tonal
+ * blends, so nothing can turn muddy; the shapes imitate real light: a wide pool from above
+ * ("sweep") or a soft diagonal fall-off ("tonal"). Values are normalized: x/y centre, rx relative
+ * to the width, ry to the height. Custom meshes use the procedural layout.
  */
 type Geom = [x: number, y: number, rx: number, ry: number, opacity: number];
-const CORNERS4: Geom[] = [
+/** Light pool above the frame + a faint lift in the middle (studio backdrop). */
+const SWEEP: Geom[] = [
+  [0.5, 0.04, 1.0, 1.12, 1],
+  [0.5, 0.62, 0.62, 0.5, 0.45],
+];
+/** Light from the top-left corner, shade pooling bottom-right. */
+const TONAL_MESH: Geom[] = [
+  [0.08, 0.02, 1.0, 1.1, 1],
+  [0.96, 1.04, 0.95, 1.05, 0.8],
+];
+/**
+ * Layouts of the retired v1 mesh presets. Saved projects keep their inline colours and presetId,
+ * so these keep them rendering exactly as they were authored (the presets are no longer offered).
+ */
+const LEGACY_CORNERS: Geom[] = [
   [0.1, 0.12, 0.62, 0.72, 0.95],
   [0.92, 0.1, 0.6, 0.72, 0.9],
   [0.9, 0.95, 0.62, 0.74, 0.9],
   [0.08, 0.92, 0.58, 0.7, 0.9],
 ];
+const LEGACY_RAW: Record<string, Geom[]> = {
+  glint: [[0.08, 0.12, 0.62, 0.78, 0.95], [0.95, 0.2, 0.6, 0.8, 0.9], [0.82, 1.02, 0.66, 0.85, 0.85], [0.18, 0.95, 0.55, 0.7, 0.9], [0.5, 0.5, 0.36, 0.46, 0.35]],
+  aurora: [[0.14, 0.22, 0.58, 0.66, 0.9], [0.88, 0.12, 0.6, 0.72, 0.85], [0.84, 0.98, 0.62, 0.66, 0.8], [0.38, 0.02, 0.46, 0.42, 0.75]],
+  midnight: [[0.12, 0.1, 0.62, 0.7, 0.85], [0.95, 0.55, 0.55, 0.85, 0.8], [0.1, 1.0, 0.55, 0.6, 0.55], [0.5, 0.55, 0.4, 0.45, 0.6]],
+  dusk: [[0.12, 0.08, 0.66, 0.74, 0.9], [0.72, 0.5, 0.58, 0.66, 0.85], [0.98, 1.02, 0.52, 0.6, 0.95], [0.02, 0.95, 0.5, 0.62, 0.85]],
+  neon: [[0.92, 0.06, 0.58, 0.68, 0.9], [0.08, 0.15, 0.6, 0.7, 0.9], [0.12, 1.0, 0.55, 0.62, 0.85], [0.82, 0.98, 0.55, 0.64, 0.8]],
+  candy: LEGACY_CORNERS,
+  lavender: LEGACY_CORNERS,
+  mint: LEGACY_CORNERS,
+  sky: [[0.1, 0.1, 0.65, 0.75, 0.95], [0.9, 0.12, 0.6, 0.72, 0.85], [0.85, 0.95, 0.65, 0.75, 0.9], [0.12, 0.95, 0.5, 0.6, 0.8]],
+  rose: LEGACY_CORNERS,
+  berry: [[0.1, 0.1, 0.6, 0.7, 0.85], [0.9, 0.18, 0.62, 0.74, 0.9], [0.2, 0.98, 0.6, 0.7, 0.85], [0.88, 0.98, 0.55, 0.62, 0.8]],
+  citrus: [[0.08, 0.1, 0.62, 0.72, 0.95], [0.92, 0.1, 0.6, 0.72, 0.9], [0.9, 0.96, 0.6, 0.7, 0.85], [0.12, 0.95, 0.56, 0.66, 0.9]],
+};
 const CURATED_RAW: Record<string, Geom[]> = {
-  glint: [
-    [0.08, 0.12, 0.62, 0.78, 0.95], // coral glow top-left
-    [0.95, 0.2, 0.6, 0.8, 0.9], // pink top-right
-    [0.82, 1.02, 0.66, 0.85, 0.85], // violet bottom-right
-    [0.18, 0.95, 0.55, 0.7, 0.9], // light peach bottom-left
-    [0.5, 0.5, 0.36, 0.46, 0.35], // soft rose centre ties it together
-  ],
-  aurora: [
-    [0.14, 0.22, 0.58, 0.66, 0.9], // teal
-    [0.88, 0.12, 0.6, 0.72, 0.85], // blue
-    [0.84, 0.98, 0.62, 0.66, 0.8], // violet
-    [0.38, 0.02, 0.46, 0.42, 0.75], // emerald ribbon along the top
-  ],
-  midnight: [
-    [0.12, 0.1, 0.62, 0.7, 0.85],
-    [0.95, 0.55, 0.55, 0.85, 0.8],
-    [0.1, 1.0, 0.55, 0.6, 0.55],
-    [0.5, 0.55, 0.4, 0.45, 0.6], // deep core keeps the centre dark and calm
-  ],
-  dusk: [
-    [0.12, 0.08, 0.66, 0.74, 0.9], // purple sky top-left
-    [0.72, 0.5, 0.58, 0.66, 0.85], // pink glow
-    [0.98, 1.02, 0.52, 0.6, 0.95], // amber sun bottom-right (only meets pink)
-    [0.02, 0.95, 0.5, 0.62, 0.85], // indigo bottom-left
-  ],
-  neon: [
-    [0.92, 0.06, 0.58, 0.68, 0.9], // magenta
-    [0.08, 0.15, 0.6, 0.7, 0.9], // violet
-    [0.12, 1.0, 0.55, 0.62, 0.85], // cyan
-    [0.82, 0.98, 0.55, 0.64, 0.8], // blue
-  ],
-  candy: CORNERS4,
-  lavender: CORNERS4,
-  mint: CORNERS4,
-  sky: [
-    [0.1, 0.1, 0.65, 0.75, 0.95],
-    [0.9, 0.12, 0.6, 0.72, 0.85],
-    [0.85, 0.95, 0.65, 0.75, 0.9],
-    [0.12, 0.95, 0.5, 0.6, 0.8],
-  ],
-  rose: CORNERS4,
-  berry: [
-    [0.1, 0.1, 0.6, 0.7, 0.85], // pink
-    [0.9, 0.18, 0.62, 0.74, 0.9], // purple
-    [0.2, 0.98, 0.6, 0.7, 0.85], // raspberry
-    [0.88, 0.98, 0.55, 0.62, 0.8], // deep violet
-  ],
-  citrus: [
-    [0.08, 0.1, 0.62, 0.72, 0.95], // orange
-    [0.92, 0.1, 0.6, 0.72, 0.9], // gold
-    [0.9, 0.96, 0.6, 0.7, 0.85], // grapefruit
-    [0.12, 0.95, 0.56, 0.66, 0.9], // pale lemon
-  ],
+  ...LEGACY_RAW,
+  studio: SWEEP,
+  ink: SWEEP,
+  mist: TONAL_MESH,
+  linen: TONAL_MESH,
 };
 const CURATED: Record<string, BlobGeom[]> = Object.fromEntries(
   Object.entries(CURATED_RAW).map(([id, list]) => [id, list.map(([x, y, rx, ry, opacity]) => ({ x, y, rx, ry, opacity }))]),
@@ -257,7 +248,7 @@ function meshCss(bg: { presetId?: string; colors: string[] }): string {
 }
 
 /** Neutral stand-in for image backgrounds (the UI shows the actual thumbnail itself). */
-const IMAGE_SWATCH = 'linear-gradient(135deg, #4a4e5a 0%, #23252c 100%)';
+const IMAGE_SWATCH = 'linear-gradient(165deg, #3a3a3f 0%, #232326 100%)';
 /** Checkerboard for "transparent". */
 const TRANSPARENT_SWATCH = 'repeating-conic-gradient(#d9d9de 0% 25%, #f7f7f8 0% 50%) 50% / 16px 16px';
 
@@ -265,8 +256,10 @@ const TRANSPARENT_SWATCH = 'repeating-conic-gradient(#d9d9de 0% 25%, #f7f7f8 0% 
 export function backgroundToCss(bg: Background): string {
   if (!bg || typeof bg !== 'object') return '#888';
   switch (bg.type) {
-    case 'gradient':
-      return gradientCss(bg.angle, Array.isArray(bg.stops) ? bg.stops : []);
+    case 'gradient': {
+      const stops = Array.isArray(bg.stops) ? bg.stops : [];
+      return isFlatGradient(stops) ? stops[0].color : gradientCss(bg.angle, stops);
+    }
     case 'mesh':
       return meshCss(bg);
     case 'solid':

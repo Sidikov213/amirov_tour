@@ -1,134 +1,60 @@
 /*
- * Glint design tokens.
+ * Glint design tokens — design language v2 «Studio instrument» (see DESIGN.md).
  *
- * Every visual decision lives here as a CSS custom property, so screens never hard-code colors,
- * spacing or motion. Dark is the default theme; `[data-theme="light"]` (set on <html>) switches
- * the semantic tokens. Brand / status colors and the "glint" gradient are theme-independent.
+ * Two color scopes, both token-driven, so every kit component works in either:
  *
- * Naming:
- *   --bg, --surface-1..4        page background and layered surfaces (each step is "closer" to the user)
- *   --text, --text-2, --text-3  primary / secondary / tertiary text
- *   --border*, --hover, --press translucent overlays that work on any surface
- *   --space-N                   spacing scale named by its pixel value (2 … 64)
- *   --radius-*, --shadow-*, --z-*, --fs-*, --dur-*, --ease-*
+ *   graphite (default, :root)       the app: editor, recorder, export. Neutral graphite dark.
+ *   paper ([data-surface="paper"])  the landing / marketing pages. Light, warm-neutral paper.
+ *
+ * When a page root (a direct child of #root, e.g. the landing's top element) carries
+ * data-surface="paper", the whole document follows — body, scrollbars and the floating layers that
+ * are portaled to <body> (menus, popovers, modals, toasts, tooltips) — so they match the page.
+ * A nested paper element only restyles its own subtree. `[data-surface="graphite"]` restores the app
+ * scope for an island inside a paper page, and the user's light-theme preference
+ * (`data-theme="light"` on <html>) maps the app onto paper too.
+ *
+ * DESIGN.md names (use these in new code):
+ *   paper  --paper --surface --ink --ink-2 --ink-3 --rule --rec --signal
+ *   app    --app-bg --panel --panel-2 --panel-3 --line --text --text-2 --text-3 --rec --signal
+ *   timeline --track-clip --track-zoom --track-text
+ * Inside a paper scope the app names resolve to their paper counterparts (--panel → white,
+ * --line → --rule, --text → --ink …) so shared components need no per-scope rules.
+ *
+ * Legacy v1 names (--bg, --surface-1..4, --border*, --accent*, --gradient-glint* …) are kept as
+ * aliases onto the new palette so older screens keep rendering. Every former gradient token now
+ * resolves to a SOLID color — there are no gradients, glows or sparkles in the UI chrome.
  */
 
+/* ======================================================================
+   Scope-independent constants: paper palette, type, spacing, radii, motion
+   ====================================================================== */
 :root {
-  color-scheme: dark;
+  /* ---------- Paper palette (landing) — literal values, valid everywhere ---------- */
+  --paper: #f6f6f4;
+  --surface: #ffffff;
+  --ink: #111111;
+  --ink-2: #55565a;
+  --ink-3: #8b8c90;
+  --rule: #e3e3df;
 
-  /* ---------- Brand ---------- */
-  --glint-gold: #ffd36e;
-  --glint-coral: #ff7a59;
-  --glint-violet: #b45cff;
-  /* The signature gradient. Use sparingly: primary CTA, active states, progress, logo. */
-  --gradient-glint: linear-gradient(135deg, #ffd36e 0%, #ff7a59 52%, #b45cff 100%);
-  --gradient-glint-h: linear-gradient(90deg, #ffd36e 0%, #ff7a59 52%, #b45cff 100%);
-  --gradient-glint-soft: linear-gradient(
-    135deg,
-    rgba(255, 211, 110, 0.16) 0%,
-    rgba(255, 122, 89, 0.14) 52%,
-    rgba(180, 92, 255, 0.16) 100%
-  );
-  /* Subtle moving sheen used by the primary button hover and progress bars. */
-  --gradient-sheen: linear-gradient(
-    100deg,
-    transparent 20%,
-    rgba(255, 255, 255, 0.42) 50%,
-    transparent 80%
-  );
-
-  /* Solid accent for places a gradient cannot go (outlines, carets, single-color icons). */
-  --accent: #ff7a59;
-  --accent-strong: #ff6a45;
-  --accent-text: #ff9b7e;
-  --accent-soft: rgba(255, 122, 89, 0.14);
-  --accent-softer: rgba(255, 122, 89, 0.08);
-  --on-accent: #160b06;
-
-  /* ---------- Status ---------- */
-  --success: #3dd68c;
-  --success-soft: rgba(61, 214, 140, 0.13);
-  --warning: #ffb224;
-  --warning-soft: rgba(255, 178, 36, 0.13);
-  --danger: #ff5c5c;
-  --danger-text: #ff7b7b;
-  --danger-soft: rgba(255, 92, 92, 0.13);
-  --danger-border: rgba(255, 92, 92, 0.28);
-  --info: #7aa7ff;
-  --info-soft: rgba(122, 167, 255, 0.13);
-
-  /* ---------- Neutrals (dark) ---------- */
-  --bg: #0a0a0f;
-  --surface-1: #111118; /* panels, sidebars */
-  --surface-2: #17171f; /* cards, inputs on panels */
-  --surface-3: #1e1e28; /* raised controls, popovers */
-  --surface-4: #262632; /* hover of raised controls */
-  --surface-inverse: #ededf3;
-  --backdrop: rgba(5, 5, 9, 0.66);
-  --glass: rgba(22, 22, 30, 0.62);
-  --glass-border: rgba(255, 255, 255, 0.12);
-
-  --border-subtle: rgba(255, 255, 255, 0.05);
-  --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.14);
-  --border-focus: rgba(255, 138, 100, 0.9);
-
-  --hover: rgba(255, 255, 255, 0.05);
-  --press: rgba(255, 255, 255, 0.08);
-  --selected: rgba(255, 255, 255, 0.1);
-
-  --text: #ededf3;
-  --text-2: #a1a1b5;
-  --text-3: #84849a; /* >= 4.5:1 on --bg … --surface-3 and popovers (WCAG AA small text) */
-  --text-disabled: #4a4a5a;
-  --text-inverse: #0a0a0f;
-
-  /* Thin highlight along the top edge of raised elements: reads as light from above. */
-  --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  --highlight-strong: inset 0 1px 0 rgba(255, 255, 255, 0.09);
-
-  /* ---------- Component surfaces ---------- */
-  --input-bg: rgba(255, 255, 255, 0.035);
-  --input-bg-hover: rgba(255, 255, 255, 0.055);
-  --control-bg: #1e1e28;
-  --control-bg-hover: #262632;
-  --popover-bg: #1b1b24;
-  --popover-border: rgba(255, 255, 255, 0.09);
-  --tooltip-bg: #2a2a36;
-  --tooltip-text: #f4f4f8;
-  --toast-bg: rgba(30, 30, 40, 0.9);
-  --track-bg: rgba(255, 255, 255, 0.1);
-  /* Opaque track for sliders: the gradient underneath must not show through the unfilled part. */
-  --track-solid: #2a2a35;
-  --switch-off: rgba(255, 255, 255, 0.16);
-  --kbd-bg: rgba(255, 255, 255, 0.06);
-
-  /* ---------- Focus ---------- */
-  --focus-ring-color: rgba(255, 138, 100, 0.95);
-  --focus-ring-width: 2px;
-  --focus-ring-offset: 2px;
-  /* For elements where an outline would be clipped (inside overflow:hidden). */
-  --focus-ring-inset: inset 0 0 0 2px rgba(255, 138, 100, 0.95);
-
-  /* ---------- Shadows (tuned for dark UI: deep, soft, low spread) ---------- */
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.45);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 6px rgba(0, 0, 0, 0.24);
-  --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.3), 0 6px 16px rgba(0, 0, 0, 0.34);
-  --shadow-lg: 0 4px 10px rgba(0, 0, 0, 0.32), 0 14px 36px rgba(0, 0, 0, 0.5);
-  --shadow-xl: 0 10px 24px rgba(0, 0, 0, 0.38), 0 28px 72px rgba(0, 0, 0, 0.6);
-  --shadow-glow: 0 6px 22px -6px rgba(255, 122, 89, 0.6), 0 2px 10px -2px rgba(180, 92, 255, 0.38);
-  --shadow-glow-strong: 0 10px 34px -6px rgba(255, 122, 89, 0.7), 0 4px 16px -2px rgba(180, 92, 255, 0.5);
+  /* ---------- Timeline track colors (app) ---------- */
+  --track-clip: #3a3a40;
+  --track-zoom: #b98a2e; /* muted amber: fill at 30–40 % alpha + solid 1 px edge */
+  --track-text: #3e8e7e; /* muted teal: same treatment */
 
   /* ---------- Typography ---------- */
-  --font-sans: 'Inter', 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
-    'Helvetica Neue', Arial, sans-serif;
-  --font-serif: 'Instrument Serif', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
-  --font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+  --font-ui: 'Onest', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  /* Legacy aliases: one UI family, no serif accent face. */
+  --font-sans: var(--font-ui);
+  --font-serif: var(--font-ui);
 
+  /* App scale: 13 base, 12 secondary, 11 mono labels. */
   --fs-2xs: 10px;
   --fs-xs: 11px;
   --fs-sm: 12px;
-  --fs-md: 13px; /* default UI text in the editor */
+  --fs-md: 13px;
   --fs-base: 14px;
   --fs-lg: 16px;
   --fs-xl: 18px;
@@ -139,20 +65,31 @@
   --fs-6xl: 64px;
   --fs-7xl: 84px;
 
+  /* Landing scale: 64 / 56 / 40 / 28 / 20 / 17 / 15 / 13. */
+  --fs-display: 64px;
+  --fs-h1: 56px;
+  --fs-h2: 40px;
+  --fs-h3: 28px;
+  --fs-h4: 20px;
+  --fs-lead: 17px;
+  --fs-body: 15px;
+  --fs-caption: 13px;
+
+  --lh-display: 1.06;
   --lh-tight: 1.15;
   --lh-snug: 1.3;
   --lh-normal: 1.5;
-  --lh-relaxed: 1.65;
+  --lh-relaxed: 1.6;
 
   --fw-regular: 400;
   --fw-medium: 500;
   --fw-semibold: 600;
   --fw-bold: 700;
 
-  --tracking-tight: -0.02em;
-  --tracking-snug: -0.011em;
+  --tracking-tight: -0.02em; /* headlines */
+  --tracking-snug: -0.006em;
   --tracking-wide: 0.04em;
-  --tracking-caps: 0.08em;
+  --tracking-caps: 0.06em; /* mono uppercase labels */
 
   /* ---------- Spacing (named by pixel value) ---------- */
   --space-2: 2px;
@@ -172,17 +109,16 @@
   --space-56: 56px;
   --space-64: 64px;
 
-  /* ---------- Radii ---------- */
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 20px;
+  /* ---------- Radii: small, 4–8 px. --radius-full only for true circles (dots, REC button). ---------- */
+  --radius-xs: 3px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 8px;
   --radius-full: 999px;
-  /* Controls scale their radius with their height (26 / 32 / 40 px). */
-  --radius-control-sm: 6px;
-  --radius-control: 8px;
-  --radius-control-lg: 10px;
+  --radius-control-sm: 4px;
+  --radius-control: 6px;
+  --radius-control-lg: 6px;
 
   /* ---------- Control sizes ---------- */
   --control-sm: 26px;
@@ -193,7 +129,7 @@
   --icon-lg: 18px;
 
   /* ---------- Layout ---------- */
-  --topbar-height: 52px;
+  --topbar-height: 48px;
   --inspector-width: 320px;
   --content-max: 1200px;
 
@@ -207,96 +143,213 @@
   --z-toast: 1300;
   --z-tooltip: 1400;
 
-  /* ---------- Motion ---------- */
+  /* ---------- Focus ---------- */
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+
+  /* ---------- Motion: short and plain. No springs, no shimmer. ---------- */
   --dur-instant: 80ms;
   --dur-fast: 120ms;
   --dur-base: 160ms;
-  --dur-slow: 220ms;
-  --dur-slower: 320ms;
-  /* Expo-out: fast start, long settle. Default for entering / state changes. */
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-slow: 200ms;
+  --dur-slower: 280ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-in: cubic-bezier(0.5, 0, 0.75, 0);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  /* Slight overshoot for "pop" moments (switch knob, toast enter). */
-  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  /* Legacy name; no overshoot any more. */
+  --ease-spring: var(--ease-out);
+
+  /* Former decorative shadows: kept as valid, invisible values so shadow lists stay valid. */
+  --shadow-none: 0 0 0 0 transparent;
+  --shadow-glow: var(--shadow-none);
+  --shadow-glow-strong: var(--shadow-none);
+  --highlight: var(--shadow-none);
+  --highlight-strong: var(--shadow-none);
+  --shadow-xs: var(--shadow-none);
+  --shadow-sm: var(--shadow-none);
 }
 
-/* ---------- Light theme (landing pages, user preference) ---------- */
+/* ======================================================================
+   Graphite — the app (default). Literal values only; mappings live in the
+   "derived" block below so they re-resolve inside every scope.
+   ====================================================================== */
+:root,
+[data-surface='graphite'] {
+  color-scheme: dark;
+
+  /* ---------- DESIGN.md app tokens ---------- */
+  --app-bg: #18181a;
+  --panel: #202023;
+  --panel-2: #28282c;
+  --panel-3: #323237;
+  --line: #34343a;
+  --text: #ececee;
+  --text-2: #a3a3aa;
+  --text-3: #71717a;
+  --rec: #ef3b36;
+  --signal: #4c82ff;
+
+  /* ---------- Scope-specific supporting values ---------- */
+  --signal-text: #6e9bff; /* signal as small text on panels (>= 4.5:1) */
+  --signal-soft: rgba(76, 130, 255, 0.16);
+  --signal-softer: rgba(76, 130, 255, 0.08);
+  --rec-hover: #d9302b;
+  --line-strong: #46464d;
+  --line-subtle: #2a2a2f;
+
+  --btn-primary-hover: #ffffff;
+  --btn-primary-text: #18181a;
+
+  --backdrop: rgba(10, 10, 12, 0.62);
+  /* Controls floating over media: a solid, neutral scrim (no blur). Same in both scopes. */
+  --glass: rgba(24, 24, 26, 0.9);
+  --glass-border: rgba(255, 255, 255, 0.1);
+
+  --hover: rgba(255, 255, 255, 0.05);
+  --press: rgba(255, 255, 255, 0.08);
+  --selected: rgba(255, 255, 255, 0.08);
+  --text-disabled: #55555c;
+  --text-inverse: #18181a;
+  --accent-strong: #3a70f0;
+
+  /* Status: muted, functional. */
+  --success: #5aa97f;
+  --success-soft: rgba(90, 169, 127, 0.14);
+  --warning: #d0a04a;
+  --warning-soft: rgba(208, 160, 74, 0.14);
+  --danger-text: #ff6d68;
+  --danger-soft: rgba(239, 59, 54, 0.12);
+  --danger-border: rgba(239, 59, 54, 0.4);
+
+  --popover-border: #3c3c43;
+  --tooltip-bg: #0e0e10;
+  --tooltip-text: #ececee;
+  --track-solid: #3c3c43;
+  --switch-off: #3c3c43;
+  --thumb: #ececee;
+
+  /* Floating layers only (menus, dialogs, toasts): soft and neutral. */
+  --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.32);
+  --shadow-lg: 0 4px 12px rgba(0, 0, 0, 0.3), 0 16px 40px rgba(0, 0, 0, 0.32);
+  --shadow-xl: 0 8px 24px rgba(0, 0, 0, 0.36), 0 32px 80px rgba(0, 0, 0, 0.42);
+}
+
+/* ======================================================================
+   Paper — landing / marketing (and the app's light-theme preference)
+   ====================================================================== */
 :root[data-theme='light'],
-[data-theme='light'] {
+:root:has(#root > [data-surface='paper']),
+[data-surface='paper'] {
   color-scheme: light;
 
-  --accent: #f0623e;
-  --accent-strong: #e2522e;
-  --accent-text: #d4512f;
-  --accent-soft: rgba(240, 98, 62, 0.12);
-  --accent-softer: rgba(240, 98, 62, 0.07);
+  --rec: #e5322d;
+  --signal: #2f6bff;
 
-  --success: #17a866;
-  --success-soft: rgba(23, 168, 102, 0.12);
-  --warning: #c27c00;
-  --warning-soft: rgba(255, 178, 36, 0.18);
-  --danger: #e5484d;
-  --danger-text: #d1363b;
-  --danger-soft: rgba(229, 72, 77, 0.1);
-  --danger-border: rgba(229, 72, 77, 0.3);
-  --info: #3a6ff0;
-  --info-soft: rgba(58, 111, 240, 0.1);
+  /* App names resolve to their paper counterparts inside this scope. */
+  --app-bg: var(--paper);
+  --panel: var(--surface);
+  --panel-2: #ffffff;
+  --panel-3: #efefec;
+  --line: var(--rule);
+  --text: var(--ink);
+  --text-2: var(--ink-2);
+  --text-3: var(--ink-3);
 
-  --bg: #f7f7fa;
-  --surface-1: #ffffff;
-  --surface-2: #fbfbfd;
-  --surface-3: #ffffff;
-  --surface-4: #f1f1f6;
-  --surface-inverse: #14141b;
-  --backdrop: rgba(20, 20, 30, 0.32);
-  --glass: rgba(255, 255, 255, 0.7);
-  --glass-border: rgba(10, 10, 20, 0.1);
+  --signal-text: #2459e0;
+  --signal-soft: rgba(47, 107, 255, 0.1);
+  --signal-softer: rgba(47, 107, 255, 0.06);
+  --rec-hover: #cc2a25;
+  --line-strong: #cbcbc6;
+  --line-subtle: #ecece8;
 
-  --border-subtle: rgba(10, 10, 25, 0.05);
-  --border: rgba(10, 10, 25, 0.09);
-  --border-strong: rgba(10, 10, 25, 0.16);
-  --border-focus: rgba(240, 98, 62, 0.9);
+  --btn-primary-hover: #2b2b2d;
+  --btn-primary-text: #ffffff;
 
-  --hover: rgba(10, 10, 25, 0.04);
-  --press: rgba(10, 10, 25, 0.07);
-  --selected: rgba(10, 10, 25, 0.08);
-
-  --text: #14141b;
-  --text-2: #55556a;
-  --text-3: #6a6a7e; /* >= 4.5:1 on every light surface */
-  --text-disabled: #b6b6c4;
+  --backdrop: rgba(17, 17, 17, 0.28);
+  --hover: rgba(17, 17, 17, 0.045);
+  --press: rgba(17, 17, 17, 0.08);
+  --selected: rgba(17, 17, 17, 0.06);
+  --text-disabled: #b9bab6;
   --text-inverse: #ffffff;
+  --accent-strong: #1f57e6;
 
-  --input-bg: #ffffff;
-  --input-bg-hover: #ffffff;
-  --control-bg: #ffffff;
-  --control-bg-hover: #f4f4f8;
-  --popover-bg: #ffffff;
-  --popover-border: rgba(10, 10, 25, 0.09);
-  --tooltip-bg: #1b1b23;
-  --tooltip-text: #f4f4f8;
-  --toast-bg: rgba(255, 255, 255, 0.94);
-  --track-bg: rgba(10, 10, 25, 0.1);
-  --track-solid: #e3e3ea;
-  --switch-off: rgba(10, 10, 25, 0.16);
-  --kbd-bg: rgba(10, 10, 25, 0.05);
+  --success: #2f7a55;
+  --success-soft: rgba(47, 122, 85, 0.1);
+  --warning: #8f5f00;
+  --warning-soft: rgba(185, 138, 46, 0.14);
+  --danger-text: #c42a25;
+  --danger-soft: rgba(229, 50, 45, 0.08);
+  --danger-border: rgba(229, 50, 45, 0.35);
 
-  --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.8);
-  --highlight-strong: inset 0 1px 0 rgba(255, 255, 255, 1);
+  --popover-border: #dcdcd7;
+  --tooltip-bg: var(--ink);
+  --tooltip-text: var(--paper);
+  --track-solid: #dcdcd7;
+  --switch-off: #d3d3ce;
+  --thumb: #ffffff;
 
-  --focus-ring-color: rgba(240, 98, 62, 0.85);
-  --focus-ring-inset: inset 0 0 0 2px rgba(240, 98, 62, 0.85);
-
-  --shadow-xs: 0 1px 2px rgba(16, 16, 32, 0.08);
-  --shadow-sm: 0 1px 2px rgba(16, 16, 32, 0.07), 0 2px 6px rgba(16, 16, 32, 0.05);
-  --shadow-md: 0 2px 4px rgba(16, 16, 32, 0.05), 0 6px 16px rgba(16, 16, 32, 0.08);
-  --shadow-lg: 0 4px 10px rgba(16, 16, 32, 0.06), 0 14px 36px rgba(16, 16, 32, 0.12);
-  --shadow-xl: 0 10px 24px rgba(16, 16, 32, 0.08), 0 28px 72px rgba(16, 16, 32, 0.18);
-  --shadow-glow: 0 6px 22px -6px rgba(255, 122, 89, 0.5), 0 2px 10px -2px rgba(180, 92, 255, 0.3);
+  --shadow-md: 0 1px 2px rgba(17, 17, 17, 0.06), 0 4px 12px rgba(17, 17, 17, 0.06);
+  --shadow-lg: 0 2px 6px rgba(17, 17, 17, 0.06), 0 12px 32px rgba(17, 17, 17, 0.1);
+  --shadow-xl: 0 4px 12px rgba(17, 17, 17, 0.08), 0 24px 64px rgba(17, 17, 17, 0.14);
 }
 
-/* Motion is decoration: collapse it for people who asked for less. */
+/* ======================================================================
+   Derived tokens and legacy aliases. Declared on every scope root so that
+   var() references resolve against that scope's values (custom properties
+   inherit as computed values, so a mapping declared only on :root would
+   carry graphite colors into a paper island).
+   ====================================================================== */
+:root,
+[data-surface] {
+  --btn-primary-bg: var(--text);
+
+  --bg: var(--app-bg);
+  --surface-1: var(--panel);
+  --surface-2: var(--panel-2);
+  --surface-3: var(--panel-2);
+  --surface-4: var(--panel-3);
+  --surface-inverse: var(--text);
+
+  --border-subtle: var(--line-subtle);
+  --border: var(--line);
+  --border-strong: var(--line-strong);
+  --border-focus: var(--signal);
+
+  --accent: var(--signal);
+  --accent-text: var(--signal-text);
+  --accent-soft: var(--signal-soft);
+  --accent-softer: var(--signal-softer);
+  --on-accent: #ffffff;
+
+  /* Former brand colors and gradients → one solid functional color. */
+  --glint-gold: var(--signal);
+  --glint-coral: var(--signal);
+  --glint-violet: var(--signal);
+  --gradient-glint: var(--signal);
+  --gradient-glint-h: var(--signal);
+  /* Image-typed (may sit in a multi-layer background), but a single flat tint. */
+  --gradient-glint-soft: linear-gradient(var(--signal-softer), var(--signal-softer));
+  --gradient-sheen: none;
+
+  --danger: var(--rec);
+  --info: var(--signal-text);
+  --info-soft: var(--signal-softer);
+
+  --input-bg: var(--panel-2);
+  --input-bg-hover: var(--panel-2);
+  --control-bg: var(--panel-2);
+  --control-bg-hover: var(--panel-3);
+  --popover-bg: var(--panel-2);
+  --toast-bg: var(--panel-2);
+  --track-bg: var(--line);
+  --kbd-bg: var(--panel-2);
+  --progress-fill: var(--text);
+
+  --focus-ring-color: var(--signal);
+  --focus-ring-inset: inset 0 0 0 2px var(--signal);
+}
+
+/* Motion is not decoration here, but still collapse it for people who asked for less. */
 @media (prefers-reduced-motion: reduce) {
   :root {
     --dur-instant: 1ms;

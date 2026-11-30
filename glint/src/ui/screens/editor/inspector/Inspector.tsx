@@ -68,7 +68,7 @@ export function Inspector() {
     <aside className="insp" aria-label={t('inspector.title')}>
       <div className={cx('insp-tabs', labelled && 'insp-tabs--labelled')}>
         <Tabs<RealTab>
-          variant="pill"
+          variant="line"
           size="sm"
           fullWidth
           idPrefix={ID_PREFIX}

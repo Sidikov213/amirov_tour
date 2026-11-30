@@ -1,114 +1,22 @@
 {
  "file": "footage/glint-autozoom-9x16.mp4",
- "video": {
-  "w": 1080,
-  "h": 1920,
-  "fps": 30,
-  "codec": "H.264 High (yuvj420p, full range)",
-  "duration": 15.233,
-  "frames": 457,
-  "audio": false
- },
- "madeWith": "Glint exportVideo (mp4, 1080p, 30 fps, quality high) in the real app; auto-zoom = Glint's own analysis of footage/raw-session.mp4 (3 segments found)",
+ "video": { "w": 1080, "h": 1920, "fps": 30, "codec": "H.264 High (yuvj420p, full range)", "duration": 15.233, "frames": 457, "audio": false },
+ "madeWith": "Glint exportVideo (mp4, 1080p, 30 fps, quality high) in the real app (committed HEAD snapshot, served from a scratch copy); auto-zoom = Glint's own analysis of footage/raw-session.mp4 (2 segments found)",
+ "source": "footage/raw-session.mp4 — RU landing (glint.locale=ru) recorded with Playwright/CDP screencast at 1280x800, 25 fps, 15.24 s: hero 0–7.68 s, hard cut (instant scroll) to the Features section at 7.68 s. The features «Автозум, который следует за действием» card's decorative CSS loop was held at its idle start for ~2.2 s after the cut (choreography of the source), so the card starts typing at ≈11.0 s.",
  "project": {
-  "clip": "source 0.56–15.8 s @1x (the blank white first 13 frames of the raw recording trimmed), so output t = source t − 0.56",
-  "aspect": "9:16",
-  "background": "aurora preset",
-  "frame": {
-   "padding": 0.06,
-   "radius": 0.026,
-   "shadow": 0.6,
-   "chrome": "macos-dark"
-  },
-  "watermark": true,
-  "webcam": false,
-  "camera": {
-   "easing": "smooth",
-   "transition": 0.8,
-   "motionBlur": false
-  }
+  "clip": "source 0–15.24 s @1x (no trim: the recording has no blank lead-in), so output t = source t",
+  "aspect": "9:16", "background": "aurora preset",
+  "frame": { "padding": 0.06, "radius": 0.026, "shadow": 0.6, "chrome": "macos-dark" },
+  "watermark": true, "webcam": false,
+  "camera": { "easing": "smooth", "transition": 0.8, "motionBlur": false }
  },
  "timesAreOutputSeconds": true,
+ "cutToFeatures": { "t": 7.68, "frame30": 230.4 },
  "zooms": [
-  {
-   "scale": 1.4,
-   "focus": {
-    "x": 0.7169,
-    "y": 0.4531
-   },
-   "auto": true,
-   "sourceStart": 1,
-   "sourceEnd": 7.333,
-   "outStart": 0.44,
-   "outEnd": 6.773,
-   "zoomInFrom": 0.44,
-   "zoomInTo": 1.24,
-   "holdFrom": 1.24,
-   "holdTo": 5.973,
-   "zoomOutFrom": 5.973,
-   "zoomOutTo": 6.773,
-   "frames30": {
-    "zoomInStart": 13,
-    "fullyZoomed": 37,
-    "zoomOutStart": 179,
-    "atRest": 203
-   },
-   "seen": "1.4x push-in on the landing's live hero demo (right half: the Projects app, typing «Launch on Product Hunt», click on Create project); verified frame out 1.4 s"
-  },
-  {
-   "scale": 2.6,
-   "focus": {
-    "x": 0.3625,
-    "y": 0.5385
-   },
-   "auto": true,
-   "sourceStart": 8.95,
-   "sourceEnd": 11.167,
-   "outStart": 8.39,
-   "outEnd": 10.607,
-   "zoomInFrom": 8.39,
-   "zoomInTo": 9.19,
-   "holdFrom": 9.19,
-   "holdTo": 9.807,
-   "zoomOutFrom": 9.807,
-   "zoomOutTo": 10.607,
-   "frames30": {
-    "zoomInStart": 252,
-    "fullyZoomed": 276,
-    "zoomOutStart": 294,
-    "atRest": 318
-   },
-   "seen": "2.6x punch-in on the Features section: headline «Everything for a polished video» + the «Auto-zoom that follows the action» card (left); verified frames out 8.8 (mid zoom-in), 9.2–9.8 (full), 10.2 (zooming out), 10.6 (rest)"
-  },
-  {
-   "scale": 1.4,
-   "focus": {
-    "x": 0.7142,
-    "y": 0.4451
-   },
-   "auto": true,
-   "sourceStart": 13,
-   "sourceEnd": 15,
-   "outStart": 12.44,
-   "outEnd": 14.44,
-   "zoomInFrom": 12.44,
-   "zoomInTo": 13.24,
-   "holdFrom": 13.24,
-   "holdTo": 13.64,
-   "zoomOutFrom": 13.64,
-   "zoomOutTo": 14.44,
-   "frames30": {
-    "zoomInStart": 373,
-    "fullyZoomed": 397,
-    "zoomOutStart": 409,
-    "atRest": 433
-   },
-   "seen": "1.4x push-in back on the hero demo (weekly activity chart + «Export MP4 or GIF — up to 4K» tooltip)"
-  }
- ],
- "suggestions": {
-  "shot4_bigZoom": "start the clip at out ≈ 7.6 s (frame 228, just after the in-recording cut at frame 222) → camera at rest on the Features grid; the 2.6x zoom-in starts at frame 252 (out 8.39) and is fully in at frame 276 (9.19), holds to 294, out by 318; lock the reticle on ≈ (x 0.36, y 0.54 of the card content) right before frame 252",
-  "shot4_heroZoom": "or start at out 0.2 s: 1.4x zoom-in on the hero demo 13→37 (0.44–1.24 s); note the landing is still fading in during out 0–0.4 s",
-  "restBetween": "camera at rest out 6.77–8.39 (hero until out 7.40 = frame 222, where the recording itself hard-cuts to the Features section) and 10.61–12.44"
- }
+  { "scale": 1.4, "focus": { "x": 0.71, "y": 0.4033 }, "auto": true, "outStart": 0.283, "outEnd": 7.667,
+    "seen": "1.4x push on the hero's live demo (RU Projects app)" },
+  { "scale": 2.6, "focus": { "x": 0.364, "y": 0.5654 }, "auto": true, "outStart": 10.95, "outEnd": 15.24,
+    "frames30": { "zoomInStart": 328.5, "fullyZoomed": 352.5, "zoomOutStart": 433.2, "atRest": 457 },
+    "seen": "2.6x push onto the «Автозум, который следует за действием» card's mini window as it starts typing; at rest (frames 231–328) the card is at x 83–533, y 955–1130 of the 1080x1920 frame" }
+ ]
 }

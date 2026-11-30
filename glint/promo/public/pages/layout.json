@@ -41,13 +41,13 @@
    "h": 520
   },
   "cutMarker": {
-   "x": 710.8,
+   "x": 747.2,
    "y": 746,
    "w": 28,
    "h": 69,
    "note": "cut between clip 1 and clip 2: diamond at the top of the video track + the gap between the two clip blocks"
   },
-  "cutX": 724.8,
+  "cutX": 761.2,
   "splitTool": {
    "x": 8,
    "y": 687.5,
@@ -55,7 +55,7 @@
    "h": 26
   },
   "speedBadge2x": {
-   "x": 739.8,
+   "x": 776.2,
    "y": 758,
    "w": 24.6,
    "h": 18
@@ -63,48 +63,42 @@
   "firstClip": {
    "x": 53,
    "y": 753,
-   "w": 670.8,
+   "w": 707.2,
    "h": 58
   },
   "secondClip2x": {
-   "x": 725.8,
+   "x": 762.2,
    "y": 753,
-   "w": 604,
+   "w": 636.8,
    "h": 58
   },
   "textTrackBlock": {
-   "x": 249.9,
+   "x": 260.6,
    "y": 853,
-   "w": 371,
+   "w": 391.1,
    "h": 24
   },
   "zoomTrackBlock": {
-   "x": 106.4,
+   "x": 88.9,
    "y": 819,
-   "w": 700.8,
+   "w": 817.5,
    "h": 24
   },
   "zoomTrackBlocks": [
    {
-    "x": 106.4,
+    "x": 88.9,
     "y": 819,
-    "w": 700.8,
+    "w": 817.5,
     "h": 24
    },
    {
-    "x": 907.2,
+    "x": 1120.4,
     "y": 819,
-    "w": 137.1,
-    "h": 24
-   },
-   {
-    "x": 1157.6,
-    "y": 819,
-    "w": 123.7,
+    "w": 279.6,
     "h": 24
    }
   ],
-  "playheadX": 423,
+  "playheadX": 443.1,
   "timelineToolbar": {
    "x": 0,
    "y": 681,
@@ -117,7 +111,7 @@
    "w": 104,
    "h": 32
   },
-  "_state": "project «Демо Glint» 2560x1600 source; clips: 0.56–6 s @1x, 6–15.8 s @2x (output 10.34 s, cut at output 5.44 s); 3 auto-zooms (1.4x, 2.6x, 1.4x); text overlay «Смотрите сюда» output 1.6–4.6 s; macOS dark chrome; 'glint' background; nothing selected; playhead 3.0 s (camera is inside the first 1.4x auto-zoom, so the preview is zoomed)"
+  "_state": "project «Демо Glint» 2560x1600 source (RU landing): clips 0–5.44 s @1x, 5.44–15.24 s @2x (output 10.34 s, cut at output 5.44 s); 2 auto-zooms found by Glint (1.4x, 2.6x); text overlay «Смотрите сюда» output 1.6–4.6 s; macOS dark chrome; 'glint' background; nothing selected; playhead 3.0 s; timeline fitted («Целиком»)"
  },
  "export-ru.png": {
   "dialog": {

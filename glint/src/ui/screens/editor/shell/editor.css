@@ -1,24 +1,26 @@
 /* Editor frame: full-viewport grid (top bar · preview + inspector · timeline). Prefix: ed- */
 
 .ed-root {
+  --ed-topbar-h: 48px;
   --ed-inspector-w: calc(var(--inspector-width) + var(--space-20));
   --ed-timeline-h: 220px;
-  --ed-playbar-h: 52px;
+  --ed-playbar-h: 44px;
 
   position: fixed;
   inset: 0;
   display: grid;
-  grid-template-rows: var(--topbar-height) minmax(0, 1fr) var(--ed-timeline-h);
+  grid-template-rows: var(--ed-topbar-h) minmax(0, 1fr) var(--ed-timeline-h);
   grid-template-columns: minmax(0, 1fr);
-  background: var(--bg);
+  background: var(--app-bg);
   color: var(--text);
+  font-family: var(--font-ui);
   font-size: var(--fs-md);
   overflow: hidden;
 }
 
 .ed-root[data-kind='image'],
 .ed-root--error {
-  grid-template-rows: var(--topbar-height) minmax(0, 1fr);
+  grid-template-rows: var(--ed-topbar-h) minmax(0, 1fr);
 }
 
 .ed-main {
@@ -43,8 +45,8 @@
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: var(--surface-1);
-  border-left: 1px solid var(--border-subtle);
+  background: var(--panel);
+  border-left: 1px solid var(--line);
 }
 
 .ed-inspector > * {
@@ -58,8 +60,8 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  background: var(--surface-1);
-  border-top: 1px solid var(--border-subtle);
+  background: var(--panel);
+  border-top: 1px solid var(--line);
 }
 
 .ed-timeline > * {
@@ -86,6 +88,7 @@
 /* ---------- Loading skeleton ---------- */
 .ed-sk {
   display: block;
+  border-radius: 4px;
 }
 
 .ed-playbar--skeleton {
@@ -94,18 +97,17 @@
 
 .ed-sk--time {
   width: 96px;
-  height: 14px;
+  height: 12px;
 }
 
 .ed-sk--play {
-  width: 120px;
-  height: 32px;
-  border-radius: var(--radius-full);
+  width: 104px;
+  height: 28px;
 }
 
 .ed-sk--tools {
   width: 140px;
-  height: 14px;
+  height: 12px;
 }
 
 .ed-inspector--skeleton {
@@ -118,23 +120,22 @@
 }
 
 .ed-sk--tabs {
-  height: 32px;
+  height: 28px;
   margin-bottom: var(--space-8);
 }
 
 .ed-sk--title {
   width: 40%;
-  height: 12px;
+  height: 10px;
   margin-top: var(--space-8);
 }
 
 .ed-sk--grid {
-  height: 132px;
-  border-radius: var(--radius-md);
+  height: 120px;
 }
 
 .ed-sk--row {
-  height: 28px;
+  height: 24px;
 }
 
 .ed-timeline--skeleton {
@@ -147,13 +148,12 @@
 }
 
 .ed-sk--ruler {
-  height: 14px;
+  height: 12px;
   opacity: 0.6;
 }
 
 .ed-sk--track {
   height: 56px;
-  border-radius: var(--radius-md);
 }
 
 .ed-sk--short {
@@ -167,7 +167,7 @@
   place-items: center;
   min-height: 0;
   padding: var(--space-24);
-  background: radial-gradient(60% 50% at 50% 40%, var(--surface-1), var(--bg));
+  background: var(--app-bg);
 }
 
 .ed-error .g-empty__desc {
@@ -196,8 +196,9 @@
   margin: var(--space-8) 0 0;
   padding: var(--space-10) var(--space-12);
   overflow: auto;
-  border-radius: var(--radius-md);
-  background: var(--surface-1);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel);
   font-family: var(--font-mono);
   font-size: var(--fs-xs);
   white-space: pre-wrap;
@@ -237,7 +238,7 @@
  */
 @media (max-width: 720px) {
   .ed-root {
-    --ed-playbar-h: 48px;
+    --ed-playbar-h: 44px;
   }
 
   .ed-main {
@@ -251,14 +252,12 @@
 
   .ed-inspector {
     height: min(52dvh, 460px);
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--line);
     border-left: 0;
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-    box-shadow: 0 -12px 32px -16px rgba(0, 0, 0, 0.5);
   }
 
   .ed-root[data-kind='video'][data-inspector='open'] {
-    grid-template-rows: var(--topbar-height) minmax(0, 1fr);
+    grid-template-rows: var(--ed-topbar-h) minmax(0, 1fr);
   }
 
   .ed-root[data-kind='video'][data-inspector='open'] .ed-timeline {
@@ -268,7 +267,7 @@
 
 /* In the editor the bottom of the screen belongs to the timeline: show toasts at the top instead. */
 body:has(.ed-root) .g-toasts {
-  top: calc(var(--space-56, 56px) + 12px);
+  top: calc(48px + 12px);
   bottom: auto;
 }
 
@@ -277,4 +276,30 @@ body:has(.ed-root) .g-toasts {
 body:has(.ed-root[data-crop]) .g-toasts {
   top: auto;
   bottom: max(20px, env(safe-area-inset-bottom));
+}
+
+/* ---------- Auto-zoom tag (AutoMark.tsx): viewfinder glyph + "Auto", in the zoom track's amber ---------- */
+.ed-auto {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  height: 18px;
+  padding: 0 5px;
+  border: 1px solid color-mix(in srgb, #b98a2e 55%, transparent);
+  border-radius: 3px;
+  color: #c99a3e;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Light theme (app tokens mapped onto paper): a darker amber keeps the tag legible on white. */
+:root[data-theme='light'] .ed-auto {
+  border-color: color-mix(in srgb, #8a6417 45%, transparent);
+  color: #8a6417;
 }

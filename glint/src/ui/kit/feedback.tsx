@@ -1,5 +1,5 @@
 /** Small presentational components: Spinner, Progress, Kbd, Badge, EmptyState, Divider, Card. */
-import { useId, type ComponentProps, type ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { useT } from '../../i18n';
 import { cx, clampNum, isApplePlatform, shortcutKeys } from './utils';
 
@@ -8,7 +8,7 @@ import { cx, clampNum, isApplePlatform, shortcutKeys } from './utils';
 export interface SpinnerProps {
   /** px, or a preset (sm 14, md 18, lg 24). */
   size?: number | 'sm' | 'md' | 'lg';
-  /** 'accent' draws the glint gradient; 'current' uses currentColor (inside buttons). */
+  /** 'accent' (default) is the neutral secondary text color; 'current' uses currentColor (inside buttons). */
   tone?: 'accent' | 'current';
   /** Accessible label; when set the spinner is announced as a status. Otherwise it is decorative. */
   label?: string;
@@ -18,38 +18,18 @@ export interface SpinnerProps {
 const SPINNER_SIZES = { sm: 14, md: 18, lg: 24 } as const;
 
 export function Spinner({ size = 'md', tone = 'accent', label, className }: SpinnerProps) {
-  const id = useId();
   const px = typeof size === 'number' ? size : SPINNER_SIZES[size];
-  const gradId = `${id}-g`;
-  const stroke = tone === 'accent' ? `url(#${gradId})` : 'currentColor';
   return (
     <span
-      className={cx('g-spinner-wrap', className)}
+      className={cx('g-spinner-wrap', tone === 'accent' && 'g-spinner-wrap--neutral', className)}
       role={label ? 'status' : undefined}
       aria-hidden={label ? undefined : true}
       style={{ width: px, height: px }}
     >
       <svg className="g-spinner" width={px} height={px} viewBox="0 0 24 24" fill="none">
-        {tone === 'accent' && (
-          <defs>
-            <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="#ffd36e" />
-              <stop offset=".5" stopColor="#ff7a59" />
-              <stop offset="1" stopColor="#b45cff" />
-            </linearGradient>
-          </defs>
-        )}
-        <circle cx="12" cy="12" r="9.5" stroke="currentColor" strokeOpacity={0.16} strokeWidth="2.5" />
-        {/* 3/8 of the circumference (2π·9.5 ≈ 59.7) visible as the moving arc. */}
-        <circle
-          cx="12"
-          cy="12"
-          r="9.5"
-          stroke={stroke}
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeDasharray="22.4 59.7"
-        />
+        <circle cx="12" cy="12" r="9.5" stroke="currentColor" strokeOpacity={0.18} strokeWidth="2" />
+        {/* A quarter of the circumference (2π·9.5 ≈ 59.7) visible as the moving arc. */}
+        <circle cx="12" cy="12" r="9.5" stroke="currentColor" strokeWidth="2" strokeDasharray="14.9 59.7" />
       </svg>
       {label && <span className="visually-hidden">{label}</span>}
     </span>
@@ -132,7 +112,8 @@ export function Kbd({ shortcut, children, size = 'md', plain, className }: KbdPr
 
 /* ---------------- Badge ---------------- */
 
-export type BadgeTone = 'neutral' | 'accent' | 'glint' | 'success' | 'warning' | 'danger' | 'info';
+/** Muted tones. 'glint' is a legacy name for the emphasized neutral (no gradient any more); 'rec' = recording. */
+export type BadgeTone = 'neutral' | 'accent' | 'glint' | 'success' | 'warning' | 'danger' | 'info' | 'rec';
 
 export interface BadgeProps extends ComponentProps<'span'> {
   tone?: BadgeTone;
@@ -140,7 +121,7 @@ export interface BadgeProps extends ComponentProps<'span'> {
   icon?: ReactNode;
   /** Leading status dot (live / recording indicators). */
   dot?: boolean;
-  /** Pulse the dot (e.g. "REC"). */
+  /** Blink the dot like a tally light (e.g. "REC"). */
   pulse?: boolean;
 }
 
@@ -194,10 +175,10 @@ export function Divider({ vertical, className }: { vertical?: boolean; className
 }
 
 export interface CardProps extends ComponentProps<'div'> {
-  /** Raised cards sit on surface-2 with a shadow; flat ones only have a hairline border. */
+  /** Raised cards sit on surface-2; flat ones on surface-1. Both have a hairline border and no shadow. */
   elevation?: 'flat' | 'raised';
   padding?: 'none' | 'sm' | 'md' | 'lg';
-  /** Hover lift for clickable cards (project library). */
+  /** Hover state for clickable cards (project library): the hairline darkens, nothing moves. */
   interactive?: boolean;
 }
 

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { saveFile } from '../../../app/saveFile';
 import { ArrowLeft, Trash2 } from 'lucide-react';
-import { Badge, Button, LanguageSwitch, Logo, Modal, ThemeToggle, openLayerCount, toast } from '../../kit';
+import { Button, LanguageSwitch, Logo, Modal, ThemeToggle, openLayerCount, toast } from '../../kit';
 import { t, useLocale, useT } from '../../../i18n';
 import { navigate, parseRoute, type Route } from '../../../app/router';
 import { createFromRecording, importFile } from '../../../app/projectService';
@@ -358,20 +358,18 @@ export function RecorderScreen() {
           {showNav ? (
             <>
               <a href="#/" className="rec-top__logo" aria-label="Glint">
-                <Logo size={26} wordmark />
+                <Logo size={22} wordmark />
               </a>
               <Button variant="ghost" size="sm" icon={<ArrowLeft size={15} />} onClick={() => navigate({ name: 'home' })}>
                 {t('recorder.back')}
               </Button>
             </>
           ) : (
-            <Logo size={26} wordmark />
+            <Logo size={22} wordmark />
           )}
         </div>
         <div className="rec-top__right">
-          <Badge tone="neutral" dot>
-            {t('common.privateBadge')}
-          </Badge>
+          <span className="rec-top__meta">{t('recorder.localOnly')}</span>
           <LanguageSwitch />
           <ThemeToggle />
         </div>

@@ -6,7 +6,7 @@ import type { WebcamCorner, WebcamShape } from '../../../../../core/types';
 import { Dimmed, Hint, ScaledSlider, patchSettings } from '../shared';
 
 const CORNERS: WebcamCorner[] = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
-const BORDER_SWATCHES = ['#ffffff', '#000000', '#ff7a59', '#b45cff', '#3dd68c', 'rgba(255,255,255,0.4)'];
+const BORDER_SWATCHES = ['#ffffff', '#000000', 'rgba(255,255,255,0.4)', '#d9d9d6', '#4a5563', '#e5322d'];
 
 export function WebcamTab() {
   const t = useT();

@@ -15,28 +15,26 @@
 
 .ed-crop__hole {
   position: absolute;
-  box-shadow: 0 0 0 100vmax rgba(5, 5, 9, 0.62);
+  box-shadow: 0 0 0 100vmax rgba(12, 12, 14, 0.66);
 }
 
 .ed-crop__box {
   position: absolute;
   cursor: move;
   touch-action: none;
-  outline: 1px solid rgba(255, 255, 255, 0.92);
+  outline: 1px solid rgba(255, 255, 255, 0.9);
   outline-offset: -1px;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
 }
 
 .ed-crop__box:focus-visible {
-  outline: 2px solid var(--focus-ring-color);
+  outline: 2px solid var(--signal);
   outline-offset: -2px;
 }
 
 /* Rule of thirds */
 .ed-crop__grid {
   position: absolute;
-  background: rgba(255, 255, 255, 0.45);
-  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.16);
+  background: rgba(255, 255, 255, 0.32);
   pointer-events: none;
 }
 
@@ -82,12 +80,7 @@
 .ed-crop__handle::before {
   content: '';
   position: absolute;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
-  transition: transform var(--dur-fast) var(--ease-out);
-}
-
-.ed-crop__handle:hover::before {
-  transform: scale(1.12);
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.6));
 }
 
 .ed-crop__handle--nw {
@@ -131,11 +124,15 @@
   cursor: ew-resize;
 }
 
-/* Corner brackets (L shapes, 3px thick, hugging the inside of the frame). */
+/* Corner crop marks (square L shapes, 2px thick, hugging the inside of the frame). */
 .ed-crop__handle.is-corner::before {
-  width: 18px;
-  height: 18px;
-  border: 3px solid #fff;
+  width: 16px;
+  height: 16px;
+  border: 2px solid #fff;
+}
+
+.ed-crop__handle:hover::before {
+  border-color: var(--signal);
 }
 
 .ed-crop__handle--nw::before {
@@ -143,7 +140,6 @@
   top: 13px;
   border-right: 0 !important;
   border-bottom: 0 !important;
-  border-top-left-radius: 3px;
 }
 
 .ed-crop__handle--ne::before {
@@ -151,7 +147,6 @@
   top: 13px;
   border-left: 0 !important;
   border-bottom: 0 !important;
-  border-top-right-radius: 3px;
 }
 
 .ed-crop__handle--se::before {
@@ -159,7 +154,6 @@
   bottom: 13px;
   border-left: 0 !important;
   border-top: 0 !important;
-  border-bottom-right-radius: 3px;
 }
 
 .ed-crop__handle--sw::before {
@@ -167,58 +161,61 @@
   bottom: 13px;
   border-right: 0 !important;
   border-top: 0 !important;
-  border-bottom-left-radius: 3px;
 }
 
-/* Edge pills */
+/* Edge ticks */
 .ed-crop__handle.is-edge::before {
   left: 50%;
   top: 50%;
   background: #fff;
-  border-radius: var(--radius-full);
+  border-radius: 1px;
+}
+
+.ed-crop__handle.is-edge:hover::before {
+  background: var(--signal);
 }
 
 .ed-crop__handle--n::before,
 .ed-crop__handle--s::before {
-  width: 24px;
-  height: 4px;
-  margin: -2px 0 0 -12px;
+  width: 20px;
+  height: 3px;
+  margin: -1.5px 0 0 -10px;
 }
 
 .ed-crop__handle--e::before,
 .ed-crop__handle--w::before {
-  width: 4px;
-  height: 24px;
-  margin: -12px 0 0 -2px;
+  width: 3px;
+  height: 20px;
+  margin: -10px 0 0 -1.5px;
 }
 
 .ed-crop__handle--n::before {
   margin-top: 0;
 }
 .ed-crop__handle--s::before {
-  margin-top: -4px;
+  margin-top: -3px;
 }
 .ed-crop__handle--w::before {
   margin-left: 0;
 }
 .ed-crop__handle--e::before {
-  margin-left: -4px;
+  margin-left: -3px;
 }
 
+/* Output pixel size of the crop, in mono like any other measurement. */
 .ed-crop__size {
   position: absolute;
   left: 50%;
   bottom: var(--space-10);
-  padding: var(--space-2) var(--space-8);
+  padding: 2px var(--space-6);
   color: var(--text);
-  font-size: var(--fs-xs);
-  font-weight: var(--fw-medium);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  background: var(--glass);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-full);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  background: rgba(20, 20, 22, 0.86);
+  border: 1px solid var(--line);
+  border-radius: 3px;
   transform: translateX(-50%);
   pointer-events: none;
 }
@@ -233,15 +230,13 @@
   align-items: center;
   gap: var(--space-6);
   max-width: calc(100% - var(--space-24));
-  padding: var(--space-6) var(--space-6) var(--space-6) var(--space-14);
-  background: var(--glass);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--highlight-strong), var(--shadow-lg);
-  -webkit-backdrop-filter: blur(18px) saturate(1.5);
-  backdrop-filter: blur(18px) saturate(1.5);
+  padding: var(--space-6) var(--space-6) var(--space-6) var(--space-12);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32);
   transform: translateX(-50%);
-  animation: g-pop-in var(--dur-slow) var(--ease-out);
+  animation: g-fade-in var(--dur-base) var(--ease-out);
   white-space: nowrap;
 }
 
@@ -252,10 +247,10 @@
 }
 
 .ed-crop-bar__sep {
+  align-self: stretch;
   width: 1px;
-  height: 18px;
-  margin: 0 var(--space-2);
-  background: var(--border);
+  margin: 0 var(--space-4);
+  background: var(--line);
 }
 
 .ed-crop-hint {
@@ -263,7 +258,8 @@
   left: 50%;
   bottom: var(--space-16);
   color: var(--text-3);
-  font-size: var(--fs-xs);
+  font-family: var(--font-mono);
+  font-size: 11px;
   white-space: nowrap;
   transform: translateX(-50%);
   pointer-events: none;

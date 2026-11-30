@@ -1,7 +1,7 @@
 /** Setup card: stylised result preview (left) + recording options (right). */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Camera, CameraOff, Mic, MonitorSpeaker, Play, ShieldCheck, TriangleAlert } from 'lucide-react';
-import { Button, Kbd, Segmented, Select, Switch } from '../../kit';
+import { Camera, CameraOff, Mic, MonitorSpeaker, ShieldCheck, TriangleAlert } from 'lucide-react';
+import { Kbd, Segmented, Select, Switch } from '../../kit';
 import { useT } from '../../../i18n';
 import { listDevices, type DeviceList, type RecorderOptions, type ScreenRecorder } from '../../../recorder/recorder';
 import { useMicMeter, useSrcObject } from './hooks';
@@ -110,7 +110,25 @@ export function SetupView({ rec, options, onChange, busy, onStart }: SetupProps)
 
       <div className="rec-setup__grid">
         <section className="rec-preview" aria-label={t('recorder.previewLabel')}>
-          <PreviewStage camStream={camStream} camState={camState} webcam={options.webcam} />
+          <div className="rec-monitor">
+            <span className="rec-monitor__mark rec-monitor__mark--tl" aria-hidden="true" />
+            <span className="rec-monitor__mark rec-monitor__mark--tr" aria-hidden="true" />
+            <span className="rec-monitor__mark rec-monitor__mark--bl" aria-hidden="true" />
+            <span className="rec-monitor__mark rec-monitor__mark--br" aria-hidden="true" />
+            <PreviewStage camStream={camStream} camState={camState} webcam={options.webcam} />
+          </div>
+          <p className="rec-preview__meta">
+            <span>
+              {[
+                t('recorder.fps', { n: options.frameRate }),
+                options.quality === 'high' ? t('recorder.qualityHigh') : t('recorder.qualityStandard'),
+                options.mic ? t('recorder.meta.micOn') : t('recorder.meta.micOff'),
+                options.webcam ? t('recorder.meta.camOn') : t('recorder.meta.camOff'),
+                ...(options.systemAudio ? [t('recorder.systemAudio')] : []),
+              ].join(' · ')}
+            </span>
+            <span>{options.countdown > 0 ? t('recorder.meta.countdown', { n: options.countdown }) : t('recorder.meta.noCountdown')}</span>
+          </p>
           <p className="rec-preview__hint">{t('recorder.previewHint')}</p>
         </section>
 
@@ -210,20 +228,16 @@ export function SetupView({ rec, options, onChange, busy, onStart }: SetupProps)
           </div>
 
           <div className="rec-start">
-            <Button
-              variant="primary"
-              size="lg"
-              fullWidth
-              icon={<Play size={18} fill="currentColor" />}
-              loading={busy}
-              onClick={onStart}
-              className="rec-start__btn"
-            >
-              {busy ? t('recorder.starting') : t('recorder.start')}
-            </Button>
-            <p className="rec-start__hint">
-              <Kbd shortcut="Enter" size="sm" /> <span>{t('recorder.startHint')}</span>
-            </p>
+            <button type="button" className="rec-rec" onClick={onStart} disabled={busy} aria-busy={busy || undefined}>
+              <span className="rec-rec__disc" aria-hidden="true" />
+              <span className="rec-rec__text">
+                <span className="rec-rec__label">{busy ? t('recorder.starting') : t('recorder.start')}</span>
+                <span className="rec-rec__key" aria-hidden="true">
+                  <Kbd shortcut="Enter" size="sm" />
+                </span>
+              </span>
+            </button>
+            <p className="rec-start__hint">{t('recorder.startHint')}</p>
             <p className="rec-start__private">
               <ShieldCheck size={14} aria-hidden="true" /> {t('recorder.privateNote')}
             </p>

@@ -1,14 +1,18 @@
 /**
- * Hero "wow" demo: the real compositor + camera rendering a synthetic recording on a <canvas>.
+ * Hero media: the real compositor + camera rendering a synthetic recording on a <canvas>, framed like a
+ * camera monitor (hairline frame, corner crop marks, mono status bar). The bar is real information: the
+ * loop's timecode, the camera's current zoom, the aspect / fps the engine draws at and the background
+ * preset in use. It is updated straight from the engine's frame callback (no React render per frame).
+ *
  * Pauses off-screen / in hidden tabs / after two idle minutes, shows a still frame for
  * prefers-reduced-motion and can be paused by the visitor (WCAG 2.2.2).
  */
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { tOr, useLocale, useT } from '../../../i18n';
-import { backgroundToCss, getPreset } from '../../../core/render/backgrounds';
-import { IconButton } from '../../kit';
-import { DEMO_PRESETS, DemoEngine, type DemoCopy } from './demo/engine';
+import { getPreset } from '../../../core/render/backgrounds';
+import { cx } from '../../kit';
+import { DEMO_PRESETS, DemoEngine, STATIC_T, type DemoCopy, type DemoFrameInfo } from './demo/engine';
 import type { DemoTexts } from './demo/scene';
 
 const REDUCED_QUERY = '(prefers-reduced-motion: reduce)';
@@ -34,7 +38,8 @@ function list<N extends number>(s: string, n: N, fallback: string): string[] & {
   return out as string[] & { length: N };
 }
 
-function buildCopy(t: (k: string) => string): DemoCopy {
+/** The fictional app's texts in the current locale (also used to render the landing screenshots). */
+export function buildDemoCopy(t: (k: string) => string): DemoCopy {
   const a = (k: string) => t(`home.demo.app.${k}`);
   const app: DemoTexts = {
     brand: a('brand'),
@@ -69,26 +74,61 @@ function buildCopy(t: (k: string) => string): DemoCopy {
   return { app, chromeTitle: t('home.demo.chrome'), callouts: [t('home.demo.callout1'), t('home.demo.callout2')] };
 }
 
+const pad2 = (n: number): string => (n < 10 ? '0' : '') + n;
+
+/** SMPTE-style timecode HH:MM:SS:FF of a loop time at the engine's frame rate. */
+export function timecode(t: number, fps: number): string {
+  const total = Math.max(0, t);
+  const s = Math.floor(total);
+  const f = Math.min(fps - 1, Math.floor((total - s) * fps));
+  return `${pad2(Math.floor(s / 3600))}:${pad2(Math.floor(s / 60) % 60)}:${pad2(s % 60)}:${pad2(f)}`;
+}
+
+/** "1.8×" (one decimal is what a person can read while it moves). */
+const zoomText = (z: number): string => `${(Math.round(z * 10) / 10).toFixed(1)}×`;
+
 export function HeroDemo() {
   const t = useT();
   const [locale] = useLocale();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<DemoEngine | null>(null);
+  const tcRef = useRef<HTMLSpanElement>(null);
+  const zoomRef = useRef<HTMLSpanElement>(null);
+  const zoomLabelRef = useRef<HTMLSpanElement>(null);
   const reduced = useReducedMotion();
   const [paused, setPaused] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [presetId, setPresetId] = useState(DEMO_PRESETS[0] ?? 'glint');
+  const [presetId, setPresetId] = useState(DEMO_PRESETS[0] ?? 'studio');
+  const [fps, setFps] = useState(30);
   // Rebuilt only when the locale changes (t is a stable module function).
-  const copy = useMemo(() => buildCopy(t), [locale]);
+  const copy = useMemo(() => buildDemoCopy(t), [locale]);
   const copyRef = useRef(copy);
   copyRef.current = copy;
+  const labels = useRef({ zoom: '', auto: '' });
+  labels.current = { zoom: t('home.demo.zoom'), auto: t('home.demo.autoZoom') };
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    let lastFps = 30;
+    let lastZoomed: boolean | null = null;
+    const onFrame = (info: DemoFrameInfo) => {
+      if (tcRef.current) tcRef.current.textContent = timecode(info.t, info.fps);
+      if (zoomRef.current) zoomRef.current.textContent = zoomText(info.zoom);
+      const zoomed = info.zoom > 1.005;
+      if (zoomed !== lastZoomed && zoomLabelRef.current) {
+        lastZoomed = zoomed;
+        zoomLabelRef.current.textContent = zoomed ? labels.current.auto : labels.current.zoom;
+        zoomLabelRef.current.parentElement?.classList.toggle('is-active', zoomed);
+      }
+      if (info.fps !== lastFps) {
+        lastFps = info.fps;
+        setFps(info.fps);
+      }
+    };
     let engine: DemoEngine;
     try {
-      engine = new DemoEngine(canvas, copyRef.current, { onPresetChange: setPresetId });
+      engine = new DemoEngine(canvas, copyRef.current, { onPresetChange: setPresetId, onFrame });
     } catch {
       setFailed(true);
       return;
@@ -151,40 +191,51 @@ export function HeroDemo() {
   useEffect(() => engineRef.current?.setReducedMotion(reduced), [reduced]);
 
   const preset = getPreset(presetId);
-  const swatch = preset ? backgroundToCss(preset.background) : undefined;
+  const presetName = tOr(`inspector.bg.preset.${presetId}`, preset?.name ?? presetId);
+  const running = !reduced && !paused && !failed;
+  const state = reduced || failed ? t('home.demo.still') : paused ? t('home.demo.paused') : t('home.demo.rec');
 
   return (
-    <figure className="home-demo" aria-labelledby="home-demo-caption">
-      <div className="home-demo__glow" aria-hidden="true" style={swatch ? { background: swatch } : undefined} />
-      <div className="home-demo__frame">
+    <figure className="home-monitor" aria-labelledby="home-monitor-caption">
+      <div className="home-monitor__screen">
+        <span className="home-monitor__mark home-monitor__mark--tl" aria-hidden="true" />
+        <span className="home-monitor__mark home-monitor__mark--tr" aria-hidden="true" />
+        <span className="home-monitor__mark home-monitor__mark--bl" aria-hidden="true" />
+        <span className="home-monitor__mark home-monitor__mark--br" aria-hidden="true" />
         {failed ? (
-          <div className="home-demo__fallback" style={swatch ? { background: swatch } : undefined} role="img" aria-label={t('home.demo.aria')} />
+          <div className="home-monitor__fallback" role="img" aria-label={t('home.demo.aria')} />
         ) : (
-          <canvas ref={canvasRef} className="home-demo__canvas" role="img" aria-label={t('home.demo.aria')} />
+          <canvas ref={canvasRef} className="home-demo__canvas home-monitor__canvas" role="img" aria-label={t('home.demo.aria')} />
         )}
       </div>
-      <figcaption className="home-demo__bar" id="home-demo-caption">
-        <span className="home-demo__live home-anim">
-          <span className="home-demo__live-dot" aria-hidden="true" />
-          <span className="home-demo__live-long">{t('home.demo.live')}</span>
-          <span className="home-demo__live-short">{t('home.demo.liveShort')}</span>
+      <div className="home-monitor__bar">
+        <span className={cx('home-monitor__state', running && 'is-rec')}>
+          <span className="home-monitor__dot" aria-hidden="true" />
+          {state}
         </span>
-        <span className="home-demo__meta">
-          <span className="home-demo__preset" aria-live="off">
-            <span className="home-demo__swatch" style={swatch ? { background: swatch } : undefined} aria-hidden="true" />
-            <span className="text-3">{t('home.demo.background')}</span>
-            <span className="home-demo__preset-name">{tOr(`inspector.bg.preset.${presetId}`, preset?.name ?? presetId)}</span>
-          </span>
-          {!reduced && !failed && (
-            <IconButton
-              size="sm"
-              variant="ghost"
-              icon={paused ? <Play size={14} /> : <Pause size={14} />}
-              label={paused ? t('home.demo.play') : t('home.demo.pause')}
-              onClick={() => setPaused((p) => !p)}
-            />
-          )}
+        <span className="home-monitor__tc" ref={tcRef} aria-hidden="true">
+          {timecode(reduced ? STATIC_T : 0, fps)}
         </span>
+        <span className="home-monitor__zoom" aria-hidden="true">
+          <span ref={zoomLabelRef}>{t('home.demo.zoom')}</span> <span ref={zoomRef}>1.0×</span>
+        </span>
+        <span className="home-monitor__spec">
+          16:9 · {t('home.demo.fps', { fps })} · <span className="home-monitor__preset">{presetName}</span>
+        </span>
+        {!reduced && !failed && (
+          <button
+            type="button"
+            className="home-monitor__toggle"
+            aria-label={paused ? t('home.demo.play') : t('home.demo.pause')}
+            title={paused ? t('home.demo.play') : t('home.demo.pause')}
+            onClick={() => setPaused((p) => !p)}
+          >
+            {paused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}
+          </button>
+        )}
+      </div>
+      <figcaption className="home-monitor__caption" id="home-monitor-caption">
+        {t('home.demo.caption')}
       </figcaption>
     </figure>
   );

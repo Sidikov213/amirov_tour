@@ -5,7 +5,7 @@
 import type { FrameImage, Rect, Size, WebcamShape, WebcamStyle } from '../types';
 import type { Ctx2D } from './canvas';
 import { bubbleShadowLayers, ShadowSprite, spriteScaleFor } from './shadow';
-import { smoothRectPath, sparklePath } from './shapes';
+import { smoothRectPath } from './shapes';
 
 const NEUTRAL_TINT = { r: 0, g: 0, b: 0, a: 1 };
 
@@ -134,12 +134,14 @@ function drawCover(
   }
 }
 
-/** Neutral bubble shown while the webcam frame is not available yet. */
+/** Neutral bubble shown while the webcam frame is not available yet: flat graphite, a faint lens ring. */
 function drawEmptyBubble(ctx: Ctx2D, x: number, y: number, w: number, h: number): void {
-  ctx.fillStyle = '#202128';
+  ctx.fillStyle = '#202023';
   ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = 'rgba(255,255,255,0.14)';
+  const r = Math.min(w, h) * 0.1;
+  ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+  ctx.lineWidth = Math.max(1, r * 0.18);
   ctx.beginPath();
-  sparklePath(ctx, x + w / 2, y + h / 2, Math.min(w, h) * 0.12);
-  ctx.fill();
+  ctx.arc(x + w / 2, y + h / 2, r, 0, Math.PI * 2);
+  ctx.stroke();
 }

@@ -62,7 +62,7 @@ export function drawRuler(
   st: RulerStyle,
 ): void {
   const h = win.h;
-  ctx.font = `500 10px ${st.font}`;
+  ctx.font = `400 10px ${st.font}`;
   ctx.textBaseline = 'alphabetic';
   // Widest plausible label at this duration + breathing room → labels can never overlap.
   const sample = (tenths: boolean) => ctx.measureText(formatTime(Math.max(duration, 59), tenths)).width + 40;
@@ -93,7 +93,8 @@ export function drawRuler(
   for (let j = j0; j <= j1; j++) {
     const t = j * major;
     const x = Math.round(X0 + t * pps);
-    ctx.fillText(formatTime(t, major < 1), x + LABEL_DX, h - 11);
+    // Low in the ruler: the top strip stays free for the playhead's timecode flag.
+    ctx.fillText(formatTime(t, major < 1), x + LABEL_DX, h - 7);
   }
   // End-of-video marker.
   const ex = Math.round(X0 + duration * pps) - 0.5;
@@ -126,7 +127,7 @@ export interface VideoDrawInput {
   colors: CanvasColors;
 }
 
-const RADIUS = 7;
+const RADIUS = 4;
 
 function roundRectPath(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
   const rr = Math.max(0, Math.min(r, w / 2, h / 2));
@@ -167,7 +168,7 @@ function drawFilmstrip(ctx: CanvasRenderingContext2D, win: CanvasWindow, s: Stri
       const sh = d.crop ? d.crop.h * bmp.height : bmp.height;
       ctx.drawImage(bmp, sx, sy, sw, sh, tx, 0, tw, fh);
     } else {
-      ctx.fillStyle = d.colors.surface4;
+      ctx.fillStyle = d.colors.frameEmpty;
       ctx.fillRect(tx + 0.5, 0, tw - 1, fh);
     }
     // Hairline between frames: reads as film without being busy.
@@ -225,7 +226,7 @@ export function drawVideoTrack(ctx: CanvasRenderingContext2D, win: CanvasWindow,
     ctx.save();
     roundRectPath(ctx, bx, 0, bw, height, RADIUS);
     ctx.clip();
-    ctx.fillStyle = d.colors.surface3;
+    ctx.fillStyle = d.colors.clip;
     ctx.fillRect(bx, 0, bw, height);
     drawFilmstrip(ctx, win, strip, d);
     if (d.showWave) drawWaveform(ctx, win, strip, d, d.audioDimmed(c));
@@ -264,7 +265,7 @@ export function drawVideoTrack(ctx: CanvasRenderingContext2D, win: CanvasWindow,
       ctx.restore();
       ctx.save();
       ctx.setLineDash([4, 3]);
-      ctx.strokeStyle = d.colors.borderStrong;
+      ctx.strokeStyle = d.colors.ghostEdge;
       ctx.lineWidth = 1;
       roundRectPath(ctx, gx + 1.5, 0.5, Math.max(1, gw - 3), height - 1, RADIUS);
       ctx.stroke();

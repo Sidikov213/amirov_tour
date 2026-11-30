@@ -18,44 +18,34 @@
 }
 
 .ed-webcam:hover {
-  box-shadow:
-    0 0 0 2px rgba(255, 255, 255, 0.85),
-    0 0 0 6px rgba(255, 255, 255, 0.12);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.85);
 }
 
 .ed-webcam:focus-visible {
   outline: none;
-  box-shadow:
-    0 0 0 2px var(--focus-ring-color),
-    0 0 0 6px var(--accent-soft);
+  box-shadow: 0 0 0 2px var(--signal);
 }
 
 .ed-webcam.is-dragging {
   cursor: grabbing;
-  box-shadow:
-    0 0 0 2px var(--accent),
-    0 0 0 7px var(--accent-soft);
+  box-shadow: 0 0 0 2px var(--signal);
 }
 
 .ed-webcam-snap {
   position: absolute;
-  border: 2px dashed rgba(255, 255, 255, 0.75);
-  background: rgba(10, 10, 15, 0.14);
-  box-shadow: 0 0 0 1px rgba(10, 10, 15, 0.18);
+  border: 1px dashed rgba(255, 255, 255, 0.7);
+  background: rgba(10, 10, 12, 0.12);
   pointer-events: none;
   animation: g-fade-in var(--dur-base) var(--ease-out);
   transition:
     border-color var(--dur-fast) var(--ease-out),
-    background var(--dur-fast) var(--ease-out),
-    transform var(--dur-base) var(--ease-spring);
+    background var(--dur-fast) var(--ease-out);
 }
 
 .ed-webcam-snap.is-active {
   border-style: solid;
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  box-shadow: 0 0 0 6px var(--accent-soft), var(--shadow-glow);
-  transform: scale(1.1);
+  border-color: var(--signal);
+  background: color-mix(in srgb, var(--signal) 16%, transparent);
 }
 
 /* ---------- Text overlays ---------- */
@@ -74,30 +64,29 @@
 }
 
 .ed-text.is-selected {
-  outline: 2px solid var(--accent);
-  box-shadow: 0 0 0 5px var(--accent-softer);
+  outline: 1.5px solid var(--signal);
 }
 
 .ed-text:focus-visible {
-  outline: 2px solid var(--focus-ring-color);
+  outline: 2px solid var(--signal);
 }
 
 .ed-text.is-dragging {
-  outline-color: var(--accent);
+  outline-color: var(--signal);
 }
 
 .ed-text__hint {
   position: absolute;
   bottom: 100%;
   left: 50%;
-  padding: var(--space-2) var(--space-8);
-  color: var(--tooltip-text);
+  padding: var(--space-2) var(--space-6);
+  color: var(--text);
   font-size: var(--fs-xs);
   font-weight: var(--fw-medium);
   white-space: nowrap;
-  background: var(--tooltip-bg);
-  border-radius: var(--radius-xs);
-  box-shadow: var(--shadow-md);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 4px;
   transform: translate(-50%, calc(-1 * var(--space-8)));
   pointer-events: none;
   animation: g-fade-in var(--dur-base) var(--ease-out);
@@ -120,22 +109,21 @@
 .ed-text-editor {
   position: relative;
   min-width: 2ch;
-  font-family: var(--font-sans);
+  font-family: var(--font-ui);
   text-align: center;
   white-space: pre-wrap;
   overflow-wrap: break-word;
   cursor: text;
   pointer-events: auto;
-  caret-color: var(--accent);
-  outline: 2px solid var(--accent);
+  caret-color: var(--signal);
+  outline: 1.5px solid var(--signal);
   outline-offset: 4px;
-  box-shadow: 0 0 0 8px var(--accent-softer);
   -webkit-user-select: text;
   user-select: text;
 }
 
 .ed-text-editor::selection {
-  background: rgba(255, 122, 89, 0.4);
+  background: color-mix(in srgb, var(--signal) 40%, transparent);
 }
 
 /* "Enter or Esc to finish" hint above the text being typed (below it near the top edge). */
@@ -143,14 +131,14 @@
   position: absolute;
   bottom: calc(100% + var(--space-14));
   left: 50%;
-  padding: var(--space-2) var(--space-8);
-  color: var(--tooltip-text);
+  padding: var(--space-2) var(--space-6);
+  color: var(--text);
   font-size: var(--fs-xs);
   font-weight: var(--fw-medium);
   white-space: nowrap;
-  background: var(--tooltip-bg);
-  border-radius: var(--radius-xs);
-  box-shadow: var(--shadow-md);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 4px;
   transform: translateX(-50%);
   pointer-events: none;
   animation: g-fade-in var(--dur-base) var(--ease-out);

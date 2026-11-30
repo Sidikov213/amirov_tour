@@ -69,17 +69,3 @@ export function cornerInset(r: number, dy: number): number {
   const t = rr - Math.max(0, dy);
   return rr - Math.sqrt(Math.max(0, rr * rr - t * t));
 }
-
-/**
- * Four-point "glint" sparkle centred at (cx, cy) with outer radius R. Concave sides are quadratic
- * curves through a point at `pinch`·R from the centre on each diagonal.
- */
-export function sparklePath(ctx: Ctx2D, cx: number, cy: number, R: number, pinch = 0.16): void {
-  const k = R * pinch;
-  ctx.moveTo(cx, cy - R);
-  ctx.quadraticCurveTo(cx + k, cy - k, cx + R, cy);
-  ctx.quadraticCurveTo(cx + k, cy + k, cx, cy + R);
-  ctx.quadraticCurveTo(cx - k, cy + k, cx - R, cy);
-  ctx.quadraticCurveTo(cx - k, cy - k, cx, cy - R);
-  ctx.closePath();
-}

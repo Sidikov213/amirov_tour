@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { Plus, Sparkles, Trash2, WandSparkles } from 'lucide-react';
-import { Badge, Button, Progress, Section, Segmented, Switch, cx } from '../../../../kit';
+import { Plus, Trash2 } from 'lucide-react';
+import { Button, Progress, Section, Segmented, Switch, cx } from '../../../../kit';
+import { AutoBadge, AutoGlyph } from '../../shell/AutoMark';
 import { useT } from '../../../../../i18n';
 import { useEditor } from '../../../../../state/editorStore';
 import { player } from '../../../../../app/player';
@@ -54,7 +55,7 @@ function AutoZoomCard() {
   else if (autoCount > 0) status = <span className="insp-status insp-status--ok">{plural('inspector.camera.onTimeline', autoCount)}</span>;
   else if (auto.status === 'done' && auto.found === 0) status = <span className="insp-status">{t('inspector.camera.foundNone')}</span>;
   return (
-    <Section title={t('inspector.camera.auto')} icon={<Sparkles size={14} />}>
+    <Section title={t('inspector.camera.auto')}>
       <div className="insp-autocard">
         <p className="insp-hint">{t('inspector.camera.autoDesc')}</p>
         <ScaledSlider
@@ -73,7 +74,7 @@ function AutoZoomCard() {
           }}
         />
         <div className="insp-col insp-col--stretch">
-          <Button size="sm" variant="primary" fullWidth icon={<WandSparkles size={14} />} loading={running} onClick={() => void useEditor.getState().runAutoZoom({ sensitivity: sens })}>
+          <Button size="sm" variant="secondary" fullWidth icon={<AutoGlyph size={14} />} loading={running} onClick={() => void useEditor.getState().runAutoZoom({ sensitivity: sens })}>
             {running ? t('inspector.camera.analyzing') : t('inspector.camera.rerun')}
           </Button>
           <Button size="sm" variant="ghost" fullWidth icon={<Trash2 size={14} />} disabled={running || autoCount === 0} onClick={() => useEditor.getState().clearAutoZooms()}>
@@ -143,7 +144,7 @@ function ZoomList() {
   const clips = useEditor((s) => s.project?.clips);
   const sel = useEditor((s) => s.selection);
   return (
-    <Section title={t('inspector.camera.zooms')} actions={zooms?.length ? <Badge size="sm">{zooms.length}</Badge> : undefined}>
+    <Section title={t('inspector.camera.zooms')} actions={zooms?.length ? <span className="insp-count">{zooms.length}</span> : undefined}>
       <Button size="sm" variant="secondary" fullWidth icon={<Plus size={14} />} onClick={() => addZoomAt(useEditor.getState().playhead)}>
         {t('inspector.camera.addZoom')}
       </Button>
@@ -170,11 +171,7 @@ function ZoomList() {
                     <span className="tabular">{times(z.scale)}</span>
                     <span className="insp-listitem__sub">{z.mode === 'follow' ? t('inspector.zoom.mode.follow') : t('inspector.zoom.mode.fixed')}</span>
                   </span>
-                  {z.auto && (
-                    <Badge size="sm" tone="glint" icon={<Sparkles size={10} />}>
-                      {t('inspector.zoom.auto')}
-                    </Badge>
-                  )}
+                  {z.auto && <AutoBadge label={t('inspector.zoom.auto')} />}
                 </button>
               </li>
             );

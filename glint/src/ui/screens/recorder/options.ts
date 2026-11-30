@@ -40,15 +40,16 @@ export function saveOptions(o: RecorderOptions): void {
   }
 }
 
-/** 83.4 → "01:23", 3725 → "1:02:05" */
+/** Recording timecode, always HH:MM:SS: 83.4 → "00:01:23", 3725 → "01:02:05". */
 export function formatTimer(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
   const sec = s % 60;
+  const hh = String(h).padStart(2, '0');
   const mm = String(m).padStart(2, '0');
   const ss = String(sec).padStart(2, '0');
-  return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+  return `${hh}:${mm}:${ss}`;
 }
 
 /** Map the (English) warnings emitted by ScreenRecorder to translation keys. */

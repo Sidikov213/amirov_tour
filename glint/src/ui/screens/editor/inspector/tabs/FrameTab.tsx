@@ -1,5 +1,6 @@
 import { useId } from 'react';
-import { Crop, RotateCcw, Sparkles } from 'lucide-react';
+import { Crop, RotateCcw } from 'lucide-react';
+import { AutoGlyph } from '../../shell/AutoMark';
 import { Button, ColorInput, Field, Section, Switch, TextInput, cx, radioGroupKeyDown, rovingTabIndex } from '../../../../kit';
 import { useT } from '../../../../../i18n';
 import { useEditor } from '../../../../../state/editorStore';
@@ -23,7 +24,7 @@ const CHROMES: WindowChrome[] = ['none', 'macos-light', 'macos-dark', 'browser-l
 
 const ASPECT_HINT: Record<AspectRatio, string> = { auto: 'auto', '16:9': '169', '9:16': '916', '1:1': '11', '4:5': '45', '4:3': '43' };
 
-const BORDER_SWATCHES = ['rgba(255,255,255,0.18)', 'rgba(255,255,255,0.6)', '#ffffff', '#000000', 'rgba(0,0,0,0.3)', '#ff7a59', '#b45cff'];
+const BORDER_SWATCHES = ['rgba(255,255,255,0.18)', 'rgba(255,255,255,0.6)', '#ffffff', '#000000', 'rgba(0,0,0,0.3)', '#8b8c90'];
 
 export function FrameTab() {
   const t = useT();
@@ -56,7 +57,7 @@ export function FrameTab() {
                 <span className="insp-aspect__box">
                   {a.id === 'auto' ? (
                     <span className="insp-aspect__shape insp-aspect__shape--auto" aria-hidden="true">
-                      <Sparkles size={11} />
+                      <AutoGlyph size={10} />
                     </span>
                   ) : (
                     <span className="insp-aspect__shape" style={{ width: `${(a.w / long) * 100}%`, height: `${(a.h / long) * 100}%` }} aria-hidden="true" />

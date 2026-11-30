@@ -1,5 +1,6 @@
-import { ArrowRightToLine, Captions, Clapperboard, Sparkles, Trash2, X, ZoomIn } from 'lucide-react';
-import { Badge, Button, ColorInput, IconButton, Segmented, Slider, Switch, TextArea, cx, radioGroupKeyDown, rovingTabIndex } from '../../../../kit';
+import { ArrowRightToLine, Captions, Clapperboard, Trash2, X, ZoomIn } from 'lucide-react';
+import { Button, ColorInput, IconButton, Segmented, Slider, Switch, TextArea, cx, radioGroupKeyDown, rovingTabIndex } from '../../../../kit';
+import { AutoBadge } from '../../shell/AutoMark';
 import { useT } from '../../../../../i18n';
 import { useEditor } from '../../../../../state/editorStore';
 import { player } from '../../../../../app/player';
@@ -12,8 +13,8 @@ import { num, times, useSec, zoomOutputRange } from '../shared';
 
 /** Quick picks; any other speed (e.g. set from the timeline menu) is shown as "custom" under them. */
 const SPEEDS = [0.5, 1, 1.5, 2, 4, 8, MAX_SPEED];
-const OVERLAY_SWATCHES = [INK_LIGHT, INK_DARK, '#ffd36e', '#ff7a59', '#b45cff', '#3dd68c', '#7aa7ff'];
-const BG_SWATCHES = ['rgba(17, 17, 24, 0.78)', 'rgba(0, 0, 0, 0.6)', 'rgba(255, 255, 255, 0.9)', '#ffd36e', '#ff7a59', '#b45cff', 'rgba(0, 0, 0, 0)'];
+const OVERLAY_SWATCHES = [INK_LIGHT, INK_DARK, '#f2d47a', '#e5322d', '#2f6bff', '#3e8e7e', '#b98a2e'];
+const BG_SWATCHES = ['rgba(17, 17, 24, 0.78)', 'rgba(0, 0, 0, 0.6)', 'rgba(255, 255, 255, 0.9)', '#f2d47a', '#e5322d', '#2f6bff', 'rgba(0, 0, 0, 0)'];
 const GRID_X = [0.2, 0.5, 0.8];
 const GRID_Y = [0.14, 0.5, 0.86];
 
@@ -56,7 +57,7 @@ function Readout({ label, value }: { label: string; value: string }) {
 
 function DeleteButton({ label, onClick, disabled }: { label: string; onClick: () => void; disabled?: boolean }) {
   return (
-    <Button size="sm" variant="danger" icon={<Trash2 size={14} />} onClick={onClick} disabled={disabled}>
+    <Button size="sm" variant="ghost" className="insp-delete" icon={<Trash2 size={14} />} onClick={onClick} disabled={disabled}>
       {label}
     </Button>
   );
@@ -77,13 +78,7 @@ function ZoomPanel({ id }: { id: string }) {
     <Card
       icon={<ZoomIn size={15} />}
       title={t('inspector.sel.zoom')}
-      badge={
-        z.auto ? (
-          <Badge size="sm" tone="glint" icon={<Sparkles size={10} />}>
-            {t('inspector.zoom.auto')}
-          </Badge>
-        ) : undefined
-      }
+      badge={z.auto ? <AutoBadge label={t('inspector.zoom.auto')} /> : undefined}
     >
       <Slider
         label={t('inspector.zoom.scale')}

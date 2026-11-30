@@ -1,11 +1,17 @@
-/** Button and IconButton. Both forward `ref` (React 19 ref-as-prop) and all native button props. */
+/**
+ * Button and IconButton. Both forward `ref` (React 19 ref-as-prop) and all native button props.
+ *
+ * Variants (design language v2): primary = solid ink on paper / solid light on graphite; secondary =
+ * outlined; ghost = text only; danger = solid REC red; record = solid REC red with a white dot;
+ * glass = solid neutral scrim for controls that float over video. No gradients, no glow.
+ */
 import type { ComponentProps, ReactNode } from 'react';
 import { Spinner } from './feedback';
 import { Tooltip } from './Tooltip';
 import type { Side } from './position';
 import { cx } from './utils';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'glass';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'record' | 'glass';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 export interface ButtonProps extends ComponentProps<'button'> {
@@ -18,6 +24,11 @@ export interface ButtonProps extends ComponentProps<'button'> {
   /** Shows a spinner, keeps the width, disables the button and sets aria-busy. */
   loading?: boolean;
   fullWidth?: boolean;
+  /**
+   * Leading REC dot ("● Record"): red on primary/secondary/ghost, white on record/danger.
+   * The `record` variant shows it by default; pass `recDot={false}` to hide it.
+   */
+  recDot?: boolean;
 }
 
 export function Button({
@@ -27,12 +38,14 @@ export function Button({
   iconRight,
   loading = false,
   fullWidth = false,
+  recDot,
   className,
   children,
   disabled,
   type = 'button',
   ...rest
 }: ButtonProps) {
+  const dot = recDot ?? (variant === 'record' && !icon);
   return (
     <button
       type={type}
@@ -54,6 +67,7 @@ export function Button({
         </span>
       )}
       <span className="g-btn__content">
+        {dot && <span className="g-btn__rec" aria-hidden="true" />}
         {icon && <span className="g-btn__icon">{icon}</span>}
         {children != null && children !== false && <span className="g-btn__label">{children}</span>}
         {iconRight && <span className="g-btn__icon g-btn__icon--right">{iconRight}</span>}
@@ -62,13 +76,13 @@ export function Button({
   );
 }
 
-export type IconButtonVariant = 'ghost' | 'secondary' | 'glass' | 'primary' | 'danger';
+export type IconButtonVariant = 'ghost' | 'secondary' | 'glass' | 'primary' | 'danger' | 'record';
 
 export interface IconButtonProps extends Omit<ComponentProps<'button'>, 'children'> {
   icon: ReactNode;
   /** Accessible name; also the tooltip text unless `tooltip` overrides it. */
   label: string;
-  /** Toggle state: renders the accent "on" style and sets aria-pressed. */
+  /** Toggle state: renders the signal-blue "on" style and sets aria-pressed. */
   active?: boolean;
   size?: ButtonSize;
   variant?: IconButtonVariant;
@@ -77,7 +91,7 @@ export interface IconButtonProps extends Omit<ComponentProps<'button'>, 'childre
   tooltipSide?: Side;
   /** Shortcut shown in the tooltip ("Mod+Z"). */
   shortcut?: string;
-  /** Small accent dot in the corner (unread / has changes). */
+  /** Small signal-blue dot in the corner (unread / has changes). */
   dot?: boolean;
 }
 

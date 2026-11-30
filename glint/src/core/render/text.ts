@@ -1,10 +1,16 @@
 /**
  * Text helpers: font strings, single-line fitting with ellipsis, and word wrapping.
- * Inter when the page/worker has it loaded, otherwise the platform UI font.
+ * Onest (the product typeface, full Cyrillic) when the page/worker has it loaded, otherwise the
+ * platform UI font. JetBrains Mono for the small data-style labels (watermark).
  */
 import type { Ctx2D } from './canvas';
 
-export const FONT_STACK = 'Inter, "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+/** Family names the compositor asks the FontFaceSet for (declared by the page's stylesheet). */
+export const UI_FAMILY = 'Onest';
+export const MONO_FAMILY = 'JetBrains Mono';
+
+export const FONT_STACK = `${UI_FAMILY}, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`;
+export const MONO_STACK = `"${MONO_FAMILY}", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace`;
 
 const fontMemo = new Map<number, string>();
 
@@ -27,7 +33,7 @@ let watching = false;
 
 /**
  * Increments every time web fonts finish loading. Text sprites and measurements cached before
- * Inter arrived (rendered with the fallback font) compare against it and re-render.
+ * Onest arrived (rendered with the fallback font) compare against it and re-render.
  */
 export function fontEpoch(): number {
   if (!watching) {
@@ -44,33 +50,66 @@ export function fontEpoch(): number {
   return epoch;
 }
 
-/** Weights the compositor draws with (chrome titles, overlays, watermark). */
+/** Weights the compositor draws with (chrome titles, overlays). */
 const RENDER_WEIGHTS = [500, 600, 700];
+/** Weight of the mono watermark label. */
+const MONO_WEIGHTS = [500];
+/**
+ * Sample text for FontFaceSet.load(): Google Fonts splits a family into unicode-range subsets and
+ * load() only fetches the subsets this text touches — Latin + Cyrillic, so Russian overlays and
+ * titles are ready for the first exported frame too.
+ */
+const UI_SAMPLE = 'Aa Яя Ёё';
+const MONO_SAMPLE = 'Aa 0';
 
 /**
- * Ask the FontFaceSet to load Inter in every weight the compositor uses. Exporters should await
- * this before rendering the first frame so the first frames don't use the fallback font. Resolves
- * (never rejects) when done, unavailable, or after `timeoutMs`.
+ * Ask the FontFaceSet to load Onest (Latin + Cyrillic) in every weight the compositor uses, plus
+ * the mono label face. Exporters should await this before rendering the first frame so the first
+ * frames don't use the fallback font. Resolves (never rejects) when done, unavailable, or after
+ * `timeoutMs`.
  */
 export async function preloadRenderFonts(timeoutMs = 3000): Promise<void> {
   const set = fontFaceSet();
   if (!set || typeof set.load !== 'function') return;
-  const loads = Promise.all(RENDER_WEIGHTS.map((w) => set.load(`${w} 16px Inter`).catch(() => []))).then(() => undefined);
-  const timeout = new Promise<void>((resolve) => setTimeout(resolve, timeoutMs));
+  const load = (spec: string, sample: string): Promise<unknown> => {
+    try {
+      return set.load(spec, sample).catch(() => []);
+    } catch {
+      return Promise.resolve([]); // malformed spec on an exotic platform
+    }
+  };
+  const loads = Promise.all([
+    ...RENDER_WEIGHTS.map((w) => load(`${w} 16px ${UI_FAMILY}`, UI_SAMPLE)),
+    ...MONO_WEIGHTS.map((w) => load(`${w} 16px "${MONO_FAMILY}"`, MONO_SAMPLE)),
+  ]).then(() => undefined);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, timeoutMs);
+  });
   await Promise.race([loads, timeout]);
+  if (timer !== undefined) clearTimeout(timer);
 }
 
-/** `600 24.5px Inter, …` — memoised by (weight, px rounded to 1/100) so the hot path doesn't allocate. */
-export function fontString(weight: number, px: number): string {
+function memoFont(weight: number, px: number, mono: boolean): string {
   const size = Math.max(1, Math.round((Number.isFinite(px) ? px : 12) * 100)) / 100;
-  const key = weight * 1e7 + Math.round(size * 100);
+  const key = (weight * 1e7 + Math.round(size * 100)) * (mono ? -1 : 1);
   let f = fontMemo.get(key);
   if (f === undefined) {
-    f = `${weight} ${size}px ${FONT_STACK}`;
+    f = `${weight} ${size}px ${mono ? MONO_STACK : FONT_STACK}`;
     if (fontMemo.size > 512) fontMemo.clear();
     fontMemo.set(key, f);
   }
   return f;
+}
+
+/** `600 24.5px Onest, …` — memoised by (weight, px rounded to 1/100) so the hot path doesn't allocate. */
+export function fontString(weight: number, px: number): string {
+  return memoFont(weight, px, false);
+}
+
+/** Same for the mono label face (`500 13px "JetBrains Mono", …`). */
+export function monoFontString(weight: number, px: number): string {
+  return memoFont(weight, px, true);
 }
 
 export interface FitResult {

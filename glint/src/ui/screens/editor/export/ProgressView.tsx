@@ -13,40 +13,22 @@ interface Props {
   onCancel: () => void;
 }
 
-const R = 66;
-const C = 2 * Math.PI * R;
-
-function ProgressRing({ pct, label, valueText }: { pct: number; label: string; valueText: string }) {
-  const gid = useId();
+/** Stage name and percent on one line, a thin solid bar under it. */
+function ProgressBar({ pct, stage, label, valueText }: { pct: number; stage: string; label: string; valueText: string }) {
   return (
-    <div className="exp-ring" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-valuetext={valueText}>
-      <svg viewBox="0 0 160 160" aria-hidden="true">
-        <defs>
-          <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="var(--glint-gold)" />
-            <stop offset="55%" stopColor="var(--glint-coral)" />
-            <stop offset="100%" stopColor="var(--glint-violet)" />
-          </linearGradient>
-        </defs>
-        <circle className="exp-ring__track" cx="80" cy="80" r={R} />
-        <circle
-          className="exp-ring__bar"
-          cx="80"
-          cy="80"
-          r={R}
-          stroke={`url(#${gid})`}
-          strokeDasharray={C}
-          strokeDashoffset={C * (1 - pct / 100)}
-          transform="rotate(-90 80 80)"
-        />
-      </svg>
-      <div className="exp-ring__label">
-        <span className="exp-ring__pct tabular">
-          {pct}
-          <small>%</small>
+    <>
+      <div className="exp-progress__head">
+        <p className="exp-stage" aria-live="polite">
+          {stage}
+        </p>
+        <span className="exp-pct" aria-hidden="true">
+          {pct}%
         </span>
       </div>
-    </div>
+      <div className="exp-bar" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-valuetext={valueText}>
+        <span className="exp-bar__fill" style={{ transform: `scaleX(${pct / 100})` }} />
+      </div>
+    </>
   );
 }
 
@@ -58,12 +40,9 @@ export function AutoZoomWaitView({ onSkip, onCancel }: { onSkip: () => void; onC
   const stage = t('export.wait.stage');
   return (
     <div className="exp-progress">
-      <ProgressRing pct={pct} label={t('export.wait.label')} valueText={`${stage}, ${pct}%`} />
-      <div className="exp-progress__info" aria-live="polite">
-        <p className="exp-stage">{stage}</p>
-        <p className="exp-stats">{t('export.wait.desc')}</p>
-      </div>
-      <div className="exp-footer__actions">
+      <ProgressBar pct={pct} stage={stage} label={t('export.wait.label')} valueText={`${stage}, ${pct}%`} />
+      <p className="exp-keepopen">{t('export.wait.desc')}</p>
+      <div className="exp-footer__actions exp-progress__actions">
         <Button variant="ghost" onClick={onCancel}>
           {t('common.cancel')}
         </Button>
@@ -81,20 +60,17 @@ export function ProgressView({ progress, confirmCancel, onAskCancel, onKeep, onC
   const pct = Math.round(Math.min(1, Math.max(0, progress.progress)) * 100);
   const stage = t(`export.stage.${progress.stage}`);
   const hasFrames = progress.frame != null && progress.totalFrames != null && progress.totalFrames > 0;
-  const eta = progress.eta != null && progress.eta > 0 && progress.stage === 'rendering' ? formatEta(progress.eta, t('export.unit.s'), t('export.unit.m')) : null;
+  const rendering = progress.stage === 'rendering';
+  const eta = progress.eta != null && progress.eta > 0 && rendering ? formatEta(progress.eta, t('export.unit.s'), t('export.unit.m')) : null;
 
   return (
     <div className="exp-progress">
-      <ProgressRing pct={pct} label={t('export.progress.label')} valueText={`${stage}, ${pct}%`} />
-
-      <div className="exp-progress__info" aria-live="polite">
-        <p className="exp-stage">{stage}</p>
-        <p className="exp-stats tabular">
-          {hasFrames ? <span>{t('export.frames', { frame: progress.frame!, total: progress.totalFrames! })}</span> : null}
-          {progress.fps != null && progress.fps > 0 && progress.stage === 'rendering' ? <span>{t('export.speed', { n: Math.round(progress.fps) })}</span> : null}
-          <span>{eta ? t('export.eta', { time: eta }) : progress.stage === 'rendering' ? t('export.etaCalc') : ''}</span>
-        </p>
-      </div>
+      <ProgressBar pct={pct} stage={stage} label={t('export.progress.label')} valueText={`${stage}, ${pct}%`} />
+      <p className="exp-stats">
+        {hasFrames ? <span>{t('export.frames', { frame: progress.frame!, total: progress.totalFrames! })}</span> : null}
+        {progress.fps != null && progress.fps > 0 && rendering ? <span>{t('export.speed', { n: Math.round(progress.fps) })}</span> : null}
+        <span>{eta ? t('export.eta', { time: eta }) : rendering ? t('export.etaCalc') : ''}</span>
+      </p>
 
       <p className="exp-keepopen">{t('export.keepOpen')}</p>
 
@@ -114,9 +90,11 @@ export function ProgressView({ progress, confirmCancel, onAskCancel, onKeep, onC
           </div>
         </div>
       ) : (
-        <Button variant="ghost" onClick={onAskCancel}>
-          {t('export.cancel')}
-        </Button>
+        <div className="exp-progress__actions">
+          <Button variant="ghost" onClick={onAskCancel}>
+            {t('export.cancel')}
+          </Button>
+        </div>
       )}
     </div>
   );

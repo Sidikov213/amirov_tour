@@ -1,19 +1,19 @@
 /**
- * OWNER: agent "home". Landing page + app home: sticky nav, hero with the live compositor demo,
- * project library, marketing sections, and the global import behaviours (drop anywhere, paste,
+ * OWNER: agent "home". Landing page + app home on the light "paper" surface: header, an editorial hero
+ * with the live compositor demo framed as a camera monitor, the project library (first after the hero
+ * when it has projects), the product sections, and the global import behaviours (drop anywhere, paste,
  * file picker) with a progress dialog.
  */
-import { useCallback, useEffect, useRef, useState, type MouseEvent, type RefObject } from 'react';
-import { ClipboardPaste, CircleDot, Info, MousePointerClick, ShieldCheck, Upload, WifiOff, Droplet, MonitorPlay } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import type { ProjectSummary } from '../../../core/types';
-import { t, useLocale, useT } from '../../../i18n';
+import { LOCALES, t, useLocale, useT, type Locale } from '../../../i18n';
 import { navigate } from '../../../app/router';
 import { listProjects, onProjectsChanged } from '../../../storage/db';
 import { isRecordingSupported } from '../../../recorder/recorder';
-import { Button, Dropzone, Kbd, LanguageSwitch, Logo, Modal, Progress, ThemeToggle, cx, toast } from '../../kit';
+import { Dropzone, Kbd, Logo, Modal, Progress, cx, radioGroupKeyDown, rovingTabIndex, toast } from '../../kit';
 import { HeroDemo } from './HeroDemo';
 import { Library } from './Library';
-import { Faq, Features, FinalCta, Footer, HowItWorks, UseCases } from './Sections';
+import { BeforeAfter, Compare, Faq, Features, Footer, HowItWorks } from './Sections';
 import { IMPORT_ACCEPT, importErrorText, useImporter, type ImportKind } from './useImporter';
 import { onLibraryChanged } from './libraryEvents';
 import './home.css';
@@ -64,11 +64,12 @@ function useProjects() {
   return { projects, reload };
 }
 
+const prefersReducedMotion = (): boolean => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
 function scrollToId(id: string) {
   const el = document.getElementById(id);
   if (!el) return;
-  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  el.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
 }
 
 function useScrolled(threshold = 8): boolean {
@@ -83,10 +84,46 @@ function useScrolled(threshold = 8): boolean {
 }
 
 // ---------------------------------------------------------------------------
-// Nav
+// Language: plain "EN / RU" text, still an ARIA radio group (arrow keys move the choice)
 // ---------------------------------------------------------------------------
 
-function Nav({ hasProjects, onRecord }: { hasProjects: boolean; onRecord: () => void }) {
+const NATIVE: Record<Locale, string> = { en: 'English', ru: 'Русский' };
+
+function LangSwitch() {
+  const t = useT();
+  const [locale, setLocale] = useLocale();
+  return (
+    <div className="home-lang" role="radiogroup" aria-label={t('common.language')} onKeyDown={(e: KeyboardEvent<HTMLElement>) => radioGroupKeyDown(e)}>
+      {LOCALES.map((l, i) => (
+        <span key={l} className="home-lang__item">
+          {i > 0 && (
+            <span className="home-lang__sep" aria-hidden="true">
+              /
+            </span>
+          )}
+          <button
+            type="button"
+            role="radio"
+            aria-checked={locale === l}
+            aria-label={`${l.toUpperCase()} · ${NATIVE[l]}`}
+            lang={l}
+            tabIndex={rovingTabIndex(locale === l, i, true)}
+            className={cx('home-lang__opt', locale === l && 'is-on')}
+            onClick={() => setLocale(l)}
+          >
+            {l.toUpperCase()}
+          </button>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Header
+// ---------------------------------------------------------------------------
+
+function Header({ hasProjects, onRecord }: { hasProjects: boolean; onRecord: () => void }) {
   const t = useT();
   const scrolled = useScrolled();
   const link = (id: string, label: string) => (
@@ -103,31 +140,30 @@ function Nav({ hasProjects, onRecord }: { hasProjects: boolean; onRecord: () => 
   );
   return (
     <header className={cx('home-nav', scrolled && 'is-scrolled')}>
-      <div className="home-nav__inner">
+      <div className="home-wrap home-nav__inner">
         <a
           href="#/"
           className="home-nav__brand"
           aria-label={t('home.nav.home')}
           onClick={(e) => {
             e.preventDefault();
-            window.scrollTo({ top: 0, behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+            window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
           }}
         >
-          <Logo size={28} wordmark />
+          <Logo size={24} wordmark />
         </a>
         <nav className="home-nav__links" aria-label={t('home.nav.label')}>
           {hasProjects && link('projects', t('home.nav.projects'))}
-          {link('features', t('home.nav.features'))}
           {link('how', t('home.nav.how'))}
+          {link('features', t('home.nav.features'))}
           {link('faq', t('home.nav.faq'))}
         </nav>
         <div className="home-nav__actions">
-          <LanguageSwitch className="home-nav__lang" />
-          <ThemeToggle size="sm" />
-          <Button variant="primary" size="sm" icon={<CircleDot size={15} />} onClick={onRecord} className="home-nav__cta">
-            <span className="home-nav__cta-long">{t('home.cta.record')}</span>
-            <span className="home-nav__cta-short">{t('home.cta.recordShort')}</span>
-          </Button>
+          <LangSwitch />
+          <button type="button" className="home-btn home-btn--primary home-btn--sm" onClick={onRecord}>
+            <span className="home-btn__dot" aria-hidden="true" />
+            {t('home.cta.recordShort')}
+          </button>
         </div>
       </div>
     </header>
@@ -142,66 +178,39 @@ function Hero({ onRecord, onImport, onPaste, recordingSupported }: { onRecord: (
   const t = useT();
   return (
     <section className="home-hero" aria-labelledby="home-hero-title">
-      <div className="home-hero__inner">
-        <div className="home-hero__copy">
-          <p className="home-hero__eyebrow">
-            <span className="home-hero__eyebrow-dot" aria-hidden="true" />
-            {t('home.hero.eyebrow')}
-          </p>
-          <h1 id="home-hero-title" className="home-hero__title">
-            {t('home.hero.titleA')} <em className="home-hero__shine serif gradient-text">{t('home.hero.titleB')}</em>
-          </h1>
+      <div className="home-wrap home-hero__grid">
+        <h1 id="home-hero-title" className="home-hero__title">
+          <span>{t('home.hero.titleA')}</span> <span>{t('home.hero.titleB')}</span>
+        </h1>
+        <div className="home-hero__aside">
           <p className="home-hero__sub">{t('home.hero.sub')}</p>
           <div className="home-hero__ctas">
-            <Button variant="primary" size="lg" icon={<CircleDot size={18} />} onClick={onRecord}>
+            <button type="button" className="home-btn home-btn--primary home-btn--lg" onClick={onRecord}>
+              <span className="home-btn__dot" aria-hidden="true" />
               {t('home.cta.record')}
-            </Button>
-            <Button variant="secondary" size="lg" icon={<Upload size={18} />} onClick={onImport}>
+            </button>
+            <button type="button" className="home-btn home-btn--outline home-btn--lg" onClick={onImport}>
               {t('home.cta.import')}
-            </Button>
+            </button>
           </div>
           {!recordingSupported && (
             <p className="home-hero__note" role="note">
-              <Info size={15} aria-hidden="true" />
               {t('home.hero.unsupported')}
             </p>
           )}
-          <ul className="home-hero__chips" role="list">
-            <li className="home-chip">
-              <MousePointerClick size={14} aria-hidden="true" />
-              {t('home.hero.chipDrop')}
-            </li>
-            <li>
-              <button type="button" className="home-chip home-chip--button" onClick={onPaste}>
-                <ClipboardPaste size={14} aria-hidden="true" />
-                {t('home.hero.chipPaste')}
-                <Kbd shortcut="Mod+V" size="sm" />
-              </button>
-            </li>
-          </ul>
+          <p className="home-hero__hint">
+            {t('home.hero.dropHint')}{' '}
+            <button type="button" className="home-link" onClick={onPaste}>
+              {t('home.hero.paste')}
+            </button>{' '}
+            <Kbd shortcut="Mod+V" size="sm" />
+          </p>
         </div>
-        <div className="home-hero__demo">
+        <p className="home-hero__meta">{t('home.hero.meta')}</p>
+        <div className="home-hero__media">
           <HeroDemo />
         </div>
       </div>
-      <ul className="home-trust" role="list" aria-label={t('home.hero.trustLabel')}>
-        <li>
-          <ShieldCheck size={16} aria-hidden="true" />
-          {t('home.hero.trustPrivate')}
-        </li>
-        <li>
-          <WifiOff size={16} aria-hidden="true" />
-          {t('home.hero.trustOffline')}
-        </li>
-        <li>
-          <Droplet size={16} aria-hidden="true" />
-          {t('home.hero.trustWatermark')}
-        </li>
-        <li>
-          <MonitorPlay size={16} aria-hidden="true" />
-          {t('home.hero.trust4k')}
-        </li>
-      </ul>
     </section>
   );
 }
@@ -230,11 +239,10 @@ function ImportDialog({ open, kind, progress }: { open: boolean; kind: ImportKin
       className="home-import"
     >
       <div className="home-import__body">
-        <Logo size={44} animated className="home-import__logo" />
         <h2 className="home-import__title">{t(IMPORT_TITLE[kind])}</h2>
         <p className="home-import__desc">{t('home.import.desc')}</p>
         <div className="home-import__progress" aria-live="polite">
-          <Progress value={progress} size="md" label={t('home.import.progress')} showValue={progress != null} />
+          <Progress value={progress} size="sm" label={t('home.import.progress')} showValue={progress != null} />
         </div>
       </div>
     </Modal>
@@ -244,27 +252,6 @@ function ImportDialog({ open, kind, progress }: { open: boolean; kind: ImportKin
 // ---------------------------------------------------------------------------
 // Screen
 // ---------------------------------------------------------------------------
-
-/**
- * Decorative CSS loops (`.home-anim` subtrees) are paused by default and only run while they are on
- * screen: one IntersectionObserver toggles `.is-inview`. An idle landing page then costs ~0% CPU.
- */
-function useInViewAnimations(rootRef: RefObject<HTMLElement | null>): void {
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!root) return;
-    const els = root.querySelectorAll<HTMLElement>('.home-anim');
-    if (typeof IntersectionObserver === 'undefined') {
-      els.forEach((el) => el.classList.add('is-inview'));
-      return;
-    }
-    const io = new IntersectionObserver((entries) => {
-      for (const e of entries) e.target.classList.toggle('is-inview', e.isIntersecting);
-    });
-    els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, [rootRef]);
-}
 
 export function HomeScreen() {
   const t = useT();
@@ -286,27 +273,29 @@ export function HomeScreen() {
 
   const hasProjects = !!projects && projects.length > 0;
 
-  const rootRef = useRef<HTMLDivElement>(null);
-  useInViewAnimations(rootRef);
-
   return (
-    <div className="home" ref={rootRef}>
-      <div className="home__backdrop" aria-hidden="true" />
-      <a className="home-skip" href="#home-main" onClick={(e) => {
-        e.preventDefault();
-        document.getElementById('home-main')?.focus();
-      }}>
+    <div className="home" data-surface="paper">
+      <a
+        className="home-skip"
+        href="#home-main"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById('home-main')?.focus();
+        }}
+      >
         {t('home.skip')}
       </a>
-      <Nav hasProjects={hasProjects} onRecord={startRecording} />
+      <Header hasProjects={hasProjects} onRecord={startRecording} />
       <main id="home-main" tabIndex={-1} className="home-main">
         <Hero onRecord={startRecording} onImport={openPicker} onPaste={pasteFromClipboard} recordingSupported={recordingSupported} />
-        {hasProjects && <Library projects={projects} onChanged={reload} onRecord={startRecording} />}
-        <Features />
-        <HowItWorks />
-        <UseCases />
-        <Faq />
-        <FinalCta onRecord={startRecording} onImport={openPicker} />
+        <div className="home-wrap">
+          {hasProjects && <Library projects={projects} onChanged={reload} onRecord={startRecording} />}
+          <HowItWorks />
+          <Features />
+          <BeforeAfter />
+          <Compare />
+          <Faq />
+        </div>
       </main>
       <Footer />
 

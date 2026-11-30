@@ -108,28 +108,44 @@ export const FOCUS = {
 // ---------------------------------------------------------------------------
 
 const C = {
-  bg: '#f5f6fa',
+  bg: '#f5f5f3',
   panel: '#ffffff',
-  line: '#e9eaf1',
-  lineStrong: '#dcdee8',
-  field: '#f1f2f7',
-  text: '#15161c',
-  text2: '#5c5f70',
-  text3: '#9a9caf',
-  primary: '#6c5cf6',
-  primaryDark: '#5a49ea',
-  primarySoft: '#efecff',
-  success: '#17a865',
-  successSoft: '#e1f6ea',
-  amber: '#b87405',
-  amberSoft: '#fff2d4',
-  blue: '#2f6fe4',
-  blueSoft: '#e6eeff',
-  gray: '#6b6e80',
-  graySoft: '#eff0f4',
+  line: '#e7e7e4',
+  lineStrong: '#d6d6d2',
+  field: '#f0f0ee',
+  text: '#18191b',
+  text2: '#5b5d62',
+  text3: '#9a9b9f',
+  /** The fictional app's accent: near-black, like most neutral product UIs. */
+  primary: '#1d1e21',
+  primaryDark: '#000000',
+  primarySoft: '#ececea',
+  /** Focus ring of the text field (the page's Signal blue). */
+  focus: '#2f6bff',
+  focusSoft: 'rgba(47, 107, 255, 0.14)',
+  success: '#2f7a52',
+  successSoft: '#e2eee6',
+  amber: '#87651c',
+  amberSoft: '#f2ecdc',
+  blue: '#33568f',
+  blueSoft: '#e5ebf4',
+  gray: '#64666b',
+  graySoft: '#eeeeec',
+  bar: '#dcdcd8',
 };
 
-const FONT = 'Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+/** Muted solid tones for avatars and project tiles (no gradients, nothing saturated). */
+const TONES = ['#a7b4c2', '#b9c2ad', '#cdb79e', '#c2a69a', '#a9a6b6', '#9fb6b1'];
+
+const FONT = 'Onest, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+
+/** Load the scene's typeface in every weight it paints (Canvas2D does not trigger font loads). */
+export function loadSceneFonts(timeoutMs = 2500): Promise<void> {
+  const set = typeof document !== 'undefined' ? document.fonts : undefined;
+  if (!set?.load) return Promise.resolve();
+  const loads = Promise.all([400, 500, 600, 700].map((w) => set.load(`${w} 16px Onest`).catch(() => []))).then(() => undefined);
+  return Promise.race([loads, new Promise<void>((r) => setTimeout(r, timeoutMs))]);
+}
 const font = (w: number, px: number): string => `${w} ${px}px ${FONT}`;
 
 type Ctx = CanvasRenderingContext2D;
@@ -203,14 +219,14 @@ function fit(ctx: Ctx, s: string, weight: number, px: number, max: number): stri
 
 function card(ctx: Ctx, x: number, y: number, w: number, h: number): void {
   ctx.save();
-  ctx.shadowColor = 'rgba(20, 22, 40, 0.06)';
-  ctx.shadowBlur = 12;
-  ctx.shadowOffsetY = 3;
-  rr(ctx, x, y, w, h, 16);
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.04)';
+  ctx.shadowBlur = 6;
+  ctx.shadowOffsetY = 1;
+  rr(ctx, x, y, w, h, 10);
   ctx.fillStyle = C.panel;
   ctx.fill();
   ctx.restore();
-  rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, 16);
+  rr(ctx, x + 0.5, y + 0.5, w - 1, h - 1, 10);
   ctx.strokeStyle = C.line;
   ctx.lineWidth = 1;
   ctx.stroke();
@@ -219,22 +235,19 @@ function card(ctx: Ctx, x: number, y: number, w: number, h: number): void {
 function pill(ctx: Ctx, label: string, x: number, y: number, fg: string, bg: string, px = 12): number {
   ctx.font = font(600, px);
   const w = ctx.measureText(label).width + 20;
-  rr(ctx, x, y - 12, w, 24, 12);
+  rr(ctx, x, y - 12, w, 24, 6);
   ctx.fillStyle = bg;
   ctx.fill();
   text(ctx, label, x + 10, y + 0.5, 600, px, fg);
   return w;
 }
 
-function avatarDot(ctx: Ctx, cx: number, cy: number, r: number, a: string, b: string, initial: string): void {
-  const g = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
-  g.addColorStop(0, a);
-  g.addColorStop(1, b);
+function avatarDot(ctx: Ctx, cx: number, cy: number, r: number, color: string, initial: string): void {
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.fillStyle = g;
+  ctx.fillStyle = color;
   ctx.fill();
-  text(ctx, initial, cx, cy + 0.5, 700, r * 0.9, '#ffffff', 'center');
+  text(ctx, initial, cx, cy + 0.5, 600, r * 0.86, '#ffffff', 'center');
 }
 
 /** Tiny line icons for the sidebar (geometric, so they render identically everywhere). */
@@ -319,11 +332,8 @@ export function drawBase(ctx: Ctx, tx: DemoTexts): void {
   ctx.fillRect(0, 0, 232, APP_H);
   ctx.fillStyle = C.line;
   ctx.fillRect(231, 0, 1, APP_H);
-  const brand = ctx.createLinearGradient(24, 20, 52, 48);
-  brand.addColorStop(0, '#8b7bff');
-  brand.addColorStop(1, '#5a49ea');
-  rr(ctx, 24, 20, 28, 28, 8);
-  ctx.fillStyle = brand;
+  rr(ctx, 24, 20, 28, 28, 7);
+  ctx.fillStyle = C.primary;
   ctx.fill();
   ctx.beginPath();
   ctx.arc(38, 34, 6, 0, Math.PI * 2);
@@ -341,11 +351,11 @@ export function drawBase(ctx: Ctx, tx: DemoTexts): void {
       ctx.fillStyle = C.primarySoft;
       ctx.fill();
     }
-    const col = active ? C.primaryDark : C.text2;
+    const col = active ? C.text : C.text2;
     navIcon(ctx, i, 36, y + 17, col);
-    text(ctx, tx.nav[i], 56, y + 17.5, active ? 600 : 500, 14, active ? C.primaryDark : C.text2);
+    text(ctx, tx.nav[i], 56, y + 17.5, active ? 600 : 500, 14, col);
     if (i === 2) {
-      rr(ctx, 188, y + 8, 22, 18, 9);
+      rr(ctx, 188, y + 8, 22, 18, 5);
       ctx.fillStyle = C.primary;
       ctx.fill();
       text(ctx, '3', 199, y + 17.5, 700, 11, '#ffffff', 'center');
@@ -362,7 +372,7 @@ export function drawBase(ctx: Ctx, tx: DemoTexts): void {
   ctx.fillStyle = C.lineStrong;
   ctx.fill();
   rr(ctx, 32, 732, 112, 6, 3);
-  ctx.fillStyle = C.primary;
+  ctx.fillStyle = C.text2;
   ctx.fill();
 
   // Header
@@ -408,24 +418,24 @@ export function drawBase(ctx: Ctx, tx: DemoTexts): void {
   ctx.strokeStyle = C.text2;
   ctx.lineWidth = 1.6;
   ctx.stroke();
-  avatarDot(ctx, 1222, 34, 17, '#ffb36b', '#ff6f91', tx.you.slice(0, 1).toUpperCase());
+  avatarDot(ctx, 1222, 34, 17, TONES[2], tx.you.slice(0, 1).toUpperCase());
 
   // Page title
   text(ctx, tx.crumbs, 264, 102, 500, 12.5, C.text3);
   text(ctx, tx.title, 264, 136, 700, 28, C.text);
   text(ctx, tx.subtitle, 264, 168, 500, 14, C.text2);
   // Avatar stack (top right of the page)
-  const stack: Array<[string, string, string]> = [
-    ['#7ad3ff', '#3b82f6', 'A'],
-    ['#9be7b5', '#17a865', 'M'],
-    ['#ffcf7a', '#f59e0b', 'J'],
+  const stack: Array<[string, string]> = [
+    [TONES[0], 'A'],
+    [TONES[1], 'M'],
+    [TONES[3], 'J'],
   ];
-  stack.forEach(([a, b, l], i) => {
+  stack.forEach(([c, l], i) => {
     ctx.beginPath();
     ctx.arc(1164 + i * 22, 146, 15, 0, Math.PI * 2);
     ctx.fillStyle = C.bg;
     ctx.fill();
-    avatarDot(ctx, 1164 + i * 22, 146, 13, a, b, l);
+    avatarDot(ctx, 1164 + i * 22, 146, 13, c, l);
   });
 
   // New project form
@@ -439,7 +449,7 @@ export function drawBase(ctx: Ctx, tx: DemoTexts): void {
     ctx.font = font(600, 12.5);
     const w = ctx.measureText(label).width + 24;
     if (cx + w > BUTTON.x - 8) return;
-    rr(ctx, cx, 340, w, 32, 16);
+    rr(ctx, cx, 340, w, 32, 8);
     if (i === 0) {
       ctx.fillStyle = C.primarySoft;
       ctx.fill();
@@ -448,7 +458,7 @@ export function drawBase(ctx: Ctx, tx: DemoTexts): void {
       ctx.lineWidth = 1;
       ctx.stroke();
     }
-    text(ctx, label, cx + w / 2, 356.5, 600, 12.5, i === 0 ? C.primaryDark : C.text2, 'center');
+    text(ctx, label, cx + w / 2, 356.5, 600, 12.5, i === 0 ? C.text : C.text2, 'center');
     cx += w + 8;
   });
   drawButton(ctx, tx, 'idle', 0);
@@ -463,15 +473,15 @@ export function drawBase(ctx: Ctx, tx: DemoTexts): void {
   text(ctx, tx.tasks, 800 + nw, 268, 500, 13, C.text2);
   for (let i = 0; i < BARS.length; i++) {
     const h = BARS[i] * BAR_MAX;
-    rr(ctx, barX(i), BAR_BASE - h, BAR_W, h, 7);
-    ctx.fillStyle = '#dcd7ff';
+    rr(ctx, barX(i), BAR_BASE - h, BAR_W, h, 4);
+    ctx.fillStyle = C.bar;
     ctx.fill();
   }
 
   // Recent projects
   card(ctx, LIST.x, LIST.y, LIST.w, LIST.h);
   text(ctx, tx.recent, 288, 454, 650, 16, C.text);
-  text(ctx, tx.viewAll, 1224, 454, 600, 13, C.primaryDark, 'right');
+  text(ctx, tx.viewAll, 1224, 454, 600, 13, C.text2, 'right');
   const colX = [288, 640, 840, 1040];
   tx.cols.forEach((c, i) => text(ctx, c.toUpperCase(), colX[i], 486, 600, 10.5, C.text3));
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -479,16 +489,16 @@ export function drawBase(ctx: Ctx, tx: DemoTexts): void {
 
 function drawInputBox(ctx: Ctx, focused: boolean): void {
   if (focused) {
-    rr(ctx, INPUT.x - 4, INPUT.y - 4, INPUT.w + 8, INPUT.h + 8, 14);
-    ctx.fillStyle = 'rgba(108, 92, 246, 0.16)';
+    rr(ctx, INPUT.x - 3, INPUT.y - 3, INPUT.w + 6, INPUT.h + 6, 11);
+    ctx.fillStyle = C.focusSoft;
     ctx.fill();
   }
   rr(ctx, INPUT.x, INPUT.y, INPUT.w, INPUT.h, 10);
   ctx.fillStyle = C.panel;
   ctx.fill();
   rr(ctx, INPUT.x + 0.5, INPUT.y + 0.5, INPUT.w - 1, INPUT.h - 1, 10);
-  ctx.strokeStyle = focused ? C.primary : C.lineStrong;
-  ctx.lineWidth = focused ? 1.6 : 1;
+  ctx.strokeStyle = focused ? C.focus : C.lineStrong;
+  ctx.lineWidth = focused ? 1.5 : 1;
   ctx.stroke();
 }
 
@@ -503,11 +513,11 @@ function drawButton(ctx: Ctx, tx: DemoTexts, state: ButtonState, k: number): voi
     ctx.translate(-(x + w / 2), -(y + h / 2));
   }
   if (state !== 'pressed') {
-    ctx.shadowColor = state === 'created' ? 'rgba(23, 168, 101, 0.35)' : 'rgba(108, 92, 246, 0.35)';
-    ctx.shadowBlur = 10;
-    ctx.shadowOffsetY = 3;
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.12)';
+    ctx.shadowBlur = 4;
+    ctx.shadowOffsetY = 1;
   }
-  rr(ctx, x, y, w, h, 10);
+  rr(ctx, x, y, w, h, 8);
   ctx.fillStyle = state === 'created' ? C.success : state === 'idle' ? C.primary : C.primaryDark;
   ctx.fill();
   ctx.restore();
@@ -545,18 +555,18 @@ interface RowSpec {
   fg: string;
   bg: string;
   progress: number;
-  tile: [string, string];
-  ownerTile: [string, string];
+  tile: string;
+  ownerTile: string;
 }
 
 function rowSpecs(tx: DemoTexts): RowSpec[] {
   const s = tx.status;
   return [
-    { name: tx.rows[0], owner: tx.owners[0], status: s.progress, fg: C.amber, bg: C.amberSoft, progress: 0.64, tile: ['#ffb36b', '#ff6f91'], ownerTile: ['#7ad3ff', '#3b82f6'] },
-    { name: tx.rows[1], owner: tx.owners[1], status: s.review, fg: C.blue, bg: C.blueSoft, progress: 0.86, tile: ['#7ad3ff', '#3b82f6'], ownerTile: ['#9be7b5', '#17a865'] },
-    { name: tx.rows[2], owner: tx.owners[2], status: s.done, fg: C.success, bg: C.successSoft, progress: 1, tile: ['#9be7b5', '#17a865'], ownerTile: ['#ffcf7a', '#f59e0b'] },
-    { name: tx.rows[3], owner: tx.owners[3], status: s.planning, fg: C.gray, bg: C.graySoft, progress: 0.18, tile: ['#c4b5fd', '#7c3aed'], ownerTile: ['#ffb36b', '#ff6f91'] },
-    { name: tx.rows[4], owner: tx.owners[4], status: s.progress, fg: C.amber, bg: C.amberSoft, progress: 0.42, tile: ['#ffcf7a', '#f59e0b'], ownerTile: ['#c4b5fd', '#7c3aed'] },
+    { name: tx.rows[0], owner: tx.owners[0], status: s.progress, fg: C.amber, bg: C.amberSoft, progress: 0.64, tile: TONES[3], ownerTile: TONES[0] },
+    { name: tx.rows[1], owner: tx.owners[1], status: s.review, fg: C.blue, bg: C.blueSoft, progress: 0.86, tile: TONES[0], ownerTile: TONES[1] },
+    { name: tx.rows[2], owner: tx.owners[2], status: s.done, fg: C.success, bg: C.successSoft, progress: 1, tile: TONES[1], ownerTile: TONES[2] },
+    { name: tx.rows[3], owner: tx.owners[3], status: s.planning, fg: C.gray, bg: C.graySoft, progress: 0.18, tile: TONES[4], ownerTile: TONES[3] },
+    { name: tx.rows[4], owner: tx.owners[4], status: s.progress, fg: C.amber, bg: C.amberSoft, progress: 0.42, tile: TONES[2], ownerTile: TONES[4] },
   ];
 }
 
@@ -568,15 +578,12 @@ function drawRow(ctx: Ctx, r: RowSpec, y: number, fill: string | null): void {
   ctx.fillStyle = C.line;
   ctx.fillRect(24, y, LIST.w - 48, 1);
   const cy = y + ROW_H / 2;
-  const g = ctx.createLinearGradient(24, cy - 14, 52, cy + 14);
-  g.addColorStop(0, r.tile[0]);
-  g.addColorStop(1, r.tile[1]);
-  rr(ctx, 24, cy - 14, 28, 28, 8);
-  ctx.fillStyle = g;
+  rr(ctx, 24, cy - 14, 28, 28, 6);
+  ctx.fillStyle = r.tile;
   ctx.fill();
   text(ctx, r.name.slice(0, 1).toUpperCase(), 38, cy + 0.5, 700, 13, '#ffffff', 'center');
   text(ctx, fit(ctx, r.name, 600, 14, 300), 64, cy + 0.5, 600, 14, C.text);
-  avatarDot(ctx, 388, cy, 12, r.ownerTile[0], r.ownerTile[1], r.owner.slice(0, 1));
+  avatarDot(ctx, 388, cy, 12, r.ownerTile, r.owner.slice(0, 1));
   text(ctx, fit(ctx, r.owner, 500, 13.5, 140), 408, cy + 0.5, 500, 13.5, C.text2);
   pill(ctx, r.status, 576, cy, r.fg, r.bg);
   rr(ctx, 776, cy - 3, 140, 6, 3);
@@ -584,7 +591,7 @@ function drawRow(ctx: Ctx, r: RowSpec, y: number, fill: string | null): void {
   ctx.fill();
   if (r.progress > 0) {
     rr(ctx, 776, cy - 3, Math.max(6, 140 * r.progress), 6, 3);
-    ctx.fillStyle = r.progress >= 1 ? C.success : C.primary;
+    ctx.fillStyle = r.progress >= 1 ? C.success : C.text2;
     ctx.fill();
   }
   text(ctx, `${Math.round(r.progress * 100)}%`, 932, cy + 0.5, 600, 12.5, C.text2);
@@ -604,7 +611,7 @@ export function drawNewRowSprite(ctx: Ctx, tx: DemoTexts): void {
   ctx.clearRect(0, 0, LIST.w, ROW_H);
   drawRow(
     ctx,
-    { name: tx.typed, owner: tx.you, status: tx.status.fresh, fg: C.primaryDark, bg: C.primarySoft, progress: 0, tile: ['#8b7bff', '#5a49ea'], ownerTile: ['#ffb36b', '#ff6f91'] },
+    { name: tx.typed, owner: tx.you, status: tx.status.fresh, fg: C.text, bg: C.primarySoft, progress: 0, tile: TONES[5], ownerTile: TONES[2] },
     0,
     null,
   );
@@ -636,7 +643,7 @@ export function drawFrame(ctx: Ctx, t: number, tx: DemoTexts, sprites: SceneSpri
   // ---- Project list: rows slide down, the new one fades in with a highlight.
   const slide = t >= T.insert ? easeOut((t - T.insert) / 0.5) : 0;
   ctx.save();
-  rr(ctx, LIST.x + 1, ROWS_Y, LIST.w - 2, LIST.y + LIST.h - ROWS_Y - 1, 15);
+  rr(ctx, LIST.x + 1, ROWS_Y, LIST.w - 2, LIST.y + LIST.h - ROWS_Y - 1, 9);
   ctx.clip();
   ctx.drawImage(sprites.rows, LIST.x, ROWS_Y + slide * ROW_H, LIST.w, ROW_H * 5);
   if (slide > 0) {
@@ -645,7 +652,7 @@ export function drawFrame(ctx: Ctx, t: number, tx: DemoTexts, sprites: SceneSpri
     ctx.fillRect(LIST.x, ROWS_Y, LIST.w, ROW_H * slide);
     if (glow > 0) {
       ctx.globalAlpha = glow * slide;
-      ctx.fillStyle = C.primarySoft;
+      ctx.fillStyle = C.field;
       ctx.fillRect(LIST.x, ROWS_Y, LIST.w, ROW_H);
     }
     ctx.globalAlpha = slide;
@@ -669,7 +676,7 @@ export function drawFrame(ctx: Ctx, t: number, tx: DemoTexts, sprites: SceneSpri
     else if (focused) text(ctx, fit(ctx, tx.placeholder, 500, 15, INPUT.w - 32), tx0, cy, 500, 15, C.text3);
     const typing = t >= T.typeStart && n < len;
     if (focused && (typing || Math.floor((t - T.clickInput) * 1.9) % 2 === 0)) {
-      ctx.fillStyle = C.primary;
+      ctx.fillStyle = C.text;
       ctx.fillRect(tx0 + w + 1, INPUT.y + 12, 1.6, INPUT.h - 24);
     }
   }
@@ -686,7 +693,7 @@ export function drawFrame(ctx: Ctx, t: number, tx: DemoTexts, sprites: SceneSpri
     const h = BARS[HOVER_BAR] * BAR_MAX;
     const bx = barX(HOVER_BAR);
     ctx.globalAlpha = hv;
-    rr(ctx, bx, BAR_BASE - h, BAR_W, h, 7);
+    rr(ctx, bx, BAR_BASE - h, BAR_W, h, 4);
     ctx.fillStyle = C.primary;
     ctx.fill();
     ctx.font = font(600, 12.5);
@@ -695,10 +702,10 @@ export function drawFrame(ctx: Ctx, t: number, tx: DemoTexts, sprites: SceneSpri
     const tx1 = Math.min(1236 - tw, bx + BAR_W / 2 - tw / 2);
     const ty = BAR_BASE - h - 42 + (1 - hv) * 6;
     ctx.save();
-    ctx.shadowColor = 'rgba(20, 22, 40, 0.22)';
-    ctx.shadowBlur = 14;
-    ctx.shadowOffsetY = 4;
-    rr(ctx, tx1, ty, tw, 30, 8);
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.16)';
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetY = 2;
+    rr(ctx, tx1, ty, tw, 30, 6);
     ctx.fillStyle = C.text;
     ctx.fill();
     ctx.restore();
@@ -713,7 +720,7 @@ export function drawFrame(ctx: Ctx, t: number, tx: DemoTexts, sprites: SceneSpri
       const k = d / 0.5;
       ctx.beginPath();
       ctx.arc(p.x, p.y, 6 + 24 * easeOut(k), 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(108, 92, 246, ${0.32 * (1 - k)})`;
+      ctx.fillStyle = `rgba(17, 17, 17, ${0.16 * (1 - k)})`;
       ctx.fill();
     }
   }
@@ -757,25 +764,21 @@ export const AVATAR_SIZE = 256;
 export function drawAvatar(ctx: Ctx, t: number): void {
   const S = AVATAR_SIZE;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
+  // A plain wall behind the presenter, lit softly from the window on the left (camera "content").
   const bg = ctx.createLinearGradient(0, 0, S, S);
-  bg.addColorStop(0, '#363a6e');
-  bg.addColorStop(1, '#171a35');
+  bg.addColorStop(0, '#c9c6bf');
+  bg.addColorStop(1, '#a8a49c');
   ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, S, S);
-  const glow = ctx.createRadialGradient(S * 0.25, S * 0.2, 0, S * 0.25, S * 0.2, S * 0.7);
-  glow.addColorStop(0, 'rgba(255, 179, 140, 0.42)');
-  glow.addColorStop(1, 'rgba(255, 179, 140, 0)');
-  ctx.fillStyle = glow;
   ctx.fillRect(0, 0, S, S);
 
   const bobX = Math.sin(t * 0.9) * 2.2;
   const bobY = Math.sin(t * 1.7) * 1.6;
   const tilt = Math.sin(t * 0.7) * 0.035;
 
-  // Shoulders / sweater (brand coral)
+  // Shoulders / sweater (dark slate)
   const sw = ctx.createLinearGradient(0, 180, 0, S);
-  sw.addColorStop(0, '#ff8a66');
-  sw.addColorStop(1, '#e8573a');
+  sw.addColorStop(0, '#4a535e');
+  sw.addColorStop(1, '#363d46');
   ctx.beginPath();
   ctx.ellipse(128 + bobX * 0.3, 286, 108, 92, 0, Math.PI, 0);
   ctx.lineTo(236, S);
@@ -790,7 +793,7 @@ export function drawAvatar(ctx: Ctx, t: number): void {
   // Collar
   ctx.beginPath();
   ctx.ellipse(128 + bobX * 0.4, 198, 30, 14, 0, 0, Math.PI);
-  ctx.fillStyle = '#d24d33';
+  ctx.fillStyle = '#2c3239';
   ctx.fill();
 
   ctx.save();
@@ -819,7 +822,7 @@ export function drawAvatar(ctx: Ctx, t: number): void {
   ctx.fillStyle = '#2a1c15';
   ctx.fill();
   // Cheeks
-  ctx.fillStyle = 'rgba(255, 120, 110, 0.18)';
+  ctx.fillStyle = 'rgba(214, 120, 100, 0.12)';
   ctx.beginPath();
   ctx.arc(-26, 20, 9, 0, Math.PI * 2);
   ctx.arc(26, 20, 9, 0, Math.PI * 2);

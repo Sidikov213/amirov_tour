@@ -3,7 +3,7 @@
 import { cameraAt } from '../../src/core/camera';
 import { defaultSettings } from '../../src/core/defaults';
 import { BACKGROUND_PRESETS, backgroundToCss } from '../../src/core/render/backgrounds';
-import { Compositor, computeLayout, getOutputSize } from '../../src/core/render/compositor';
+import { Compositor, computeLayout, getOutputSize, preloadRenderFonts } from '../../src/core/render/compositor';
 import type { ActiveOverlay, CameraState, ProjectSettings, RenderSources, Size, TextOverlay } from '../../src/core/types';
 import { drawDashboard, drawPhoto } from './scenes';
 
@@ -33,21 +33,21 @@ const overlay = (style: TextOverlay['style'], text: string, x: number, y: number
     style,
     position: { x, y },
     size: 0.045,
-    color: style === 'pill' ? '#14151a' : '#ffffff',
-    background: style === 'pill' ? '#ffffff' : 'rgba(10,10,14,0.72)',
+    color: '#ffffff',
+    background: style === 'pill' ? '#111111' : 'rgba(0,0,0,0.6)',
     ...extra,
   },
   appear: 1,
 });
 
 const SCENES: Scene[] = [
-  { id: 'default', label: 'Default video look (glint mesh, webcam circle, watermark)', short: 540, settings: () => {}, webcam: true },
+  { id: 'default', label: 'Default video look (studio, webcam circle, watermark)', short: 540, settings: () => {}, webcam: true },
   {
     id: 'macos-light',
-    label: 'macOS light · sunset · title overlay',
+    label: 'macOS light · dune · title overlay',
     short: 540,
     settings: (s) => {
-      s.background = BACKGROUND_PRESETS.find((p) => p.id === 'sunset')!.background;
+      s.background = BACKGROUND_PRESETS.find((p) => p.id === 'dune')!.background;
       s.frame.chrome = 'macos-light';
       s.frame.chromeTitle = 'Acme Analytics — Overview';
     },
@@ -55,10 +55,10 @@ const SCENES: Scene[] = [
   },
   {
     id: 'macos-dark',
-    label: 'macOS dark · midnight · pill overlay',
+    label: 'macOS dark · ink · pill overlay',
     short: 540,
     settings: (s) => {
-      s.background = BACKGROUND_PRESETS.find((p) => p.id === 'midnight')!.background;
+      s.background = BACKGROUND_PRESETS.find((p) => p.id === 'ink')!.background;
       s.frame.chrome = 'macos-dark';
       s.frame.chromeTitle = 'Terminal';
     },
@@ -66,10 +66,10 @@ const SCENES: Scene[] = [
   },
   {
     id: 'browser-light',
-    label: 'Browser light · snow · caption · rounded webcam',
+    label: 'Browser light · paper · caption · rounded webcam',
     short: 540,
     settings: (s) => {
-      s.background = BACKGROUND_PRESETS.find((p) => p.id === 'snow')!.background;
+      s.background = BACKGROUND_PRESETS.find((p) => p.id === 'paper')!.background;
       s.frame.chrome = 'browser-light';
       s.frame.chromeTitle = 'app.acme.com/overview';
       s.webcam.shape = 'rounded';
@@ -79,10 +79,10 @@ const SCENES: Scene[] = [
   },
   {
     id: 'browser-dark',
-    label: 'Browser dark · aurora · border',
+    label: 'Browser dark · slate · border',
     short: 540,
     settings: (s) => {
-      s.background = BACKGROUND_PRESETS.find((p) => p.id === 'aurora')!.background;
+      s.background = BACKGROUND_PRESETS.find((p) => p.id === 'slate')!.background;
       s.frame.chrome = 'browser-dark';
       s.frame.radius = 0.03;
     },
@@ -102,7 +102,7 @@ const SCENES: Scene[] = [
     label: 'Fixture screenshot, zoom ×2.4 bottom-left, pill',
     short: 540,
     settings: (s) => {
-      s.background = BACKGROUND_PRESETS.find((p) => p.id === 'ocean')!.background;
+      s.background = BACKGROUND_PRESETS.find((p) => p.id === 'fog')!.background;
     },
     camera: { scale: 2.4, center: { x: 0.2, y: 0.8 }, velocity: 0, zoomAmount: 1 },
     screen: 'fixture',
@@ -114,7 +114,7 @@ const SCENES: Scene[] = [
     short: 540,
     settings: (s) => {
       s.crop = { x: 0.5, y: 0, w: 0.5, h: 0.6 };
-      s.background = BACKGROUND_PRESETS.find((p) => p.id === 'peach')!.background;
+      s.background = BACKGROUND_PRESETS.find((p) => p.id === 'clay')!.background;
       s.frame.borderWidth = 0.006;
       s.frame.borderColor = 'rgba(255,255,255,0.6)';
     },
@@ -131,11 +131,11 @@ const SCENES: Scene[] = [
   },
   {
     id: 'vertical',
-    label: '9:16 · neon · square webcam bottom-left · plain overlay',
+    label: '9:16 · ocean-deep · square webcam bottom-left · plain overlay',
     short: 540,
     settings: (s) => {
       s.aspect = '9:16';
-      s.background = BACKGROUND_PRESETS.find((p) => p.id === 'neon')!.background;
+      s.background = BACKGROUND_PRESETS.find((p) => p.id === 'ocean-deep')!.background;
       s.webcam.shape = 'square';
       s.webcam.corner = 'bottom-left';
       s.frame.padding = 0.06;
@@ -145,17 +145,17 @@ const SCENES: Scene[] = [
   },
   {
     id: 'placeholder',
-    label: 'Placeholder (no screen frame yet) · graphite',
+    label: 'Placeholder (no screen frame yet) · charcoal',
     short: 540,
     settings: (s) => {
-      s.background = BACKGROUND_PRESETS.find((p) => p.id === 'graphite')!.background;
+      s.background = BACKGROUND_PRESETS.find((p) => p.id === 'charcoal')!.background;
       s.frame.chrome = 'macos-dark';
     },
     screen: 'none',
   },
   {
     id: 'detail',
-    label: '1080p detail: glint mesh, macOS dark, webcam, pill',
+    label: '1080p detail: studio, macOS dark, webcam, pill',
     short: 1080,
     settings: (s) => {
       s.frame.chrome = 'macos-dark';
@@ -173,7 +173,7 @@ const SCENES: Scene[] = [
       s.frame.radius = 0.08;
       s.frame.chrome = 'macos-light';
       s.frame.chromeTitle = 'A very long window title that certainly does not fit in this narrow window';
-      s.background = BACKGROUND_PRESETS.find((p) => p.id === 'lavender')!.background;
+      s.background = BACKGROUND_PRESETS.find((p) => p.id === 'sage')!.background;
     },
     overlays: [
       { ...overlay('pill', 'A long callout that has to wrap onto multiple lines because it is long', 0.5, 0.15, { size: 0.04 }), appear: 0.5 },
@@ -188,11 +188,11 @@ const SCENES: Scene[] = [
       s.aspect = '4:3';
       s.frame.chrome = 'browser-dark';
       s.frame.chromeTitle = 'https://very-long-subdomain.example.com/some/really/long/path/that/keeps/going?query=1';
-      s.background = BACKGROUND_PRESETS.find((p) => p.id === 'ember')!.background;
+      s.background = BACKGROUND_PRESETS.find((p) => p.id === 'forest-deep')!.background;
       s.webcam.customPosition = { x: 0.12, y: 0.55 };
       s.webcam.shadow = 1;
       s.webcam.borderWidth = 0.012;
-      s.webcam.borderColor = '#ffb36b';
+      s.webcam.borderColor = '#f1efea';
       s.webcam.size = 0.3;
     },
     webcam: true,
@@ -207,6 +207,17 @@ const SCENES: Scene[] = [
     },
     camera: { scale: 1.5, center: { x: 0.6, y: 0.4 }, velocity: 1, zoomAmount: 0.5 },
     webcam: true,
+  },
+  {
+    id: 'ru-title',
+    label: 'Cyrillic: title + pill on sage, macOS light',
+    short: 540,
+    settings: (s) => {
+      s.background = BACKGROUND_PRESETS.find((p) => p.id === 'sage')!.background;
+      s.frame.chrome = 'macos-light';
+      s.frame.chromeTitle = 'Отчёт — Обзор';
+    },
+    overlays: [overlay('title', 'Запишите экран', 0.5, 0.12, { size: 0.07, color: '#111111' }), overlay('pill', 'Нажмите «Новый отчёт»', 0.7, 0.86)],
   },
   {
     id: 'transparent',
@@ -253,6 +264,7 @@ function makeCanvas(size: Size, id: string, label: string, host: HTMLElement): H
 }
 
 async function main() {
+  await preloadRenderFonts();
   const dashboard = drawDashboard();
   const fixture = await loadBitmap('/tests/fixtures/generated/screenshot.png');
   const cam = await webcamFrame();
@@ -316,7 +328,7 @@ async function timelineStrip(webcam: ImageBitmap): Promise<void> {
   });
   const s = defaultSettings('video');
   s.frame.chrome = 'browser-light';
-  s.background = BACKGROUND_PRESETS.find((p) => p.id === 'cobalt')!.background;
+  s.background = BACKGROUND_PRESETS.find((p) => p.id === 'mist')!.background;
   const zooms = [
     { id: 'a', start: 1, end: 4, scale: 2, focus: { x: 0.78, y: 0.3 }, mode: 'fixed' as const },
     { id: 'b', start: 6, end: 9, scale: 2, focus: { x: 0.25, y: 0.75 }, mode: 'fixed' as const },
