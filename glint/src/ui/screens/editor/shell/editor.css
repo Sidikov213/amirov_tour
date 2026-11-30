@@ -183,7 +183,7 @@
   max-width: 400px;
   margin: 0 auto;
   font-size: var(--fs-sm);
-  color: var(--text-3);
+  color: var(--text-2);
   text-align: left;
 }
 .ed-error-details summary {
@@ -298,8 +298,3 @@ body:has(.ed-root[data-crop]) .g-toasts {
   white-space: nowrap;
 }
 
-/* Light theme (app tokens mapped onto paper): a darker amber keeps the tag legible on white. */
-:root[data-theme='light'] .ed-auto {
-  border-color: color-mix(in srgb, #8a6417 45%, transparent);
-  color: #8a6417;
-}

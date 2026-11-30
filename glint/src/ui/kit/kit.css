@@ -461,7 +461,7 @@
 
 /* Plain: shortcut text without keycaps (menus): "⌘D" on Mac, "Ctrl+D" elsewhere. */
 .g-kbd-plain {
-  color: var(--text-3);
+  color: var(--text-2);
   font-family: var(--font-mono);
   font-size: var(--fs-xs);
   font-weight: var(--fw-regular);
@@ -1370,7 +1370,7 @@
   gap: 4px;
   flex-shrink: 0;
   padding-right: 10px;
-  color: var(--text-3);
+  color: var(--text-2);
   font-family: var(--font-mono);
   font-size: var(--fs-xs);
 }
@@ -2043,7 +2043,7 @@
 
 .g-menu__label {
   padding: 8px 8px 4px;
-  color: var(--text-3);
+  color: var(--text-2);
   font-family: var(--font-mono);
   font-size: var(--fs-2xs);
   font-weight: var(--fw-medium);

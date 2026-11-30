@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { Button } from '../../../kit';
+import { Button, Progress } from '../../../kit';
 import { useT } from '../../../../i18n';
 import { useEditor } from '../../../../state/editorStore';
 import type { ExportProgress } from '../../../../core/types';
@@ -13,21 +13,15 @@ interface Props {
   onCancel: () => void;
 }
 
-/** Stage name and percent on one line, a thin solid bar under it. */
-function ProgressBar({ pct, stage, label, valueText }: { pct: number; stage: string; label: string; valueText: string }) {
+/** Stage name, then the kit's thin solid bar with the mono percent beside it. */
+function ProgressBar({ value, stage, label }: { value: number; stage: string; label: string }) {
+  const pct = Math.round(value * 100);
   return (
     <>
-      <div className="exp-progress__head">
-        <p className="exp-stage" aria-live="polite">
-          {stage}
-        </p>
-        <span className="exp-pct" aria-hidden="true">
-          {pct}%
-        </span>
-      </div>
-      <div className="exp-bar" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-valuetext={valueText}>
-        <span className="exp-bar__fill" style={{ transform: `scaleX(${pct / 100})` }} />
-      </div>
+      <p className="exp-stage" aria-live="polite">
+        {stage}
+      </p>
+      <Progress className="exp-bar" value={value} size="md" showValue label={label} valueText={`${stage}, ${pct}%`} />
     </>
   );
 }
@@ -36,11 +30,9 @@ function ProgressBar({ pct, stage, label, valueText }: { pct: number; stage: str
 export function AutoZoomWaitView({ onSkip, onCancel }: { onSkip: () => void; onCancel: () => void }) {
   const t = useT();
   const progress = useEditor((s) => s.autoZoom.progress);
-  const pct = Math.round(Math.min(1, Math.max(0, progress)) * 100);
-  const stage = t('export.wait.stage');
   return (
     <div className="exp-progress">
-      <ProgressBar pct={pct} stage={stage} label={t('export.wait.label')} valueText={`${stage}, ${pct}%`} />
+      <ProgressBar value={Math.min(1, Math.max(0, progress))} stage={t('export.wait.stage')} label={t('export.wait.label')} />
       <p className="exp-keepopen">{t('export.wait.desc')}</p>
       <div className="exp-footer__actions exp-progress__actions">
         <Button variant="ghost" onClick={onCancel}>
@@ -57,7 +49,7 @@ export function AutoZoomWaitView({ onSkip, onCancel }: { onSkip: () => void; onC
 export function ProgressView({ progress, confirmCancel, onAskCancel, onKeep, onCancel }: Props) {
   const t = useT();
   const gid = useId();
-  const pct = Math.round(Math.min(1, Math.max(0, progress.progress)) * 100);
+  const value = Math.min(1, Math.max(0, progress.progress));
   const stage = t(`export.stage.${progress.stage}`);
   const hasFrames = progress.frame != null && progress.totalFrames != null && progress.totalFrames > 0;
   const rendering = progress.stage === 'rendering';
@@ -65,7 +57,7 @@ export function ProgressView({ progress, confirmCancel, onAskCancel, onKeep, onC
 
   return (
     <div className="exp-progress">
-      <ProgressBar pct={pct} stage={stage} label={t('export.progress.label')} valueText={`${stage}, ${pct}%`} />
+      <ProgressBar value={value} stage={stage} label={t('export.progress.label')} />
       <p className="exp-stats">
         {hasFrames ? <span>{t('export.frames', { frame: progress.frame!, total: progress.totalFrames! })}</span> : null}
         {progress.fps != null && progress.fps > 0 && rendering ? <span>{t('export.speed', { n: Math.round(progress.fps) })}</span> : null}

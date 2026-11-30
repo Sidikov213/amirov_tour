@@ -723,7 +723,7 @@ const DEFAULT_OVERLAY_SIZE = 0.045;
 const MIN_OVERLAY_SIZE = 0.01;
 const MAX_OVERLAY_SIZE = 0.3;
 const DEFAULT_OVERLAY_COLOR = '#ffffff';
-const DEFAULT_OVERLAY_BACKGROUND = 'rgba(17, 17, 24, 0.78)';
+const DEFAULT_OVERLAY_BACKGROUND = '#111111';
 
 /**
  * appear ∈ [0,1] of an overlay at output time t: linear 0→1 over OVERLAY_FADE after `start`, 1→0 over

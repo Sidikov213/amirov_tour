@@ -81,7 +81,7 @@
 
 .ed-timecode__sep,
 .ed-timecode__total {
-  color: var(--text-3);
+  color: var(--text-2);
 }
 
 /* ---------- Volume ---------- */

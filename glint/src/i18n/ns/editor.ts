@@ -13,7 +13,7 @@ const messages: Messages = {
     // Frame & navigation
     'editor.loading': 'Opening your project…',
     'editor.workspace': 'Editor',
-    'editor.prefs': 'Language and theme',
+    'editor.prefs': 'Language',
     'editor.back': 'Back to library',
     'editor.backToLibrary': 'Back to library',
     'editor.leave.unsavedConfirm': 'Your latest changes couldn’t be saved to this browser’s storage (it may be full). They stay in this tab until you close it, and reopening the project retries the save. Leave the editor anyway?',
@@ -131,7 +131,7 @@ const messages: Messages = {
   ru: {
     'editor.loading': 'Открываем проект…',
     'editor.workspace': 'Редактор',
-    'editor.prefs': 'Язык и тема',
+    'editor.prefs': 'Язык',
     'editor.back': 'К библиотеке',
     'editor.backToLibrary': 'Вернуться в библиотеку',
     'editor.leave.unsavedConfirm': 'Последние изменения не удалось сохранить в хранилище браузера (возможно, оно заполнено). Они останутся в этой вкладке, пока вы её не закроете, а при повторном открытии проекта сохранение повторится. Всё равно выйти из редактора?',

@@ -47,10 +47,12 @@ export interface ProgressProps {
   label?: string;
   /** Show the percentage to the right of the bar. */
   showValue?: boolean;
+  /** aria-valuetext, when the percentage alone does not say what is happening ("Encoding, 42%"). */
+  valueText?: string;
   className?: string;
 }
 
-export function Progress({ value, indeterminate, size = 'sm', label, showValue, className }: ProgressProps) {
+export function Progress({ value, indeterminate, size = 'sm', label, showValue, valueText, className }: ProgressProps) {
   const t = useT();
   const isIndeterminate = indeterminate || value == null || Number.isNaN(value);
   const v = isIndeterminate ? 0 : clampNum(value, 0, 1);
@@ -64,6 +66,7 @@ export function Progress({ value, indeterminate, size = 'sm', label, showValue, 
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={isIndeterminate ? undefined : pct}
+        aria-valuetext={isIndeterminate ? undefined : valueText}
         style={{ ['--g-progress' as string]: String(v) }}
       >
         <div className="g-progress__bar" />

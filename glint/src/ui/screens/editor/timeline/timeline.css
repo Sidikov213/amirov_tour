@@ -14,15 +14,15 @@
   --tl-x0: 16px;
   --tl-toolbar-h: 40px;
 
-  /* Track colours: muted amber for zooms, muted teal for text (fill ~35% + a solid 1px edge). */
-  --tl-zoom-c: #b98a2e;
-  --tl-text-c: #3e8e7e;
+  /* Track colours (global tokens): muted amber for zooms, muted teal for text (fill ~35% + a solid 1px edge). */
+  --tl-zoom-c: var(--track-zoom);
+  --tl-text-c: var(--track-text);
   --tl-snap-c: var(--signal);
   /* Amber glyphs and labels (auto-zoom mark): a lighter step of the zoom colour for legibility. */
   --tl-gold: #c99a3e;
 
   /* Canvas colours (resolved to rgb by canvasLayer.readColors). */
-  --tl-clip: #3a3a40;
+  --tl-clip: var(--track-clip);
   --tl-frame-empty: #2e2e33;
   --tl-ruler-text: var(--text-3);
   --tl-tick: color-mix(in srgb, var(--text-3) 45%, transparent);
@@ -41,13 +41,6 @@
   font-size: var(--fs-md);
   user-select: none;
   -webkit-user-select: none;
-}
-
-/* Light theme (app tokens mapped onto paper): lighter clip body, darker amber for small glyphs. */
-:root[data-theme='light'] .tl {
-  --tl-clip: #d9d9d5;
-  --tl-frame-empty: #e6e6e2;
-  --tl-gold: #8a6417;
 }
 
 /* ------------------------------------------------------------------ */
@@ -373,7 +366,7 @@
   left: 0;
   padding-left: calc(var(--tl-x0) + var(--space-10));
   font-size: var(--fs-xs);
-  color: var(--text-3);
+  color: var(--text-2);
   white-space: nowrap;
   pointer-events: none;
 }

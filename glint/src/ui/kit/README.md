@@ -15,8 +15,8 @@ import { Button, IconButton, Slider, Section, Field, toast } from '../../kit';
   component is token-driven and renders correctly in both. When a page root (a direct child of `#root`) carries
   `data-surface="paper"`, the whole document follows, including the layers portaled to `<body>` (menus, popovers,
   modals, toasts, tooltips). `data-surface="graphite"` restores the app scope for a dark island inside a paper page.
-  The light-theme preference (`data-theme="light"` on `<html>`, `setTheme('light')`) maps the app onto paper too;
-  call `initTheme()` once before the first render.
+  The app is graphite only (no light theme); `initTheme()`, called once before the first render, clears the v1
+  light-theme preference.
 - Style screens with **tokens, never raw values**. DESIGN.md names: paper `--paper --surface --ink --ink-2 --ink-3
   --rule`, app `--app-bg --panel --panel-2 --panel-3 --line --text --text-2 --text-3`, both `--rec` (recording,
   destructive) and `--signal` (focus, selection, "on", links; `--signal-text` for small text, `--signal-soft` tint).
@@ -26,15 +26,14 @@ import { Button, IconButton, Slider, Section, Field, toast } from '../../kit';
   small uppercase labels). Landing scale `--fs-display/h1/h2/h3/h4/lead/body/caption` (64/56/40/28/20/17/15/13).
 - Radii 4–8 px (`--radius-sm/md/lg`), hairlines (`--border` = `--line`), solid fills. Shadows only on floating layers
   (`--shadow-md/lg/xl`, neutral). No gradients, glows, glass blur, sparkles.
-- Legacy v1 names (`--bg`, `--surface-1..4`, `--border*`, `--accent*`, `--gradient-glint*`, `--glint-*`,
-  `--shadow-glow*`, `--font-sans`, `--font-serif`) are aliases onto the new palette. Every former gradient token is a
-  **solid** color (`--gradient-glint*` → `--signal`); glow shadows are invisible. Don't use them in new code.
+- Legacy v1 names (`--bg`, `--surface-1..4`, `--border*`, `--accent*`) are aliases onto the new palette; don't use
+  them in new code. The v1 gradient, glow and serif tokens (`--gradient-*`, `--glint-*`, `--shadow-glow*`,
+  `--font-serif`) no longer exist.
 - Every component takes `className`; buttons/inputs forward `ref` (React 19 ref-as-prop) and native props.
 - Built-in labels (close, dismiss, color picker…) are translated via `t('common.*')`. Content text comes via props.
 - Utility classes (global.css): `.visually-hidden`, `.row`, `.col`, `.grow`, `.center`, `.between`, `.gap-4…32`,
-  `.tabular` (tabular digits), `.timecode` / `.mono` (mono face), `.label-mono` (= `.eyebrow`: 11 px mono uppercase
-  label), `.truncate`, `.text-2`, `.text-3`, `.skeleton` (flat, breathing). `.serif` / `.gradient-text` are
-  neutralised legacy classes. Keyframes: `g-fade-in/out`, `g-pop-in/out`, `g-slide-up`, `g-spin`, `g-pulse`,
+  `.tabular` (tabular digits), `.timecode` / `.mono` (mono face), `.label-mono` (11 px mono uppercase label),
+  `.truncate`, `.text-2`, `.text-3`, `.skeleton` (flat, breathing). Keyframes: `g-fade-in/out`, `g-pop-in/out`, `g-slide-up`, `g-spin`, `g-pulse`,
   `g-blink` (REC tally light), `g-skeleton`.
 - Motion respects `prefers-reduced-motion` automatically (durations collapse to ~0).
 
@@ -67,13 +66,12 @@ import { Button, IconButton, Slider, Section, Field, toast } from '../../kit';
 | `EmptyState` | `icon`, `title`, `description`, `action`, `size` |
 | `Logo` | viewfinder brackets + REC dot (+ lowercase "glint" with `wordmark`); `size` (28), `animated` (dot blinks). Brackets/wordmark use `currentColor` (`--text`). Same mark as `public/favicon.svg` |
 | `Dropzone` | `onFiles(files)`, `accept`, `multiple`, `clickable`, `global` (whole window + overlay), `onReject?`, children or `({dragging, open}) => node`. A local zone wins over a global one. |
-| `ThemeToggle` | IconButton props minus icon/label |
 | `LanguageSwitch` | `className`, `size` sm·md, `variant` segmented (default) · text (plain mono "EN / RU" radiogroup for the landing header) — bound to the app locale |
 | `radioGroupKeyDown` / `rovingTabIndex(checked, i, anyChecked)` | Arrow/Home/End keys + roving tab stop for hand-built `role="radiogroup"` grids (selection follows focus via the option's onClick) |
 | `Card`, `Divider` | `Card elevation flat·raised padding none·sm·md·lg interactive`; `Divider vertical` |
 
 Helpers: `cx(...)`, `shortcutKeys()`, `isApplePlatform()`, `formatNumber()`, `parseColor()`, `formatColor()`,
-`useTheme()`, `openLayerCount()` (skip editor-level Escape handling while a menu/modal is open — the kit already
+`openLayerCount()` (skip editor-level Escape handling while a menu/modal is open — the kit already
 stops Escape from propagating when it closes a layer).
 
 ## Behaviour notes

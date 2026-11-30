@@ -24,7 +24,6 @@ html {
   scrollbar-width: thin;
 }
 
-html[data-theme='light'],
 html:has(#root > [data-surface='paper']),
 [data-surface='paper'] {
   scrollbar-color: rgba(17, 17, 17, 0.2) transparent;
@@ -242,15 +241,14 @@ table {
 }
 
 /* Small uppercase mono label: "1080 × 1920 · 30 FPS", section captions, metadata rows. */
-.label-mono,
-.eyebrow {
+.label-mono {
   font-family: var(--font-mono);
   font-size: var(--fs-xs);
   font-weight: var(--fw-medium);
   letter-spacing: var(--tracking-caps);
   line-height: 1.4;
   text-transform: uppercase;
-  color: var(--text-3);
+  color: var(--text-2);
 }
 
 .truncate {
@@ -265,15 +263,6 @@ table {
 
 .text-3 {
   color: var(--text-3);
-}
-
-/* Legacy v1 accents (italic serif word, gradient text) are neutralised: one family, solid ink. */
-.serif,
-.gradient-text {
-  font-family: inherit;
-  font-style: normal;
-  font-weight: inherit;
-  color: inherit;
 }
 
 /* ---------- Keyframes ---------- */
@@ -325,15 +314,6 @@ table {
   to {
     opacity: 1;
     transform: none;
-  }
-}
-
-@keyframes g-shimmer {
-  from {
-    background-position: -150% 0;
-  }
-  to {
-    background-position: 250% 0;
   }
 }
 

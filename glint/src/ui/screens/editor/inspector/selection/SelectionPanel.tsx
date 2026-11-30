@@ -14,7 +14,7 @@ import { num, times, useSec, zoomOutputRange } from '../shared';
 /** Quick picks; any other speed (e.g. set from the timeline menu) is shown as "custom" under them. */
 const SPEEDS = [0.5, 1, 1.5, 2, 4, 8, MAX_SPEED];
 const OVERLAY_SWATCHES = [INK_LIGHT, INK_DARK, '#f2d47a', '#e5322d', '#2f6bff', '#3e8e7e', '#b98a2e'];
-const BG_SWATCHES = ['rgba(17, 17, 24, 0.78)', 'rgba(0, 0, 0, 0.6)', 'rgba(255, 255, 255, 0.9)', '#f2d47a', '#e5322d', '#2f6bff', 'rgba(0, 0, 0, 0)'];
+const BG_SWATCHES = ['#111111', 'rgba(0, 0, 0, 0.6)', '#f6f6f4', 'rgba(255, 255, 255, 0.9)', '#e5322d', '#2f6bff', 'rgba(0, 0, 0, 0)'];
 const GRID_X = [0.2, 0.5, 0.8];
 const GRID_Y = [0.14, 0.5, 0.86];
 

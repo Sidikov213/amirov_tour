@@ -59,7 +59,7 @@
 .ed-topbar__meta {
   flex: 0 0 auto;
   margin-left: var(--space-4);
-  color: var(--text-3);
+  color: var(--text-2);
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.02em;
@@ -173,7 +173,7 @@ button.ed-name:hover {
   height: 24px;
   padding: 0 var(--space-6);
   margin-left: var(--space-4);
-  color: var(--text-3);
+  color: var(--text-2);
   font-size: var(--fs-sm);
   white-space: nowrap;
   border-radius: 4px;

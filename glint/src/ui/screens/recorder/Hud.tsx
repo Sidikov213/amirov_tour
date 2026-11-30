@@ -168,8 +168,6 @@ export function pipApi(): DocPip | null {
 
 function copyStyles(from: Document, to: Document): void {
   to.documentElement.lang = from.documentElement.lang;
-  const theme = from.documentElement.getAttribute('data-theme');
-  if (theme) to.documentElement.setAttribute('data-theme', theme);
   for (const node of Array.from(from.head.querySelectorAll('style, link[rel="stylesheet"]'))) {
     const clone = node.cloneNode(true) as HTMLElement;
     if (clone instanceof HTMLLinkElement) clone.href = (node as HTMLLinkElement).href; // absolute URL

@@ -1,61 +1,18 @@
-/** Theme preference: dark (default) or light, applied as data-theme on <html> and persisted. */
-import { useSyncExternalStore } from 'react';
+/**
+ * The app is graphite only (DESIGN.md): the editor, recorder and export screens have no light theme.
+ * The landing switches the document to paper by itself (data-surface="paper"), not through a theme.
+ */
 
-export type Theme = 'dark' | 'light';
+/** v1 stored a light/dark preference under this key; it is cleared so nobody is left on a theme that no longer exists. */
+const LEGACY_STORAGE_KEY = 'glint.theme';
 
-const STORAGE_KEY = 'glint.theme';
-const listeners = new Set<() => void>();
-
-function read(): Theme {
+/** Call once at startup (before first render): drops any v1 light-theme preference and its <html> attribute. */
+export function initTheme(): void {
   try {
-    return localStorage.getItem(STORAGE_KEY) === 'light' ? 'light' : 'dark';
+    localStorage.removeItem(LEGACY_STORAGE_KEY);
   } catch {
-    return 'dark';
+    /* storage unavailable: nothing stored either */
   }
-}
-
-let current: Theme = typeof window === 'undefined' ? 'dark' : read();
-
-function apply(theme: Theme): void {
   if (typeof document === 'undefined') return;
-  const html = document.documentElement;
-  if (theme === 'light') html.dataset.theme = 'light';
-  else delete html.dataset.theme;
-  const meta = document.querySelector('meta[name="theme-color"]');
-  meta?.setAttribute('content', theme === 'light' ? '#f6f6f4' : '#18181a');
-}
-
-/** Call once at startup (before first render) so the stored theme applies without a flash. */
-export function initTheme(): Theme {
-  current = read();
-  apply(current);
-  return current;
-}
-
-export function getTheme(): Theme {
-  return current;
-}
-
-export function setTheme(theme: Theme): void {
-  if (theme === current) return;
-  current = theme;
-  try {
-    localStorage.setItem(STORAGE_KEY, theme);
-  } catch {
-    /* storage unavailable: theme still applies for this session */
-  }
-  apply(theme);
-  listeners.forEach((fn) => fn());
-}
-
-function subscribe(fn: () => void): () => void {
-  listeners.add(fn);
-  return () => {
-    listeners.delete(fn);
-  };
-}
-
-export function useTheme(): [Theme, (t: Theme) => void] {
-  const t = useSyncExternalStore(subscribe, getTheme, () => 'dark' as Theme);
-  return [t, setTheme];
+  delete document.documentElement.dataset.theme;
 }

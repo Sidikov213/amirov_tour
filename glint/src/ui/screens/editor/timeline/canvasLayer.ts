@@ -112,15 +112,14 @@ const COLOR_VARS = {
 
 export type CanvasColors = Record<keyof typeof COLOR_VARS | 'font' | 'mono', string>;
 
-let colorCache: { theme: string; colors: CanvasColors } | null = null;
+let colorCache: CanvasColors | null = null;
 
 /**
  * Theme tokens resolved to concrete rgb() strings for canvas drawing (tokens may use var() and
- * color-mix(), which canvas cannot parse). Cached per theme; `el` must be inside `.tl`.
+ * color-mix(), which canvas cannot parse). Cached once (the app is graphite only); `el` must be inside `.tl`.
  */
 export function readColors(el: Element | null): CanvasColors {
-  const theme = document.documentElement.getAttribute('data-theme') ?? 'dark';
-  if (colorCache && colorCache.theme === theme) return colorCache.colors;
+  if (colorCache) return colorCache;
   const host = el ?? document.body;
   const probe = document.createElement('span');
   probe.style.display = 'none';
@@ -135,6 +134,6 @@ export function readColors(el: Element | null): CanvasColors {
   out.font = hostStyle.getPropertyValue('--font-ui').trim() || 'system-ui, sans-serif';
   out.mono = hostStyle.getPropertyValue('--font-mono').trim() || 'ui-monospace, monospace';
   host.removeChild(probe);
-  if (el) colorCache = { theme, colors: out };
+  if (el) colorCache = out;
   return out;
 }

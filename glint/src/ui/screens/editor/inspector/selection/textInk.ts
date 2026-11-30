@@ -14,7 +14,9 @@ import { outputToSourceTime } from '../../../../../core/timeline';
 import type { Point, Rect, TextOverlay } from '../../../../../core/types';
 
 export const INK_LIGHT = '#ffffff';
-export const INK_DARK = '#111118';
+export const INK_DARK = '#111111';
+/** v1's near-black ink: still a default ink in older projects. */
+const LEGACY_INK_DARK = '#111118';
 
 /** Relative luminance above which dark ink out-contrasts white (equal WCAG contrast at ≈0.19). */
 const DARK_INK_ABOVE = 0.19;
@@ -23,7 +25,7 @@ const OPAQUE_ENOUGH = 0.5;
 
 const isDefaultInk = (c: string): boolean => {
   const v = c.trim().toLowerCase();
-  return v === INK_LIGHT || v === '#fff' || v === INK_DARK;
+  return v === INK_LIGHT || v === '#fff' || v === INK_DARK || v === LEGACY_INK_DARK;
 };
 
 const inkFor = (lum: number): string => (lum > DARK_INK_ABOVE ? INK_DARK : INK_LIGHT);

@@ -6,16 +6,17 @@ import { player } from '../../../../../app/player';
 import { formatTime } from '../../../../../core/timeline';
 import type { TextOverlay } from '../../../../../core/types';
 import { Hint, useSec } from '../shared';
-import { INK_LIGHT, fitInk } from '../selection/textInk';
+import { INK_DARK, INK_LIGHT, fitInk } from '../selection/textInk';
 import { addTextAt } from '../../timeline/actions';
 
 type Preset = { id: string; patch: Partial<TextOverlay> };
 
 const PRESETS: Preset[] = [
-  { id: 'callout', patch: { style: 'pill', size: 0.045, color: INK_LIGHT, background: 'rgba(17, 17, 24, 0.78)', position: { x: 0.5, y: 0.82 } } },
+  { id: 'callout', patch: { style: 'pill', size: 0.045, color: INK_LIGHT, background: '#111111', position: { x: 0.5, y: 0.82 } } },
   { id: 'caption', patch: { style: 'caption', size: 0.04, color: INK_LIGHT, background: 'rgba(0, 0, 0, 0.6)', position: { x: 0.5, y: 0.9 } } },
   { id: 'title', patch: { style: 'title', size: 0.09, color: INK_LIGHT, background: 'rgba(0, 0, 0, 0)', position: { x: 0.5, y: 0.5 } } },
-  { id: 'highlight', patch: { style: 'pill', size: 0.05, color: '#17150f', background: '#f2d47a', position: { x: 0.5, y: 0.14 } } },
+  // A calm light label (paper box, ink text) — the counterpart of the dark callout.
+  { id: 'highlight', patch: { style: 'pill', size: 0.05, color: INK_DARK, background: '#f6f6f4', position: { x: 0.5, y: 0.14 } } },
 ];
 
 export function TextTab() {

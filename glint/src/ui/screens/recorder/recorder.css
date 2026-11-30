@@ -35,7 +35,7 @@
 }
 /* Plain mono fact, not a badge. */
 .rec-top__meta {
-  color: var(--text-3);
+  color: var(--text-2);
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.06em;
@@ -106,11 +106,11 @@
   font-variant-numeric: tabular-nums;
 }
 .rec-preview__meta span:last-child {
-  color: var(--text-3);
+  color: var(--text-2);
 }
 .rec-preview__hint {
   margin: 0;
-  color: var(--text-3);
+  color: var(--text-2);
   font-size: var(--fs-sm);
 }
 .rec-monitor {
@@ -442,7 +442,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-6);
-  color: var(--text-3);
+  color: var(--text-2);
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.06em;
@@ -454,7 +454,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-6);
-  color: var(--text-3);
+  color: var(--text-2);
   font-size: var(--fs-sm);
 }
 .rec-start__private svg { color: var(--text-3); flex: none; }
@@ -776,7 +776,7 @@
 .rec-pip__time { display: flex; align-items: center; gap: var(--space-10); }
 .rec-pip__time .rec-timer { font-size: 20px; }
 .rec-pip__actions { display: flex; align-items: center; gap: var(--space-8); }
-.rec-pip__count { color: #fff; font-size: 44px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.rec-pip__count { color: #fff; font-family: var(--font-ui); font-size: 44px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
 .rec-pip__msg { color: var(--text-2); font-size: var(--fs-md); }
 
 /* ---------- Responsive ---------- */

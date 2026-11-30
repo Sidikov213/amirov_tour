@@ -65,17 +65,15 @@
 
 /* ---------- Progress: thin solid bar + mono figures ---------- */
 .exp-progress { gap: var(--space-14); padding-top: var(--space-16); }
-.exp-progress__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-16); }
 .exp-stage { margin: 0; color: var(--text); font-size: var(--fs-base); font-weight: var(--fw-semibold); }
-.exp-pct { font-family: var(--font-mono); font-size: 20px; font-weight: 500; color: var(--text); font-variant-numeric: tabular-nums; }
-.exp-bar { position: relative; height: 4px; overflow: hidden; border-radius: 1px; background: var(--panel-3); }
-.exp-bar__fill { position: absolute; inset: 0; background: var(--signal); transform-origin: left center; transition: transform 220ms linear; }
+/* Kit <Progress>: thin solid bar + mono percent. */
+.exp-bar .g-progress__value { min-width: 44px; color: var(--text); font-size: var(--fs-md); font-weight: var(--fw-medium); }
 .exp-stats {
   margin: 0; display: flex; gap: var(--space-6) var(--space-10); flex-wrap: wrap; min-height: 1.4em;
   font-family: var(--font-mono); font-size: 11px; color: var(--text-2); font-variant-numeric: tabular-nums;
 }
 .exp-stats span:not(:empty) ~ span:not(:empty)::before { content: '·'; margin-right: var(--space-10); color: var(--text-3); }
-.exp-keepopen { margin: 0; font-size: var(--fs-sm); color: var(--text-3); }
+.exp-keepopen { margin: 0; font-size: var(--fs-sm); color: var(--text-2); }
 .exp-progress__actions { display: flex; justify-content: flex-end; }
 .exp-confirm {
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-16); flex-wrap: wrap; text-align: left;
@@ -122,7 +120,4 @@
   .exp-grid { grid-template-columns: 1fr; }
   .exp-footer { flex-direction: column; align-items: stretch; }
   .exp-footer__actions { justify-content: flex-end; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .exp-bar__fill { transition: none; }
 }

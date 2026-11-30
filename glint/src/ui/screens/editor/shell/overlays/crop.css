@@ -257,7 +257,7 @@
   position: absolute;
   left: 50%;
   bottom: var(--space-16);
-  color: var(--text-3);
+  color: var(--text-2);
   font-family: var(--font-mono);
   font-size: 11px;
   white-space: nowrap;

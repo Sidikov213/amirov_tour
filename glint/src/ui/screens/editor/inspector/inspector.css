@@ -94,7 +94,7 @@
 }
 
 .insp-group__title {
-  color: var(--text-3);
+  color: var(--text-2);
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 500;
@@ -123,7 +123,7 @@
 
 .insp-hint {
   margin: 0;
-  color: var(--text-3);
+  color: var(--text-2);
   font-size: var(--fs-xs);
   line-height: 1.4;
 }
@@ -261,7 +261,7 @@
 }
 
 .insp-listitem__sub {
-  color: var(--text-3);
+  color: var(--text-2);
   font-size: var(--fs-xs);
 }
 
@@ -366,7 +366,7 @@
 
 .insp-upload__hint {
   font-size: var(--fs-xs);
-  color: var(--text-3);
+  color: var(--text-2);
 }
 
 .insp-imgpick {
@@ -715,7 +715,7 @@
 .insp-preset--callout .insp-preset__demo span {
   padding: 2px 12px;
   border-radius: 999px;
-  background: rgba(17, 17, 20, 0.8);
+  background: #111111;
 }
 .insp-preset--caption .insp-preset__demo span {
   padding: 2px 10px;
@@ -729,8 +729,8 @@
 .insp-preset--highlight .insp-preset__demo span {
   padding: 2px 12px;
   border-radius: 999px;
-  background: #f2d47a;
-  color: #17150f;
+  background: #f6f6f4;
+  color: #111111;
 }
 
 .insp-preset__label {
@@ -791,7 +791,7 @@
   flex-direction: column;
   gap: 2px;
   padding: var(--space-6) var(--space-10);
-  color: var(--text-3);
+  color: var(--text-2);
   font-family: var(--font-mono);
   font-size: 10px;
   letter-spacing: 0.06em;
@@ -895,7 +895,7 @@
   inset: 0;
   display: grid;
   place-items: center;
-  color: var(--text-3);
+  color: var(--text-2);
   font-size: var(--fs-xs);
 }
 
@@ -962,7 +962,7 @@
 /* Item count in a section header: plain mono figure. */
 .insp-count {
   min-width: 16px;
-  color: var(--text-3);
+  color: var(--text-2);
   font-family: var(--font-mono);
   font-size: 11px;
   text-align: right;

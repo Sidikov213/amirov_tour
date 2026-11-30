@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { saveFile } from '../../../app/saveFile';
 import { ArrowLeft, Trash2 } from 'lucide-react';
-import { Button, LanguageSwitch, Logo, Modal, ThemeToggle, openLayerCount, toast } from '../../kit';
+import { Button, LanguageSwitch, Logo, Modal, openLayerCount, toast } from '../../kit';
 import { t, useLocale, useT } from '../../../i18n';
 import { navigate, parseRoute, type Route } from '../../../app/router';
 import { createFromRecording, importFile } from '../../../app/projectService';
@@ -371,7 +371,6 @@ export function RecorderScreen() {
         <div className="rec-top__right">
           <span className="rec-top__meta">{t('recorder.localOnly')}</span>
           <LanguageSwitch />
-          <ThemeToggle />
         </div>
       </header>
       <div className="rec-body">{body}</div>

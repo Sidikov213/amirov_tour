@@ -4,7 +4,7 @@
 export function drawDashboard(w = 1920, h = 1080): OffscreenCanvas {
   const c = new OffscreenCanvas(w, h);
   const g = c.getContext('2d')!;
-  const font = (wt: number, px: number) => `${wt} ${px}px Inter, system-ui, sans-serif`;
+  const font = (wt: number, px: number) => `${wt} ${px}px Onest, system-ui, sans-serif`;
   g.fillStyle = '#f7f8fb';
   g.fillRect(0, 0, w, h);
   // Sidebar

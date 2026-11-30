@@ -10,8 +10,7 @@
  * data-surface="paper", the whole document follows — body, scrollbars and the floating layers that
  * are portaled to <body> (menus, popovers, modals, toasts, tooltips) — so they match the page.
  * A nested paper element only restyles its own subtree. `[data-surface="graphite"]` restores the app
- * scope for an island inside a paper page, and the user's light-theme preference
- * (`data-theme="light"` on <html>) maps the app onto paper too.
+ * scope for an island inside a paper page. The app itself is graphite only (no light theme).
  *
  * DESIGN.md names (use these in new code):
  *   paper  --paper --surface --ink --ink-2 --ink-3 --rule --rec --signal
@@ -20,9 +19,9 @@
  * Inside a paper scope the app names resolve to their paper counterparts (--panel → white,
  * --line → --rule, --text → --ink …) so shared components need no per-scope rules.
  *
- * Legacy v1 names (--bg, --surface-1..4, --border*, --accent*, --gradient-glint* …) are kept as
- * aliases onto the new palette so older screens keep rendering. Every former gradient token now
- * resolves to a SOLID color — there are no gradients, glows or sparkles in the UI chrome.
+ * Legacy v1 names (--bg, --surface-1..4, --border*, --accent*) are kept as aliases onto the new
+ * palette. The v1 brand gradients, glow shadows and serif face (--gradient-*, --glint-*,
+ * --shadow-glow*, --font-serif) are gone: no gradients, glows or sparkles in the UI chrome.
  */
 
 /* ======================================================================
@@ -46,9 +45,6 @@
   --font-ui: 'Onest', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
     sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
-  /* Legacy aliases: one UI family, no serif accent face. */
-  --font-sans: var(--font-ui);
-  --font-serif: var(--font-ui);
 
   /* App scale: 13 base, 12 secondary, 11 mono labels. */
   --fs-2xs: 10px;
@@ -161,8 +157,6 @@
 
   /* Former decorative shadows: kept as valid, invisible values so shadow lists stay valid. */
   --shadow-none: 0 0 0 0 transparent;
-  --shadow-glow: var(--shadow-none);
-  --shadow-glow-strong: var(--shadow-none);
   --highlight: var(--shadow-none);
   --highlight-strong: var(--shadow-none);
   --shadow-xs: var(--shadow-none);
@@ -235,9 +229,8 @@
 }
 
 /* ======================================================================
-   Paper — landing / marketing (and the app's light-theme preference)
+   Paper — landing / marketing
    ====================================================================== */
-:root[data-theme='light'],
 :root:has(#root > [data-surface='paper']),
 [data-surface='paper'] {
   color-scheme: light;
@@ -320,16 +313,6 @@
   --accent-soft: var(--signal-soft);
   --accent-softer: var(--signal-softer);
   --on-accent: #ffffff;
-
-  /* Former brand colors and gradients → one solid functional color. */
-  --glint-gold: var(--signal);
-  --glint-coral: var(--signal);
-  --glint-violet: var(--signal);
-  --gradient-glint: var(--signal);
-  --gradient-glint-h: var(--signal);
-  /* Image-typed (may sit in a multi-layer background), but a single flat tint. */
-  --gradient-glint-soft: linear-gradient(var(--signal-softer), var(--signal-softer));
-  --gradient-sheen: none;
 
   --danger: var(--rec);
   --info: var(--signal-text);

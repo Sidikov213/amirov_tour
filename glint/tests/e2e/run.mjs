@@ -428,8 +428,9 @@ scenario(2, 'Record screen + camera + mic (fake devices) → editor opens, auto-
   // Record ~2.5s of wall-clock time as shown by the HUD timer.
   await page.waitForFunction(
     () => {
-      const m = document.querySelector('[role="timer"]')?.textContent?.match(/(\d+):(\d{2})/);
-      return !!m && Number(m[1]) * 60 + Number(m[2]) >= 2;
+      // The HUD timer is always HH:MM:SS ("00:00:03").
+      const m = document.querySelector('[role="timer"]')?.textContent?.match(/(\d+):(\d{2}):(\d{2})/);
+      return !!m && Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) >= 2;
     },
     null,
     { timeout: 15_000 },
