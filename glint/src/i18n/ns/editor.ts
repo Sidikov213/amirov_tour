@@ -67,7 +67,7 @@ const messages: Messages = {
     'editor.text.hint': 'Double-click to edit',
     'editor.text.editLabel': 'Edit text. Enter or Esc to finish, Shift+Enter for a new line',
     'editor.text.finishHint': 'Enter or Esc to finish · Shift+Enter for a new line',
-    'editor.defaultText': 'Your text here',
+    'editor.defaultText': 'Caption',
 
     // Playback bar
     'editor.playback.label': 'Playback',
@@ -102,7 +102,7 @@ const messages: Messages = {
     'editor.crop.apply': 'Apply',
     'editor.crop.size': '{w} × {h}',
     'editor.crop.area': 'Crop area, {w} × {h} pixels',
-    'editor.crop.help': 'Drag the frame or its handles · arrows nudge · Enter applies · Esc cancels',
+    'editor.crop.help': 'Drag the frame or its handles · {arrows} nudge · {enter} applies · {esc} cancels',
 
     // Shortcuts
     'editor.shortcuts.open': 'Keyboard shortcuts',
@@ -182,7 +182,7 @@ const messages: Messages = {
     'editor.text.hint': 'Двойной клик — изменить',
     'editor.text.editLabel': 'Редактирование текста. Enter или Esc — готово, Shift+Enter — новая строка',
     'editor.text.finishHint': 'Enter или Esc — готово · Shift+Enter — новая строка',
-    'editor.defaultText': 'Ваш текст здесь',
+    'editor.defaultText': 'Подпись',
 
     'editor.playback.label': 'Воспроизведение',
     'editor.playback.play': 'Воспроизвести',
@@ -216,7 +216,7 @@ const messages: Messages = {
     'editor.crop.apply': 'Применить',
     'editor.crop.size': '{w} × {h}',
     'editor.crop.area': 'Область обрезки, {w} × {h} пикселей',
-    'editor.crop.help': 'Тяните рамку или её маркеры · стрелки сдвигают · Enter — применить · Esc — отмена',
+    'editor.crop.help': 'Тяните рамку или её маркеры · {arrows} сдвигают · {enter} применяет · {esc} отменяет',
 
     'editor.shortcuts.open': 'Горячие клавиши',
     'editor.shortcuts.title': 'Горячие клавиши',

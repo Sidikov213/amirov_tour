@@ -207,7 +207,8 @@ describe('color helpers', () => {
     expect(colorFormatOf('rgba(0,0,0,.5)')).toBe('rgba');
     expect(colorFormatOf('#000')).toBe('hex');
     expect(displayColor('#ff7a59')).toBe('#FF7A59');
-    expect(displayColor('rgba(10,10,15,0.6)')).toBe('rgba(10, 10, 15, 0.6)');
+    expect(displayColor('rgba(10,10,15,0.6)')).toBe('#0A0A0F · 60%');
+    expect(displayColor('#ff7a5980')).toBe('#FF7A59 · 50%');
     expect(displayColor('nope')).toBe('nope');
     expect(sameColor('#fff', 'rgb(255, 255, 255)')).toBe(true);
     expect(sameColor('#ffffff80', 'rgba(255,255,255,0.5)')).toBe(true);

@@ -24,6 +24,23 @@ for (const m of ALL) {
   Object.assign(DICTS.ru, m.ru);
 }
 
+/** Short Russian words that must not end a line (a preposition, conjunction or particle hangs otherwise). */
+const RU_SHORT = 'с|в|к|и|а|о|у|я|на|по|до|за|из|от|об|не|но|ни|во|со|ко';
+const RU_SHORT_RE = new RegExp(`(?<=^|[\\s(«„"—–/])(${RU_SHORT}) `, 'giu');
+
+/**
+ * Russian typography for UI strings: a no-break space after short prepositions and conjunctions
+ * («с привычными», «и ввод»), between a number and the word after it («0 байт», «14 дней») and before a
+ * dash. Applied once to the whole Russian dictionary.
+ */
+export function typographRu(s: string): string {
+  return s
+    .replace(RU_SHORT_RE, '$1\u00a0')
+    .replace(/(\d|\{(?:count|n|fps|frame|current|s)\}) (?=[а-яё%])/giu, '$1\u00a0')
+    .replace(/ (?=[—–] )/g, '\u00a0');
+}
+for (const k of Object.keys(DICTS.ru)) DICTS.ru[k] = typographRu(DICTS.ru[k]);
+
 const STORAGE_KEY = 'glint.locale';
 
 function detect(): Locale {

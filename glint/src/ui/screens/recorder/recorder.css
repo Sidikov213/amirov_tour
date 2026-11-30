@@ -142,108 +142,25 @@
   container-type: inline-size;
   background: #d4d4d1;
 }
-.rec-stage__wall {
+.rec-stage__canvas {
   position: absolute;
   inset: 0;
-  background: #d4d4d1;
+  display: block;
+  width: 100%;
+  height: 100%;
 }
-.rec-stage__window {
+/* Label on the empty screen card (the real screen is chosen in the next step). */
+.rec-stage__screen {
   position: absolute;
-  inset: 9% 8% 11% 8%;
-  border-radius: 1.2cqw;
-  background: #1c1c1f;
-  box-shadow: 0 1.6cqw 4cqw rgba(0, 0, 0, 0.22);
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-.rec-stage__bar {
-  height: 6.5cqw;
-  min-height: 18px;
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 1.1cqw;
-  padding: 0 2.2cqw;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-}
-.rec-stage__bar i {
-  width: 1.3cqw;
-  height: 1.3cqw;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.2);
-}
-.rec-stage__url {
-  margin-left: 3cqw;
-  flex: 0 1 38%;
-  height: 2.6cqw;
-  border-radius: 0.6cqw;
-  background: rgba(255, 255, 255, 0.07);
-}
-.rec-stage__content {
-  flex: 1;
   display: grid;
-  grid-template-columns: 18% 1fr;
-  min-height: 0;
-}
-.rec-stage__side {
-  padding: 3cqw 2cqw;
-  display: flex;
-  flex-direction: column;
-  gap: 2cqw;
-  border-right: 1px solid rgba(255, 255, 255, 0.05);
-}
-.rec-stage__side b {
-  height: 1.8cqw;
-  border-radius: 0.4cqw;
-  background: rgba(255, 255, 255, 0.08);
-}
-.rec-stage__side b:first-child { background: rgba(255, 255, 255, 0.2); }
-.rec-stage__main {
-  padding: 3.4cqw 3.6cqw;
-  display: flex;
-  flex-direction: column;
-  gap: 1.8cqw;
-  min-width: 0;
-}
-.rec-stage__h { height: 3cqw; width: 42%; border-radius: 0.5cqw; background: rgba(255, 255, 255, 0.24); }
-.rec-stage__l { height: 1.5cqw; width: 78%; border-radius: 0.4cqw; background: rgba(255, 255, 255, 0.09); }
-.rec-stage__l--s { width: 56%; }
-.rec-stage__cards {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 2cqw;
-  margin-top: 1cqw;
-}
-.rec-stage__cards em {
-  height: 9cqw;
-  border-radius: 0.8cqw;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-.rec-stage__chart {
-  flex: 1;
-  min-height: 0;
-  border-radius: 0.8cqw;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  padding: 1.4cqw;
-}
-.rec-stage__chart svg { width: 100%; height: 100%; display: block; }
-.rec-stage__chart path {
-  fill: none;
-  stroke: rgba(255, 255, 255, 0.45);
-  stroke-width: 1.6;
-  vector-effect: non-scaling-stroke;
-  stroke-linecap: round;
-}
-.rec-stage__cursor {
-  position: absolute;
-  right: 22%;
-  top: 56%;
-  width: 3cqw;
-  height: 3cqw;
-  background: #fff;
-  clip-path: polygon(0 0, 0 100%, 28% 76%, 48% 100%, 62% 92%, 42% 68%, 80% 68%);
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5));
+  place-items: center;
+  padding: 0 8px;
+  color: var(--text-3);
+  font: 500 11px/1.3 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-transform: uppercase;
+  pointer-events: none;
 }
 .rec-bubble {
   position: absolute;
@@ -370,6 +287,14 @@
   font-size: var(--fs-md);
   flex: none;
 }
+/* Countdown, quality and frame rate: one width, so the controls share a left edge. */
+.rec-setting .g-seg {
+  width: 184px;
+}
+.rec-setting .g-seg__opt {
+  flex: 1 1 0;
+  min-width: 0;
+}
 
 /* ---------- Start: the big round REC control ---------- */
 .rec-start {
@@ -448,8 +373,7 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-.rec-start__hint,
-.rec-start__private {
+.rec-start__hint {
   margin: 0;
   display: flex;
   align-items: center;
@@ -457,7 +381,6 @@
   color: var(--text-2);
   font-size: var(--fs-sm);
 }
-.rec-start__private svg { color: var(--text-3); flex: none; }
 
 /* ---------- Countdown: Onest 700 white numerals on a dim overlay ---------- */
 .rec-countdown {
@@ -469,7 +392,8 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-12);
-  background: rgba(14, 14, 16, 0.9);
+  /* Nearly opaque: the setup screen underneath must not compete with the numeral. */
+  background: rgba(14, 14, 16, 0.97);
   animation: g-fade-in var(--dur-base) var(--ease-out);
   overflow: hidden;
 }

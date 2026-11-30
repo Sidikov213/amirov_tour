@@ -346,7 +346,16 @@ export function RecorderScreen() {
       />
     );
   } else {
-    body = <SetupView rec={rec} options={options} onChange={patchOptions} busy={starting || state === 'acquiring' || state === 'ready' || state === 'countdown'} onStart={() => void start()} />;
+    body = (
+      <SetupView
+        rec={rec}
+        options={options}
+        onChange={patchOptions}
+        busy={starting || state === 'acquiring' || state === 'ready' || state === 'countdown'}
+        counting={state === 'countdown'}
+        onStart={() => void start()}
+      />
+    );
   }
 
   const showNav = !active && view.kind !== 'processing' && state !== 'stopping' && state !== 'done';
@@ -370,7 +379,8 @@ export function RecorderScreen() {
         </div>
         <div className="rec-top__right">
           <span className="rec-top__meta">{t('recorder.localOnly')}</span>
-          <LanguageSwitch />
+          {/* The landing's plain "EN / RU" text switch (the dense editor keeps its icon menu). */}
+          <LanguageSwitch variant="text" />
         </div>
       </header>
       <div className="rec-body">{body}</div>

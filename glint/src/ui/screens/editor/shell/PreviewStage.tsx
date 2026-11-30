@@ -2,7 +2,7 @@
  * Live preview: owns the ONE PlaybackEngine of the editor, sizes the canvas to the stage (letterboxed,
  * centred, soft shadow), registers the player bridge and hosts the interactive HTML overlays.
  */
-import { useEffect, useRef } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { VideoOff } from 'lucide-react';
 import { PlaybackEngine } from '../../../../core/playback/engine';
 import type { Size } from '../../../../core/types';
@@ -12,7 +12,7 @@ import { useEditorUI } from '../../../../app/uiStore';
 import { registerPlayer } from '../../../../app/player';
 import { navigate } from '../../../../app/router';
 import { useT, t as translate } from '../../../../i18n';
-import { Button, toast } from '../../../kit';
+import { Button, Kbd, toast } from '../../../kit';
 import { engineProject } from './geometry';
 import { usePreview } from './previewStore';
 import { OverlayLayer } from './overlays/OverlayLayer';
@@ -251,9 +251,7 @@ export function PreviewStage() {
       {ready && cropMode && (
         <>
           <CropToolbar />
-          <p className="ed-crop-hint" aria-hidden="true">
-            {t('editor.crop.help')}
-          </p>
+          <CropHint stageRef={stageRef} wrapRef={wrapRef} />
         </>
       )}
       {showSkeleton && (
@@ -278,5 +276,49 @@ export function PreviewStage() {
         </div>
       )}
     </div>
+  );
+}
+
+/** The crop keys as caps; the sentence around them stays in the UI font. */
+const CROP_KEYS: Record<string, ReactNode> = {
+  arrows: (
+    <span className="ed-crop-hint__keys">
+      <Kbd size="sm">←</Kbd>
+      <Kbd size="sm">→</Kbd>
+    </span>
+  ),
+  enter: <Kbd size="sm">Enter</Kbd>,
+  esc: <Kbd size="sm">Esc</Kbd>,
+};
+
+/**
+ * One line of help under the crop frame: 12 px below the canvas (an image project floats in the middle
+ * of the stage), or at the stage's bottom edge when the canvas leaves no room under it.
+ */
+function CropHint({ stageRef, wrapRef }: { stageRef: RefObject<HTMLDivElement | null>; wrapRef: RefObject<HTMLDivElement | null> }) {
+  const t = useT();
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [top, setTop] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const stage = stageRef.current;
+    const wrap = wrapRef.current;
+    if (!stage || !wrap) return;
+    const measure = () => {
+      const s = stage.getBoundingClientRect();
+      const w = wrap.getBoundingClientRect();
+      const h = ref.current?.offsetHeight ?? 20;
+      setTop(Math.round(Math.min(w.bottom - s.top + 12, s.height - 16 - h)));
+    };
+    const ro = new ResizeObserver(measure);
+    ro.observe(stage);
+    ro.observe(wrap);
+    measure();
+    return () => ro.disconnect();
+  }, [stageRef, wrapRef]);
+  const parts = t('editor.crop.help').split(/\{(\w+)\}/);
+  return (
+    <p ref={ref} className="ed-crop-hint" aria-hidden="true" style={top == null ? undefined : { top, bottom: 'auto' }}>
+      {parts.map((p, i) => (i % 2 ? <Fragment key={i}>{CROP_KEYS[p] ?? p}</Fragment> : p))}
+    </p>
   );
 }

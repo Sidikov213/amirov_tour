@@ -54,13 +54,36 @@ export function pickRulerStep(pps: number, labelPx: (tenths: boolean) => number)
 /** Tick label offset: clears the playhead cap (13px wide, centred on the tick) parked on a tick, e.g. 0:00. */
 const LABEL_DX = 8;
 
+/** Horizontal span (content px) the playhead's timecode tag covers: tick labels under it are skipped. */
+export interface RulerMask {
+  x0: number;
+  x1: number;
+}
+
+/** What the last drawRuler call used: enough to tell, without drawing, which labels a mask hides. */
+export interface RulerDrawInfo {
+  major: number;
+  /** Width of a tick label (mono digits: all labels of a ruler are as wide). */
+  labelW: number;
+}
+
+/** Indices of the tick labels (times j·major) that `mask` hides, as a key ("" when none). */
+export function maskedLabels(info: RulerDrawInfo, pps: number, mask: RulerMask | null): string {
+  if (!mask || !(info.major > 0) || !(pps > 0)) return '';
+  const step = info.major * pps;
+  const a = Math.max(0, Math.ceil((mask.x0 - LABEL_DX - info.labelW - X0) / step));
+  const b = Math.floor((mask.x1 - LABEL_DX - X0) / step);
+  return a <= b ? `${a}:${b}` : '';
+}
+
 export function drawRuler(
   ctx: CanvasRenderingContext2D,
   win: CanvasWindow,
   pps: number,
   duration: number,
   st: RulerStyle,
-): void {
+  mask?: RulerMask | null,
+): RulerDrawInfo {
   const h = win.h;
   ctx.font = `400 10px ${st.font}`;
   ctx.textBaseline = 'alphabetic';
@@ -90,11 +113,17 @@ export function drawRuler(
     ctx.fillRect(x, h - 9, 1, 9);
   }
   ctx.fillStyle = st.text;
+  const labelW = ctx.measureText(formatTime(Math.max(0, j1) * major, major < 1)).width;
+  const hidden = maskedLabels({ major, labelW }, pps, mask ?? null);
+  const [ha, hb] = hidden ? hidden.split(':').map(Number) : [1, 0];
   for (let j = j0; j <= j1; j++) {
+    // A label under the playhead's timecode tag would peek out around it: skip it.
+    if (j >= ha && j <= hb) continue;
     const t = j * major;
     const x = Math.round(X0 + t * pps);
+    const label = formatTime(t, major < 1);
     // Low in the ruler: the top strip stays free for the playhead's timecode flag.
-    ctx.fillText(formatTime(t, major < 1), x + LABEL_DX, h - 7);
+    ctx.fillText(label, x + LABEL_DX, h - 7);
   }
   // End-of-video marker.
   const ex = Math.round(X0 + duration * pps) - 0.5;
@@ -102,6 +131,7 @@ export function drawRuler(
     ctx.fillStyle = st.tickMajor;
     ctx.fillRect(ex, h - 14, 1, 14);
   }
+  return { major, labelW };
 }
 
 // ---------------------------------------------------------------------------

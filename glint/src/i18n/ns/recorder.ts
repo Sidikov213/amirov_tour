@@ -19,7 +19,8 @@ const messages: Messages = {
     'recorder.meta.countdown': 'Countdown {n} s',
     'recorder.meta.noCountdown': 'No countdown',
     'recorder.previewLabel': 'Preview of the result',
-    'recorder.previewHint': 'A rough layout of the result. Background, frame and camera bubble can all be changed in the editor.',
+    'recorder.previewHint': 'The default look: the {bg} background and frame. Change them and the camera bubble in the editor.',
+    'recorder.previewScreen': 'Your screen · chosen next',
     'recorder.previewCameraOff': 'Camera off',
     'recorder.previewCameraStarting': 'Starting camera…',
     'recorder.previewCameraError': 'Camera unavailable',
@@ -57,8 +58,8 @@ const messages: Messages = {
     // Start
     'recorder.start': 'Start recording',
     'recorder.starting': 'Waiting for you to pick a screen…',
+    'recorder.startingCountdown': 'Starting…',
     'recorder.startHint': 'You’ll choose a screen, window or tab next.',
-    'recorder.privateNote': 'Everything stays on your device. Nothing is uploaded.',
 
     // Countdown
     'recorder.countdownTitle': 'Recording starts in',
@@ -151,7 +152,8 @@ const messages: Messages = {
     'recorder.meta.countdown': 'Отсчёт {n} с',
     'recorder.meta.noCountdown': 'Без отсчёта',
     'recorder.previewLabel': 'Предпросмотр результата',
-    'recorder.previewHint': 'Примерная раскладка результата. Фон, рамку и круг с камерой можно поменять в редакторе.',
+    'recorder.previewHint': 'Вид по умолчанию: фон «{bg}» и рамка. Их и круг с камерой можно поменять в редакторе.',
+    'recorder.previewScreen': 'Ваш экран · выберете далее',
     'recorder.previewCameraOff': 'Камера выключена',
     'recorder.previewCameraStarting': 'Запускаем камеру…',
     'recorder.previewCameraError': 'Камера недоступна',
@@ -187,8 +189,8 @@ const messages: Messages = {
 
     'recorder.start': 'Начать запись',
     'recorder.starting': 'Выберите экран в окне браузера…',
+    'recorder.startingCountdown': 'Начинаем…',
     'recorder.startHint': 'Следующим шагом вы выберете экран, окно или вкладку.',
-    'recorder.privateNote': 'Всё остаётся на вашем устройстве. Ничего не загружается.',
 
     'recorder.countdownTitle': 'Запись начнётся через',
     'recorder.countdownCancelHint': 'Нажмите {key}, чтобы отменить',
@@ -210,7 +212,7 @@ const messages: Messages = {
     'recorder.discardKeep': 'Продолжить запись',
     'recorder.popOut': 'Вынести управление',
     'recorder.popOutHint': 'Небольшая панель управления поверх всех окон.',
-    'recorder.popOutClose': 'Вернуть управление',
+    'recorder.popOutClose': 'Вернуть панель в окно',
     'recorder.pipTitle': 'Запись Glint',
     'recorder.pipPrompt': 'Выберите, чем поделиться…',
     'recorder.micMeter': 'Микр.',

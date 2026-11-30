@@ -641,13 +641,13 @@ describe('overlays', () => {
   it('normalizeOverlays repairs fields', () => {
     const bad = { ...overlay('a', 2, 1), style: 'neon', size: NaN, position: { x: 5, y: -1 }, text: 42 } as unknown as TextOverlay;
     const [o] = normalizeOverlays([bad], 10);
-    expect(o).toMatchObject({ start: 1, end: 2, style: 'pill', position: { x: 1, y: 0 }, text: '42' });
+    expect(o).toMatchObject({ start: 1, end: 2, style: 'caption', position: { x: 1, y: 0 }, text: '42' });
     expect(o.size).toBeGreaterThan(0);
   });
 
-  it('createOverlayAt creates a 3s pill that is fully visible at t', () => {
+  it('createOverlayAt creates a 3s caption that is fully visible at t', () => {
     const o = createOverlayAt(2, 10, 'Hello');
-    expect(o).toMatchObject({ start: 1.75, end: 4.75, text: 'Hello', style: 'pill' });
+    expect(o).toMatchObject({ start: 1.75, end: 4.75, text: 'Hello', style: 'caption' });
     expect(activeOverlays([o], 2)[0]?.appear).toBeCloseTo(1, 6);
     expect(o.position.x).toBe(0.5);
     expect(o.position.y).toBeGreaterThan(0.6);

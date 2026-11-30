@@ -4,19 +4,20 @@ import { useT } from '../../../../../i18n';
 import { useEditor } from '../../../../../state/editorStore';
 import { player } from '../../../../../app/player';
 import { formatTime } from '../../../../../core/timeline';
-import type { TextOverlay } from '../../../../../core/types';
+import type { OverlayStyle, TextOverlay } from '../../../../../core/types';
 import { Hint, useSec } from '../shared';
 import { INK_DARK, INK_LIGHT, fitInk } from '../selection/textInk';
 import { addTextAt } from '../../timeline/actions';
 
-type Preset = { id: string; patch: Partial<TextOverlay> };
+type Preset = { id: OverlayStyle; patch: Partial<TextOverlay> };
 
+/** One quick-start tile per text style, named like the selection's Style control (Label, Caption…). */
 const PRESETS: Preset[] = [
-  { id: 'callout', patch: { style: 'pill', size: 0.045, color: INK_LIGHT, background: '#111111', position: { x: 0.5, y: 0.82 } } },
+  { id: 'pill', patch: { style: 'pill', size: 0.045, color: INK_LIGHT, background: '#111111', position: { x: 0.5, y: 0.82 } } },
   { id: 'caption', patch: { style: 'caption', size: 0.04, color: INK_LIGHT, background: 'rgba(0, 0, 0, 0.6)', position: { x: 0.5, y: 0.9 } } },
   { id: 'title', patch: { style: 'title', size: 0.09, color: INK_LIGHT, background: 'rgba(0, 0, 0, 0)', position: { x: 0.5, y: 0.5 } } },
-  // A calm light label (paper box, ink text) — the counterpart of the dark callout.
-  { id: 'highlight', patch: { style: 'pill', size: 0.05, color: INK_DARK, background: '#f6f6f4', position: { x: 0.5, y: 0.14 } } },
+  // No box: fitInk picks light or dark ink for the frame underneath.
+  { id: 'plain', patch: { style: 'plain', size: 0.05, color: INK_DARK, background: 'rgba(0, 0, 0, 0)', position: { x: 0.5, y: 0.14 } } },
 ];
 
 export function TextTab() {
@@ -50,7 +51,7 @@ export function TextTab() {
               <span className="insp-preset__demo" aria-hidden="true">
                 <span>Aa</span>
               </span>
-              <span className="insp-preset__label">{t(`inspector.text.preset.${p.id}`)}</span>
+              <span className="insp-preset__label">{t(`inspector.text.style.${p.id}`)}</span>
             </button>
           ))}
         </div>

@@ -712,7 +712,7 @@
   color: #fff;
 }
 
-.insp-preset--callout .insp-preset__demo span {
+.insp-preset--pill .insp-preset__demo span {
   padding: 2px 12px;
   border-radius: 999px;
   background: #111111;
@@ -726,10 +726,10 @@
   font-size: var(--fs-2xl);
   letter-spacing: -0.02em;
 }
-.insp-preset--highlight .insp-preset__demo span {
-  padding: 2px 12px;
-  border-radius: 999px;
-  background: #f6f6f4;
+.insp-preset--plain .insp-preset__demo {
+  background: #d9d9d6;
+}
+.insp-preset--plain .insp-preset__demo span {
   color: #111111;
 }
 

@@ -5,10 +5,12 @@
  * of the loop time `t`, so the camera, overlays and app state always agree (the same idea as Glint's
  * real renderer).
  *
- * Layout (logical app px, APP_W × APP_H): a top bar, the line-items column on the left (x 64–824) and a
- * details column on the right (x 880–1216). Every zoom of the demo frames the left column only, with
- * its crop edges in the page margin (x < 64) and the column gutter (824–880), so a zoomed view never
- * slices a word in half.
+ * Layout (logical app px, APP_W × APP_H): a top bar, the line-items column on the left (x 64–904) and a
+ * details column on the right (x 976–1216, text from x 1000). Every zoom of the demo frames the left
+ * column only. In the hero the 16:10 recording sits in a 16:9 frame, and a zoomed card also fills the
+ * frame's padding, so at scale s about 196/s app px show beyond each side of the camera viewport and
+ * 71/s above and below it. The focus points below put those visible edges on the card's own edge, in
+ * the column gutter (904–976) or between rows, so a zoomed view never slices a word in half.
  *
  * Coordinates are logical app pixels; the source canvas is rendered at a supersampling factor (at most
  * SS) chosen by the engine from the output size, so zoomed text stays crisp without painting more
@@ -87,43 +89,46 @@ export const T = {
 type Key = [t: number, x: number, y: number];
 
 const TOP_H = 56;
-const COL = { x: 64, w: 760 };
-const CARD = { x: 64, y: 168, w: 760, h: 508 };
-const DESC = { x: 88, y: 220, w: 360, h: 44 };
-const QTY = { x: 460, y: 220, w: 60, h: 44 };
-const RATE = { x: 532, y: 220, w: 108, h: 44 };
-const BUTTON = { x: 652, y: 220, w: 148, h: 44 };
+const COL = { x: 64, w: 840 };
+const CARD = { x: 64, y: 168, w: 840, h: 508 };
+const DESC = { x: 88, y: 212, w: 400, h: 40 };
+const QTY = { x: 500, y: 212, w: 60, h: 40 };
+const RATE = { x: 572, y: 212, w: 120, h: 40 };
+const BUTTON = { x: 704, y: 212, w: 176, h: 40 };
 const HEAD_Y = 276;
 const ROWS_Y = 304;
 const ROW_H = 48;
 /** Right edges of the numeric columns (qty, rate, amount). */
-const NUM_X = [520, 640, 800] as const;
+const NUM_X = [560, 692, 880] as const;
+const NUM_R = NUM_X[2];
 const TOTALS_Y = [584, 614, 650] as const;
-const TOTAL_LABEL_X = 600;
-const SIDE = { x: 880, w: 336 };
+const TOTAL_LABEL_X = 676;
+const SIDE = { x: 976, w: 240 };
 
 const CURSOR: Key[] = [
-  [0, 1040, 600],
-  [0.6, 1040, 600],
-  [2.8, 262, 246],
-  [6.0, 268, 250],
-  [6.7, 722, 246],
-  [9.0, 726, 250],
-  [9.9, 772, 654],
-  [11.4, 776, 656],
-  [12.9, 1040, 600],
-  [LOOP, 1040, 600],
+  [0, 1090, 640],
+  [0.6, 1090, 640],
+  [2.8, 300, 236],
+  [6.0, 306, 240],
+  [6.7, 790, 236],
+  [9.0, 794, 240],
+  [9.9, 846, 654],
+  [11.4, 850, 656],
+  [12.9, 1090, 640],
+  [LOOP, 1090, 640],
 ];
 
 /**
- * Zoom focus points (content-space, normalized) used by the engine's zoom segments. Each one puts the
- * crop's left edge in the page margin and its right edge in the column gutter at the scale it is used
- * with (input 1.6×, add 1.5×, total 1.6×).
+ * Zoom focus points (content-space, normalized) used by the engine's zoom segments, each for the scale
+ * it is used with. Visible app area (see the header): input 1.6× → x −123…922, y −44…544 (the card's
+ * left edge, the gutter; down to the empty fifth row); add 1.5× → x −131…984, y 150…777 (below the
+ * title, past the payment note); total 1.6× → x −123…922, y 256…844 (between the add bar and the
+ * table header, to below the card).
  */
 export const FOCUS = {
-  input: { x: 444 / APP_W, y: 314 / APP_H } as Point,
-  add: { x: 450.5 / APP_W, y: 416.5 / APP_H } as Point,
-  total: { x: 444 / APP_W, y: 550 / APP_H } as Point,
+  input: { x: 0.3125, y: 0.3125 } as Point,
+  add: { x: 1 / 3, y: 0.5797 } as Point,
+  total: { x: 0.3125, y: 0.6875 } as Point,
 };
 
 // ---------------------------------------------------------------------------
@@ -272,7 +277,7 @@ function field(ctx: Ctx, r: { x: number; y: number; w: number; h: number }, focu
 
 function caret(ctx: Ctx, x: number, r: { y: number; h: number }): void {
   ctx.fillStyle = C.text;
-  ctx.fillRect(x + 1, r.y + 12, 1.6, r.h - 24);
+  ctx.fillRect(x + 1, r.y + 11, 1.6, r.h - 22);
 }
 
 // ---------------------------------------------------------------------------
@@ -333,7 +338,7 @@ export function drawBase(ctx: Ctx, tx: DemoTexts): void {
 
   // Line items card.
   card(ctx, CARD.x, CARD.y, CARD.w, CARD.h);
-  text(ctx, tx.items, 88, 196, 650, 15, C.text);
+  text(ctx, tx.items, 88, 190, 650, 15, C.text);
   field(ctx, DESC, false);
   text(ctx, fit(ctx, tx.description, 500, 15, DESC.w - 32), DESC.x + 16, DESC.y + DESC.h / 2 + 0.5, 500, 15, C.text3);
   field(ctx, QTY, false);
@@ -351,7 +356,7 @@ export function drawBase(ctx: Ctx, tx: DemoTexts): void {
   for (let i = 1; i < 4; i++) label(ctx, tx.cols[i], NUM_X[i - 1], HEAD_Y + 14, C.text3, 'right');
   // Totals (labels; the values are painted per frame).
   ctx.fillStyle = C.line;
-  ctx.fillRect(TOTAL_LABEL_X - 24, 560, 800 - TOTAL_LABEL_X + 24, 1);
+  ctx.fillRect(TOTAL_LABEL_X - 24, 560, NUM_R - TOTAL_LABEL_X + 24, 1);
   text(ctx, tx.subtotal, TOTAL_LABEL_X, TOTALS_Y[0], 500, 14, C.text2);
   text(ctx, tx.vat, TOTAL_LABEL_X, TOTALS_Y[1], 500, 14, C.text2);
   text(ctx, tx.total, TOTAL_LABEL_X, TOTALS_Y[2], 700, 15, C.text);
@@ -360,16 +365,16 @@ export function drawBase(ctx: Ctx, tx: DemoTexts): void {
   text(ctx, fit(ctx, tx.notes, 500, 13, COL.w), COL.x, 704, 500, 13, C.text2);
 
   // Details column: who is billed, dates and terms.
-  card(ctx, SIDE.x, 168, SIDE.w, 168);
+  card(ctx, SIDE.x, 168, SIDE.w, 176);
   label(ctx, tx.billTo, SIDE.x + 24, 196);
   text(ctx, fit(ctx, tx.client, 600, 15, SIDE.w - 48), SIDE.x + 24, 226, 600, 15, C.text);
   text(ctx, tx.address[0], SIDE.x + 24, 254, 500, 13.5, C.text2);
   text(ctx, tx.address[1], SIDE.x + 24, 276, 500, 13.5, C.text2);
-  text(ctx, fit(ctx, tx.email, 500, 13.5, SIDE.w - 48), SIDE.x + 24, 306, 500, 13.5, C.text2);
-  card(ctx, SIDE.x, 352, SIDE.w, 220);
-  label(ctx, tx.details, SIDE.x + 24, 380);
+  text(ctx, fit(ctx, tx.email, 500, 13.5, SIDE.w - 48), SIDE.x + 24, 310, 500, 13.5, C.text2);
+  card(ctx, SIDE.x, 360, SIDE.w, 220);
+  label(ctx, tx.details, SIDE.x + 24, 388);
   tx.facts.forEach(([k, v], i) => {
-    const y = 420 + i * 40;
+    const y = 428 + i * 40;
     if (i > 0) {
       ctx.fillStyle = C.line;
       ctx.fillRect(SIDE.x + 24, y - 20, SIDE.w - 48, 1);
@@ -424,7 +429,7 @@ function drawButton(ctx: Ctx, tx: DemoTexts, state: ButtonState, k: number): voi
 function drawLine(ctx: Ctx, item: LineItem, y: number): void {
   const cy = y + ROW_H / 2 + 0.5;
   const dx = DESC.x - CARD.x;
-  text(ctx, fit(ctx, item[0], 500, 14, 340), dx, cy, 500, 14, C.text);
+  text(ctx, fit(ctx, item[0], 500, 14, 380), dx, cy, 500, 14, C.text);
   text(ctx, item[1], NUM_X[0] - CARD.x, cy, 500, 14, C.text2, 'right');
   text(ctx, item[2], NUM_X[1] - CARD.x, cy, 500, 14, C.text2, 'right');
   text(ctx, item[3], NUM_X[2] - CARD.x, cy, 600, 14, C.text, 'right');
@@ -496,18 +501,19 @@ export function drawFrame(ctx: Ctx, t: number, tx: DemoTexts, sprites: SceneSpri
 
   // ---- Line count and totals (switch to the new figures as the line lands).
   const figures = added ? tx.after : tx.before;
-  text(ctx, added ? tx.lines[1] : tx.lines[0], 800, 196, 500, 13, C.text3, 'right');
+  text(ctx, added ? tx.lines[1] : tx.lines[0], NUM_R, 190, 500, 13, C.text3, 'right');
   const flash = added ? 1 - smooth(T.insert + 0.9, T.insert + 2.6, t) : 0;
   if (flash > 0) {
     ctx.globalAlpha = flash;
     ctx.fillStyle = C.highlight;
-    rr(ctx, TOTAL_LABEL_X - 12, TOTALS_Y[2] - 17, 800 - TOTAL_LABEL_X + 24, 34, 4);
+    rr(ctx, TOTAL_LABEL_X - 12, TOTALS_Y[2] - 17, NUM_R - TOTAL_LABEL_X + 24, 34, 4);
     ctx.fill();
     ctx.globalAlpha = 1;
+    text(ctx, tx.total, TOTAL_LABEL_X, TOTALS_Y[2], 700, 15, C.text);
   }
-  text(ctx, figures[0], 800, TOTALS_Y[0], 500, 14, C.text, 'right');
-  text(ctx, figures[1], 800, TOTALS_Y[1], 500, 14, C.text, 'right');
-  text(ctx, figures[2], 800, TOTALS_Y[2], 700, 15, C.text, 'right');
+  text(ctx, figures[0], NUM_R, TOTALS_Y[0], 500, 14, C.text, 'right');
+  text(ctx, figures[1], NUM_R, TOTALS_Y[1], 500, 14, C.text, 'right');
+  text(ctx, figures[2], NUM_R, TOTALS_Y[2], 700, 15, C.text, 'right');
 
   // ---- Description and rate fields: focus, typing, tab to the rate, reset after "Add line".
   if (t >= T.clickInput && t < T.reset) {
@@ -543,14 +549,15 @@ export function drawFrame(ctx: Ctx, t: number, tx: DemoTexts, sprites: SceneSpri
     ctx.globalAlpha = hv;
     ctx.font = font(600, 12.5);
     const tw = ctx.measureText(tx.tooltip).width + 24;
-    const tipX = Math.min(812 - tw, 760 - tw / 2);
-    const ty = TOTALS_Y[2] - 58 + (1 - hv) * 6;
+    // To the left of the row (above it would cover the VAT line).
+    const tipX = TOTAL_LABEL_X - 20 - tw + (1 - hv) * 6;
+    const ty = TOTALS_Y[2] - 15;
     rr(ctx, tipX, ty, tw, 30, 6);
     ctx.fillStyle = C.text;
     ctx.fill();
     text(ctx, tx.tooltip, tipX + tw / 2, ty + 15.5, 600, 12.5, '#ffffff', 'center');
     ctx.fillStyle = C.text;
-    ctx.fillRect(TOTAL_LABEL_X - 12, TOTALS_Y[2] + 13, 800 - TOTAL_LABEL_X + 24, 1.5);
+    ctx.fillRect(TOTAL_LABEL_X - 12, TOTALS_Y[2] + 13, NUM_R - TOTAL_LABEL_X + 24, 1.5);
     ctx.globalAlpha = 1;
   }
 

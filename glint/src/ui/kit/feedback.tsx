@@ -1,5 +1,6 @@
 /** Small presentational components: Spinner, Progress, Kbd, Badge, EmptyState, Divider, Card. */
 import type { ComponentProps, ReactNode } from 'react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from 'lucide-react';
 import { useT } from '../../i18n';
 import { cx, clampNum, isApplePlatform, shortcutKeys } from './utils';
 
@@ -88,6 +89,14 @@ export interface KbdProps {
   className?: string;
 }
 
+/** Arrow keys as drawn arrows: the ←/→ glyphs of a 11 px mono font read as dashes. */
+const ARROW_ICONS: Record<string, typeof ArrowLeft> = { '←': ArrowLeft, '→': ArrowRight, '↑': ArrowUp, '↓': ArrowDown };
+
+function capLabel(k: ReactNode): ReactNode {
+  const Icon = typeof k === 'string' ? ARROW_ICONS[k] : undefined;
+  return Icon ? <Icon size={12} strokeWidth={2} aria-hidden="true" /> : k;
+}
+
 export function Kbd({ shortcut, children, size = 'md', plain, className }: KbdProps) {
   if (shortcut) {
     const keys = shortcutKeys(shortcut);
@@ -104,13 +113,13 @@ export function Kbd({ shortcut, children, size = 'md', plain, className }: KbdPr
       <span className={cx('g-kbd-group', className)} aria-label={keys.join('+')}>
         {keys.map((k, i) => (
           <kbd key={i} className={cx('g-kbd', `g-kbd--${size}`)} aria-hidden="true">
-            {k}
+            {capLabel(k)}
           </kbd>
         ))}
       </span>
     );
   }
-  return <kbd className={cx('g-kbd', `g-kbd--${size}`, className)}>{children}</kbd>;
+  return <kbd className={cx('g-kbd', `g-kbd--${size}`, className)}>{capLabel(children)}</kbd>;
 }
 
 /* ---------------- Badge ---------------- */

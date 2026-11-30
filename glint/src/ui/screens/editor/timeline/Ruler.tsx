@@ -9,11 +9,17 @@ import { player } from '../../../../app/player';
 import { useEditor } from '../../../../state/editorStore';
 import { useT } from '../../../../i18n';
 import { readColors, useWindowedCanvas, type CanvasWindow } from './canvasLayer';
-import { drawRuler } from './draw';
+import { drawRuler, maskedLabels, type RulerDrawInfo, type RulerMask } from './draw';
 import { startScrub } from './interaction';
 import { RULER_H, useView } from './view';
 
 const FRAME = 1 / 30;
+
+/** The playhead's timecode tag (timeline.css .tl-playhead-time): 11 px mono, 4 px padding, 3 px outline. */
+function tagMask(px: number, text: string): RulerMask {
+  const left = px + 5;
+  return { x0: left - 4, x1: left + text.length * 6.6 + 8 + 4 };
+}
 
 export const Ruler = memo(function Ruler({ duration }: { duration: number }) {
   const t = useT();
@@ -23,15 +29,25 @@ export const Ruler = memo(function Ruler({ duration }: { duration: number }) {
   const hoverRef = useRef<HTMLDivElement>(null);
   const hoverLabelRef = useRef<HTMLSpanElement>(null);
 
+  // Tick labels under the playhead's tag are skipped (they would peek out around it).
+  const maskRef = useRef<RulerMask | null>(null);
+  const infoRef = useRef<RulerDrawInfo>({ major: 0, labelW: 0 });
   const draw = useCallback(
     (ctx: CanvasRenderingContext2D, win: CanvasWindow) => {
       const c = readColors(rootRef.current);
-      drawRuler(ctx, win, view.pps, duration, {
-        text: c.text3,
-        tick: c.tick,
-        tickMajor: c.tickMajor,
-        font: c.mono,
-      });
+      infoRef.current = drawRuler(
+        ctx,
+        win,
+        view.pps,
+        duration,
+        {
+          text: c.text3,
+          tick: c.tick,
+          tickMajor: c.tickMajor,
+          font: c.mono,
+        },
+        maskRef.current,
+      );
     },
     [view, duration],
   );
@@ -39,6 +55,33 @@ export const Ruler = memo(function Ruler({ duration }: { duration: number }) {
   useEffect(() => {
     renderNow();
   }, [draw, renderNow]);
+
+  // Redraw only when the set of hidden labels changes (not on every playhead frame).
+  useEffect(() => {
+    let key = '';
+    const update = (redraw: boolean) => {
+      const s = useEditor.getState();
+      const h = view.hold;
+      const px = view.x(s.playhead) + (h && s.playhead >= h.fromTime - 1e-6 ? h.sec * view.pps : 0);
+      maskRef.current = tagMask(px, formatTime(s.playhead));
+      const next = maskedLabels(infoRef.current, view.pps, maskRef.current);
+      if (next !== key || redraw) {
+        key = next;
+        renderNow();
+      }
+    };
+    update(true);
+    const offStore = useEditor.subscribe((s, prev) => {
+      if (s.playhead !== prev.playhead) update(false);
+    });
+    const offView = view.subscribe((why) => {
+      if (why === 'zoom' || why === 'hold') update(false);
+    });
+    return () => {
+      offStore();
+      offView();
+    };
+  }, [view, renderNow]);
 
   // aria-valuenow follows the playhead without re-rendering.
   useEffect(() => {

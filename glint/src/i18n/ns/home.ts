@@ -77,7 +77,7 @@ const messages: Messages = {
     'home.demo.app.billTo': 'Bill to',
     'home.demo.app.client': 'Halden Joinery Ltd',
     'home.demo.app.address': '14 Mill Lane|Leeds LS6 2AB',
-    'home.demo.app.email': 'accounts@haldenjoinery.co.uk',
+    'home.demo.app.email': 'ap@haldenjoinery.co.uk',
     'home.demo.app.details': 'Details',
     'home.demo.app.facts': 'Issued;12 Mar 2026|Due;26 Mar 2026|Terms;14 days|Reference;PO-2291',
     'home.demo.app.notes': 'Payment by bank transfer within 14 days. Sort code 40-11-62, account 31926819.',
@@ -146,7 +146,6 @@ const messages: Messages = {
 
     // What it does
     'home.features.title': 'What it does',
-    'home.features.sub': 'The parts of editing a screen video that take the most time, done for you and easy to adjust.',
     'home.features.zoom.title': 'Auto-zoom',
     'home.features.zoom.body': 'Glint finds clicks and typing in the recording and zooms in on them. Each zoom is a segment you can move, resize or delete.',
     'home.features.bg.title': 'Background and frame',
@@ -163,7 +162,6 @@ const messages: Messages = {
     'home.features.shot.body': 'Paste a screenshot and save it with a background and frame as PNG, JPEG or WebP.',
     'home.features.private.title': 'Local and offline',
     'home.features.private.body': 'Recording, editing and export happen in the browser. After the first visit Glint also works without internet.',
-    'home.features.private.figure': '0 bytes uploaded',
 
     // Before / after
     'home.ba.title': 'Before and after',
@@ -182,6 +180,9 @@ const messages: Messages = {
     'home.compare.glint': 'Glint',
     'home.compare.desktop': 'Desktop studio app',
     'home.compare.cloud': 'Cloud recorder',
+    'home.compare.glintShort': 'Glint',
+    'home.compare.desktopShort': 'Desktop studio',
+    'home.compare.cloudShort': 'Cloud',
     'home.compare.price': 'Price',
     'home.compare.price.glint': '$0',
     'home.compare.price.desktop': 'License or subscription',
@@ -374,7 +375,6 @@ const messages: Messages = {
 
     // What it does
     'home.features.title': 'Что умеет Glint',
-    'home.features.sub': 'Самые долгие части монтажа записи экрана: Glint делает их сам, а вы легко можете их поправить.',
     'home.features.zoom.title': 'Автозум',
     'home.features.zoom.body': 'Glint находит в записи клики и ввод текста и приближает эти места. Каждый зум — отрезок на таймлайне, его можно сдвинуть, растянуть или удалить.',
     'home.features.bg.title': 'Фон и рамка',
@@ -391,7 +391,6 @@ const messages: Messages = {
     'home.features.shot.body': 'Вставьте скриншот и сохраните его с фоном и рамкой в PNG, JPEG или WebP.',
     'home.features.private.title': 'Локально и офлайн',
     'home.features.private.body': 'Запись, монтаж и экспорт проходят в браузере. После первого посещения Glint работает и без интернета.',
-    'home.features.private.figure': 'Загружено: 0 байт',
 
     // Before / after
     'home.ba.title': 'До и после',
@@ -410,6 +409,9 @@ const messages: Messages = {
     'home.compare.glint': 'Glint',
     'home.compare.desktop': 'Десктопная студия',
     'home.compare.cloud': 'Облачный рекордер',
+    'home.compare.glintShort': 'Glint',
+    'home.compare.desktopShort': 'Десктоп',
+    'home.compare.cloudShort': 'Облако',
     'home.compare.price': 'Цена',
     'home.compare.price.glint': '0 ₽',
     'home.compare.price.desktop': 'Лицензия или подписка',

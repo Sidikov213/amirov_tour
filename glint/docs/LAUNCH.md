@@ -13,7 +13,7 @@
 
 1. **Деплой**: смержить ветку в `main`, затем Settings → Pages → Source: GitHub Actions. Сайт соберётся сам (`.github/workflows/glint-pages.yml`). Либо Vercel/Netlify: корень `glint`, команда `npm run build`, папка `dist`.
 2. **Домен**: короткий и запоминающийся (например, glint.video или glint.studio). Ссылка в README и в бейдже.
-3. **Product Hunt**: вторник–четверг, 00:01 по тихоокеанскому времени. Демо-GIF из README в первую картинку, слоган «Screen recordings that shine». Первый комментарий — история: «устал платить за Screen Studio и загружать экран в облако».
+3. **Product Hunt**: вторник–четверг, 00:01 по тихоокеанскому времени. Демо-GIF из README в первую картинку, слоган «Record your screen. Glint does the editing.» (по-русски: «Запишите экран. Монтаж Glint сделает сам.»). Первый комментарий — история: «устал платить за Screen Studio и загружать экран в облако».
 4. **Hacker News, Show HN**: «Show HN: Glint – Screen Studio-style recordings, 100% in the browser (WebCodecs)». Технарям интересно, как это устроено: WebCodecs, mediabunny, детерминированный рендер (превью = экспорт), анализ движения в Web Worker.
 5. **Reddit**: r/SideProject, r/webdev, r/InternetIsBeautiful, r/macapps (как бесплатная альтернатива), r/SaaS.
 6. **X/Twitter и LinkedIn**: 20–30-секундное видео до/после. Обычная запись экрана → та же запись после Glint. Сделать его в самом Glint.
@@ -45,5 +45,5 @@
 ## Что уже готово
 
 - Полный продукт: лендинг, запись, редактор, экспорт MP4/WebM/GIF/PNG до 4K, EN/RU, офлайн-режим (PWA).
-- 418 юнит-тестов и 6 сквозных сценариев (`npm test`, `npm run e2e`).
+- 426 юнит-тестов и 6 сквозных сценариев (`npm test`, `npm run e2e`).
 - README со скриншотами и демо-GIF, OG-картинка для соцсетей, лицензия MIT, автодеплой на GitHub Pages.

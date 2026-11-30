@@ -86,6 +86,11 @@ export function App() {
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
+  // Browser chrome follows the surface: light paper on the landing, graphite in the recorder/editor.
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    meta?.setAttribute('content', route.name === 'home' ? '#F6F6F4' : '#18181A');
+  }, [route.name]);
   useEditorLeaveGuard(route.name === 'edit');
   const goHome = () => navigate({ name: 'home' });
   return (

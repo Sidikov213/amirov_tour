@@ -1,6 +1,14 @@
 /* Export dialog — prefix "exp-". Plain cards, hairlines, mono figures; --signal marks the selection. */
 
 .exp-modal .g-modal__body { padding-bottom: var(--space-20); }
+/* Anchored to the top (not re-centered), so the format cards stay under the pointer when the content
+   changes height: format switch, progress, done. */
+@media (min-width: 521px) {
+  .g-modal__viewport:has(> .exp-modal) { place-items: start center; padding-top: max(24px, 12vh); }
+}
+/* Video settings keep the height of the MP4 layout when GIF/WebM show fewer options. */
+.exp-modal--video .exp-settings { min-height: 488px; }
+.exp-modal--video .exp-settings > .exp-footer { margin-top: auto; }
 
 .exp-settings, .exp-done, .exp-progress, .exp-error {
   display: flex;
@@ -85,15 +93,14 @@
 
 /* ---------- Done ---------- */
 .exp-preview { position: relative; }
-/* Sized from the output aspect ratio (--ar, set inline) so it hugs the media, at most 340px tall, with
-   no letterbox bars and no layout jump when the file loads. */
+/* Full content width (one left edge with the filename and buttons below), height from the output aspect
+   ratio (--ar, set inline) up to 360px; taller media is letterboxed on black. No layout jump on load. */
 .exp-preview__frame {
-  --preview-h: 340px;
   position: relative; overflow: hidden;
   aspect-ratio: var(--ar, 16 / 9);
-  width: min(100%, calc(var(--preview-h) * var(--ar, 16 / 9)));
-  margin-inline: auto;
-  border-radius: 4px; border: 1px solid var(--line); background: var(--app-bg);
+  width: 100%;
+  max-height: 360px;
+  border-radius: 4px; border: 1px solid var(--line); background: #000;
 }
 .exp-preview__frame video, .exp-preview__frame img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .exp-preview__skel { position: absolute; inset: 0; border-radius: 0; }

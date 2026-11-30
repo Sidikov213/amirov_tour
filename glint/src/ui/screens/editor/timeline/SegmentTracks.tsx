@@ -56,6 +56,9 @@ interface SegBlockProps {
   auto?: boolean;
   /** Zoom blocks: camera ease-in/out duration drawn as ramps (seconds). */
   ramp?: number;
+  /** Text blocks that overlap others: sub-lane index and count (labels never overprint). */
+  lane?: number;
+  lanes?: number;
   label: string;
   ariaLabel: string;
   onPointerDown(id: string, part: Part, e: RPointerEvent<HTMLDivElement>): void;
@@ -66,8 +69,16 @@ const SegBlock = memo(function SegBlock(p: SegBlockProps) {
   const t = useT();
   return (
     <div
-      className={cx('tl-block', 'tl-seg', `tl-seg--${p.kind}`, p.selected && 'is-selected', p.held && 'is-held', p.auto && 'is-auto')}
-      style={{ '--t0': p.t0, '--t1': p.t1, '--ramp': p.ramp ?? 0 } as CSSProperties}
+      className={cx(
+        'tl-block',
+        'tl-seg',
+        `tl-seg--${p.kind}`,
+        p.selected && 'is-selected',
+        p.held && 'is-held',
+        p.auto && 'is-auto',
+        (p.lanes ?? 1) > 1 && 'is-stacked',
+      )}
+      style={{ '--t0': p.t0, '--t1': p.t1, '--ramp': p.ramp ?? 0, '--lane': p.lane ?? 0, '--lanes': p.lanes ?? 1 } as CSSProperties}
       role="button"
       tabIndex={0}
       aria-pressed={p.selected}
@@ -325,11 +336,50 @@ export const ZoomTrack = memo(function ZoomTrack({ trim }: { trim: TrimInfo | nu
 // Text track
 // ---------------------------------------------------------------------------
 
+/** At most this many sub-lanes; more simultaneous texts reuse them (rare, and still selectable). */
+const MAX_TEXT_LANES = 3;
+
+/**
+ * Sub-lane per overlay so texts shown at the same time sit one above the other instead of drawing
+ * their labels on top of each other. Greedy interval partitioning: the first lane that is free when the
+ * text starts. `lanes` is the number of lanes used by the group of overlapping texts it belongs to.
+ */
+export function textLanes(overlays: readonly TextOverlay[]): Map<string, { lane: number; lanes: number }> {
+  const out = new Map<string, { lane: number; lanes: number }>();
+  const sorted = [...overlays].sort((a, b) => a.start - b.start || a.end - b.end);
+  let group: string[] = [];
+  let groupEnd = -Infinity;
+  let ends: number[] = [];
+  const flush = () => {
+    const lanes = Math.min(MAX_TEXT_LANES, Math.max(1, ends.length));
+    for (const id of group) {
+      const v = out.get(id);
+      if (v) v.lanes = lanes;
+    }
+    group = [];
+    ends = [];
+  };
+  for (const o of sorted) {
+    if (o.start >= groupEnd - 1e-6) flush();
+    let lane = ends.findIndex((e) => e <= o.start + 1e-6);
+    if (lane < 0) {
+      lane = ends.length;
+      ends.push(o.end);
+    } else ends[lane] = o.end;
+    out.set(o.id, { lane: lane % MAX_TEXT_LANES, lanes: 1 });
+    group.push(o.id);
+    groupEnd = Math.max(groupEnd, o.end);
+  }
+  flush();
+  return out;
+}
+
 export const TextTrack = memo(function TextTrack() {
   const t = useT();
   const view = useView();
   const overlays = useEditor((s) => s.project?.overlays ?? EMPTY_O);
   const selectedId = useEditor((s) => (s.selection?.kind === 'overlay' ? s.selection.id : null));
+  const lanes = useMemo(() => textLanes(overlays), [overlays]);
 
   const onBlockPointerDown = useCallback(
     (id: string, part: Part, e: RPointerEvent<HTMLDivElement>) => {
@@ -445,11 +495,14 @@ export const TextTrack = memo(function TextTrack() {
       )}
       {overlays.map((o) => {
         const text = o.text.trim().replace(/\s+/g, ' ');
+        const l = lanes.get(o.id);
         return (
           <SegBlock
             key={o.id}
             id={o.id}
             kind="overlay"
+            lane={l?.lane}
+            lanes={l?.lanes}
             t0={o.start}
             t1={o.end}
             selected={o.id === selectedId}

@@ -583,6 +583,20 @@
   --tl-c: var(--tl-text-c);
 }
 
+/* Texts shown at the same time: one sub-lane each (see textLanes), so labels never overprint. */
+.tl-seg.is-stacked {
+  top: calc(2px + var(--lane) * (100% - 4px) / var(--lanes));
+  bottom: auto;
+  height: calc((100% - 4px) / var(--lanes) - 1px);
+}
+.tl-seg.is-stacked .tl-seg-label {
+  padding: 0 var(--space-6);
+  font-size: 10.5px;
+}
+.tl-seg.is-stacked .tl-seg-icon {
+  display: none;
+}
+
 .tl-seg:hover {
   background-color: color-mix(in srgb, var(--tl-c) 44%, transparent);
 }
@@ -769,20 +783,24 @@
 
 .tl-playhead-time {
   position: absolute;
-  top: 0;
+  top: 4px;
   left: 16px;
-  height: 12px;
-  padding: 0 3px;
+  height: 16px;
+  padding: 0 4px;
   display: inline-flex;
   align-items: center;
   border-radius: 2px;
   background: var(--rec);
   color: #fff;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;
+  /* Tall enough to cover a tick label under it, with a panel-coloured outline: the ruler's own grey
+     label never shows through or beside the tag. */
+  box-shadow: 0 0 0 3px var(--panel);
+  z-index: 1;
 }
 
 .tl-snapline {
@@ -880,4 +898,11 @@ html.tl-is-dragging body * {
 .tl-sk--lane {
   height: var(--tl-lane-h);
   width: 100%;
+}
+
+/* Clip speed menu (portaled): values in mono, the "Normal" note stays in the UI font. */
+.tl-speed-val {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }

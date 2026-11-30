@@ -2,7 +2,7 @@
   "name": "glint-studio",
   "private": true,
   "version": "1.0.0",
-  "description": "Glint \u2014 free, private, in-browser studio for beautiful screen recordings and screenshots.",
+  "description": "Glint \u2014 free, private, in-browser screen recorder and editor.",
   "type": "module",
   "license": "MIT",
   "scripts": {

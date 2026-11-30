@@ -777,7 +777,7 @@ export function activeOverlaysInto(overlays: TextOverlay[], tOut: Seconds, out: 
 /** Sanitize every non-timing field of an overlay. Keeps identity when already valid. */
 function sanitizeOverlayFields(o: TextOverlay): TextOverlay {
   const text = typeof o.text === 'string' ? o.text : o.text == null ? '' : String(o.text);
-  const style = OVERLAY_STYLES.includes(o.style) ? o.style : 'pill';
+  const style = OVERLAY_STYLES.includes(o.style) ? o.style : 'caption';
   const position = sanitizePoint(o.position, DEFAULT_OVERLAY_POSITION.x, DEFAULT_OVERLAY_POSITION.y);
   const size = isNum(o.size) ? clamp(o.size, MIN_OVERLAY_SIZE, MAX_OVERLAY_SIZE) : DEFAULT_OVERLAY_SIZE;
   const color = typeof o.color === 'string' && o.color ? o.color : DEFAULT_OVERLAY_COLOR;
@@ -812,7 +812,7 @@ export function normalizeOverlays(overlays: TextOverlay[], outputDuration: Secon
 }
 
 /**
- * Create an overlay at output time t (default 3s, centered low third, 'pill' style).
+ * Create an overlay at output time t (default 3s, centered low third, 'caption' style).
  * The overlay always contains `tOut`: near the end of the video it is shifted left so it keeps the
  * default length when possible (videos shorter than 3s get an overlay spanning the whole video).
  * An unknown outputDuration (<= 0, e.g. image projects) does not limit it.
@@ -828,7 +828,8 @@ export function createOverlayAt(tOut: Seconds, outputDuration: Seconds, text: st
     start,
     end: start + len,
     text: typeof text === 'string' ? text : '',
-    style: 'pill',
+    // A plain dark caption box (small radius). The fully rounded 'pill' ("Label") is opt-in.
+    style: 'caption',
     position: { ...DEFAULT_OVERLAY_POSITION },
     size: DEFAULT_OVERLAY_SIZE,
     color: DEFAULT_OVERLAY_COLOR,

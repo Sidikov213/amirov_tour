@@ -11,18 +11,26 @@ OUT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '
 os.makedirs(OUT, exist_ok=True)
 D = 2  # device pixel ratio of the captures
 CROPS = {
-    # name: (source, (x0, y0, x1, y1) in CSS px, output size)
-    'step-record': ('recorder.png', (830, 540, 1330, 852.5), (800, 500)),  # countdown/quality/fps rows, REC button, privacy lines
-    'step-edit': ('editor.png', (0, 450, 720, 900), (800, 500)),
-    'step-export': ('export.png', (315, 197, 1125, 703.25), (800, 500)),
-    'f-zoom': ('editor.png', (0, 680, 352, 900), (400, 250)),
+    # name: (source, (x0, y0, x1, y1) in CSS px, output size). Tight 16:10 regions (~600 x 375 CSS px of UI
+    # per 800 x 500 asset), so UI text stays legible at the size the landing shows them.
+    'step-record': ('recorder.png', (843, 526, 1291, 806), (800, 500)),  # countdown/quality/fps rows, REC button, next-step hint
+    'step-edit': ('editor.png', (0, 680, 352, 900), (800, 500)),  # timeline toolbar + ruler, video, zoom and text tracks
+    'step-export': ('export.png', (330, 108, 1110, 595.5), (800, 500)),  # from the dialog's top border
+    'f-zoom': ('zoomsel.png', (1100, 48, 1440, 260.5), (400, 250)),  # a selected auto zoom in the inspector
     'f-background': ('editor.png', (1100, 90, 1440, 302.5), (400, 250)),  # 'Presets' + all three rows
-    'f-camera': ('webcam.png', (1100, 48, 1440, 260.5), (400, 250)),
+    'f-camera': ('webcam.png', (656, 408, 976, 608), (400, 250)),  # the round camera bubble on the preview
     'f-trim': ('trim.png', (1100, 48, 1440, 260.5), (400, 250)),
-    'f-text': ('text.png', (310, 335, 790, 635), (400, 250)),  # ends above the play button
-    'f-export': ('export.png', (345, 215, 825, 515), (400, 250)),
+    'f-text': ('text.png', (312, 300, 792, 600), (400, 250)),
+    'f-export': ('export.png', (330, 108, 810, 408), (400, 250)),
     'f-screenshot': ('image.png', (40, 150, 1060, 787.5), (400, 250)),
+    'f-local': ('library.png', (8, 110, 632, 500), (400, 250)),  # 'Kept in this browser' + storage used
 }
+# Russian labels are wider: crops whose edge would cut a word move to the next gap.
+CROPS_RU = {
+    'step-edit': ('editor.png', (0, 680, 326, 883.75), (800, 500)),  # ends before «Зум» (EN ends after "Zoom")
+}
+if LOCALE == 'ru':
+    CROPS.update(CROPS_RU)
 FULL = {'ba-raw': ('ba-raw.png', (1600, 1000)), 'ba-glint': ('ba-glint.png', (1600, 1000))}
 only = set(sys.argv[1:])
 for name, (src, (x0, y0, x1, y1), size) in CROPS.items():

@@ -23,6 +23,7 @@ import {
 import { MAX_SPEED, MIN_CLIP_DURATION, clampSpeed, clipIndexAtOutput } from '../../../../core/timeline';
 import { useEditor } from '../../../../state/editorStore';
 import { useT } from '../../../../i18n';
+import { plural } from '../inspector/shared';
 import { Button, Divider, IconButton, Menu, Slider, Spinner, Tooltip, cx, type MenuItem } from '../../../kit';
 import { AutoGlyph } from '../shell/AutoMark';
 import { addTextAt, addZoomAt, targetClip } from './actions';
@@ -131,7 +132,8 @@ export const TimelineToolbar = memo(function TimelineToolbar() {
     { type: 'label', label: t('timeline.speedHint') },
     ...SPEEDS.map<MenuItem>((v) => ({
       id: `s${v}`,
-      label: formatSpeed(v),
+      // Values are data: mono, like the inspector's readouts.
+      label: <span className="tl-speed-val">{formatSpeed(v)}</span>,
       description: v === 1 ? t('timeline.speedNormal') : undefined,
       checked: Math.abs(v - speed) < 1e-6,
       onSelect: () => {
@@ -166,7 +168,7 @@ export const TimelineToolbar = memo(function TimelineToolbar() {
     {
       id: 'clear',
       label: t('timeline.autoZoomClear'),
-      description: autoCount > 0 ? t('timeline.autoZoomClearDesc', { count: autoCount }) : undefined,
+      description: autoCount > 0 ? plural('timeline.autoZoomClearDesc', autoCount) : undefined,
       icon: <Eraser />,
       danger: true,
       disabled: autoCount === 0,

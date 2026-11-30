@@ -82,6 +82,13 @@ export function parseColor(input: string): RGBA | null {
   const s = input.trim().toLowerCase();
   if (!s) return null;
   if (s === 'transparent') return { r: 0, g: 0, b: 0, a: 0 };
+  // The text field's own display format: "#FFFFFF · 18%" (hex + opacity).
+  const shown = /^#?([0-9a-f]{3}|[0-9a-f]{6})\s*·\s*(\d+(?:[.,]\d+)?)\s*%$/.exec(s);
+  if (shown) {
+    const c = parseHex('#' + shown[1]);
+    const pct = Number(shown[2].replace(',', '.'));
+    return c && Number.isFinite(pct) ? { ...c, a: clamp01(pct / 100) } : null;
+  }
   if (s.startsWith('#')) return parseHex(s);
   if (s.startsWith('rgb')) return parseRgbFn(s);
   // Bare hex typed without "#": "ff7a59".
@@ -91,7 +98,7 @@ export function parseColor(input: string): RGBA | null {
 
 /** Detects which format a value string is written in (rgba() stays rgba() after edits). */
 export function colorFormatOf(input: string): ColorFormat {
-  return /^\s*rgba?\(/i.test(input) ? 'rgba' : 'hex';
+  return /^\s*rgba?\(/i.test(input) || input.includes('·') ? 'rgba' : 'hex';
 }
 
 function hex2(n: number): string {
@@ -123,8 +130,10 @@ export function formatColor(c: RGBA, format: ColorFormat = 'hex'): string {
 export function displayColor(value: string): string {
   const c = parseColor(value);
   if (!c) return value;
-  if (colorFormatOf(value) === 'rgba') return formatColor(c, 'rgba');
-  return formatColor(c, 'hex').toUpperCase();
+  const hex = toHex6(c).toUpperCase();
+  // Translucent colors read as hex + opacity ("#FFFFFF · 18%"), never as a raw CSS rgba() value.
+  const a = roundAlpha(c.a);
+  return a >= 1 ? hex : `${hex} · ${Math.round(a * 100)}%`;
 }
 
 /** Equality on parsed channels (so "#fff" equals "#FFFFFF" and "rgb(255,255,255)"). */

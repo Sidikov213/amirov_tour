@@ -25,9 +25,9 @@ interface Shot {
 // Section header (h2 left, short intro right — an editorial split, no eyebrow)
 // ---------------------------------------------------------------------------
 
-function SectionHead({ id, title, sub }: { id: string; title: string; sub?: string }) {
+function SectionHead({ id, title, sub, compact }: { id: string; title: string; sub?: string; compact?: boolean }) {
   return (
-    <header className="home-section__head">
+    <header className={compact ? 'home-section__head home-section__head--compact' : 'home-section__head'}>
       <h2 id={id} className="home-h2">
         {title}
       </h2>
@@ -75,7 +75,7 @@ export const HowItWorks = memo(function HowItWorks() {
 // What it does
 // ---------------------------------------------------------------------------
 
-const FEATURES: Array<{ key: string; shot?: Shot }> = [
+const FEATURES: Array<{ key: string; shot: Shot }> = [
   { key: 'zoom', shot: { file: 'f-zoom.webp', w: 400, h: 250 } },
   { key: 'bg', shot: { file: 'f-background.webp', w: 400, h: 250 } },
   { key: 'cam', shot: { file: 'f-camera.webp', w: 400, h: 250 } },
@@ -83,7 +83,7 @@ const FEATURES: Array<{ key: string; shot?: Shot }> = [
   { key: 'text', shot: { file: 'f-text.webp', w: 400, h: 250 } },
   { key: 'export', shot: { file: 'f-export.webp', w: 400, h: 250 } },
   { key: 'shot', shot: { file: 'f-screenshot.webp', w: 400, h: 250 } },
-  { key: 'private' },
+  { key: 'private', shot: { file: 'f-local.webp', w: 400, h: 250 } },
 ];
 
 export const Features = memo(function Features() {
@@ -91,16 +91,13 @@ export const Features = memo(function Features() {
   const [locale] = useLocale();
   return (
     <section id="features" className="home-section" aria-labelledby="home-features-title">
-      <SectionHead id="home-features-title" title={t('home.features.title')} sub={t('home.features.sub')} />
+      {/* No intro: the list explains itself. */}
+      <SectionHead id="home-features-title" title={t('home.features.title')} />
       <ul className="home-flist">
         {FEATURES.map((f) => (
           <li key={f.key} className="home-fitem">
             <div className="home-fitem__media">
-              {f.shot ? (
-                <img src={asset(f.shot.file, locale)} width={f.shot.w} height={f.shot.h} alt="" loading="lazy" decoding="async" />
-              ) : (
-                <span className="home-fitem__figure">{t(`home.features.${f.key}.figure`)}</span>
-              )}
+              <img src={asset(f.shot.file, locale)} width={f.shot.w} height={f.shot.h} alt="" loading="lazy" decoding="async" />
             </div>
             <div className="home-fitem__text">
               <h3 className="home-fitem__title">{t(`home.features.${f.key}.title`)}</h3>
@@ -130,20 +127,14 @@ export const BeforeAfter = memo(function BeforeAfter() {
   const [pos, setPos] = useState(50);
   const bg = tOr(`inspector.bg.preset.${BA_PRESET.id}`, BA_PRESET.name);
   return (
-    <section className="home-section" aria-labelledby="home-ba-title">
-      <SectionHead id="home-ba-title" title={t('home.ba.title')} sub={t('home.ba.sub', { bg })} />
+    <section className="home-section home-section--ba" aria-labelledby="home-ba-title">
+      <SectionHead id="home-ba-title" title={t('home.ba.title')} sub={t('home.ba.sub', { bg })} compact />
       <figure className="home-ba">
         <div className="home-ba__stage" style={{ '--pos': `${pos}%` } as CSSProperties}>
           <img className="home-ba__img" src={asset(BA.glint.file, locale)} width={BA.glint.w} height={BA.glint.h} alt={t('home.ba.glint')} loading="lazy" decoding="async" draggable={false} />
           <div className="home-ba__before">
             <img className="home-ba__img" src={asset(BA.raw.file, locale)} width={BA.raw.w} height={BA.raw.h} alt={t('home.ba.raw')} loading="lazy" decoding="async" draggable={false} />
           </div>
-          <span className="home-ba__tag home-ba__tag--raw" aria-hidden="true">
-            {t('home.ba.raw')}
-          </span>
-          <span className="home-ba__tag home-ba__tag--glint" aria-hidden="true">
-            {t('home.ba.glint')}
-          </span>
           <span className="home-ba__divider" aria-hidden="true">
             <span className="home-ba__grip" />
           </span>
@@ -159,11 +150,12 @@ export const BeforeAfter = memo(function BeforeAfter() {
             onChange={(e) => setPos(Number(e.currentTarget.value))}
           />
         </div>
+        {/* Left half of the caption describes the left image, right half the right one. */}
         <figcaption className="home-ba__meta">
           <span>
             <b>{t('home.ba.raw')}</b> {t('home.ba.rawMeta')}
           </span>
-          <span>
+          <span className="home-ba__metaGlint">
             <b>{t('home.ba.glint')}</b> {t('home.ba.glintMeta', { bg })}
           </span>
         </figcaption>
@@ -206,7 +198,11 @@ export const Compare = memo(function Compare() {
               <tr key={r}>
                 <th scope="row">{t(`home.compare.${r}`)}</th>
                 {COMPARE_COLS.map((c) => (
-                  <td key={c} className={[c === 'glint' ? 'is-glint' : '', MONO_CELLS.has(`${r}.${c}`) ? 'is-mono' : ''].join(' ').trim() || undefined}>
+                  <td
+                    key={c}
+                    className={[c === 'glint' ? 'is-glint' : '', MONO_CELLS.has(`${r}.${c}`) ? 'is-mono' : ''].join(' ').trim() || undefined}
+                    data-col={t(`home.compare.${c}Short`)}
+                  >
                     {t(`home.compare.${r}.${c}`)}
                   </td>
                 ))}

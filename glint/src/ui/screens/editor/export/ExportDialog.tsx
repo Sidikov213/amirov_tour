@@ -279,7 +279,7 @@ export function ExportDialog({ open, onClose }: { open: boolean; onClose: () => 
       description={phase.name === 'settings' || isImage ? t('export.desc') : undefined}
       size={isImage ? 'md' : 'lg'}
       closeOnBackdrop={!locked}
-      className="exp-modal"
+      className={isImage ? 'exp-modal' : 'exp-modal exp-modal--video'}
       aria-label={t('export.title')}
     >
       {body}

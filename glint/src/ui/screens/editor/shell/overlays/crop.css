@@ -257,12 +257,21 @@
   position: absolute;
   left: 50%;
   bottom: var(--space-16);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
   color: var(--text-2);
-  font-family: var(--font-mono);
-  font-size: 11px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  line-height: 18px;
   white-space: nowrap;
   transform: translateX(-50%);
   pointer-events: none;
+}
+.ed-crop-hint__keys {
+  display: inline-flex;
+  gap: 2px;
 }
 
 @media (max-width: 1100px) {

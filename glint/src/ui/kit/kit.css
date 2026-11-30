@@ -447,6 +447,7 @@
   min-width: 20px;
   height: 20px;
   padding: 0 5px;
+  vertical-align: 1px;
   border: 1px solid var(--border);
   border-radius: var(--radius-xs);
   background: var(--kbd-bg);
@@ -469,11 +470,15 @@
   white-space: nowrap;
 }
 
+/* Small caps keep the 11 px floor for mono labels (DESIGN.md type scale). */
 .g-kbd--sm {
-  min-width: 17px;
-  height: 17px;
-  padding: 0 4px;
-  font-size: var(--fs-2xs);
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  font-size: var(--fs-xs);
+}
+.g-kbd > svg {
+  flex: none;
 }
 
 /* ======================================================================

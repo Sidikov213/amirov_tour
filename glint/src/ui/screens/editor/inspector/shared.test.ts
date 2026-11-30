@@ -49,8 +49,9 @@ describe('plural', () => {
     expect(plural('inspector.camera.onTimeline', 1)).toBe('1 auto zoom on the timeline');
     expect(plural('inspector.camera.onTimeline', 3)).toBe('3 auto zooms on the timeline');
     setLocale('ru');
-    expect(plural('inspector.camera.onTimeline', 1)).toBe('1 автозум на таймлайне');
-    expect(plural('inspector.camera.onTimeline', 3)).toBe('3 автозума на таймлайне');
-    expect(plural('inspector.camera.onTimeline', 5)).toBe('5 автозумов на таймлайне');
+    // Russian strings carry no-break spaces after numbers and short prepositions (i18n typograph).
+    expect(plural('inspector.camera.onTimeline', 1)).toBe('1\u00a0автозум на\u00a0таймлайне');
+    expect(plural('inspector.camera.onTimeline', 3)).toBe('3\u00a0автозума на\u00a0таймлайне');
+    expect(plural('inspector.camera.onTimeline', 5)).toBe('5\u00a0автозумов на\u00a0таймлайне');
   });
 });

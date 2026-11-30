@@ -206,10 +206,18 @@ function Hero({ onRecord, onImport, onPaste, recordingSupported }: { onRecord: (
             <Kbd shortcut="Mod+V" size="sm" />
           </p>
         </div>
-        <p className="home-hero__meta">{t('home.hero.meta')}</p>
-        <div className="home-hero__media">
-          <HeroDemo />
-        </div>
+        <p className="home-hero__meta">
+          {/* Items never break inside, and a separator never starts a line. */}
+          {t('home.hero.meta')
+            .split(' · ')
+            .map((item, i, all) => (
+              <span key={i} className="home-hero__metaItem">
+                {item}
+                {i < all.length - 1 ? ' ·' : ''}
+              </span>
+            ))
+            .flatMap((el, i) => (i ? [' ', el] : [el]))}
+        </p>
       </div>
     </section>
   );
@@ -289,7 +297,11 @@ export function HomeScreen() {
       <main id="home-main" tabIndex={-1} className="home-main">
         <Hero onRecord={startRecording} onImport={openPicker} onPaste={pasteFromClipboard} recordingSupported={recordingSupported} />
         <div className="home-wrap">
+          {/* Returning visitors see their projects first, right under the hero text; the demo follows. */}
           {hasProjects && <Library projects={projects} onChanged={reload} onRecord={startRecording} />}
+          <div className={cx('home-hero__media', hasProjects && 'home-hero__media--after-lib')}>
+            <HeroDemo />
+          </div>
           <HowItWorks />
           <Features />
           <BeforeAfter />
