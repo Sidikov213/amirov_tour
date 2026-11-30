@@ -1,0 +1,173 @@
+{
+ "_about": "CSS-px bounding boxes {x,y,w,h} in page coordinates of a 1440x900 viewport. The PNGs are deviceScaleFactor 2 (2880x1800): multiply by 2 for image pixels.",
+ "viewport": {
+  "w": 1440,
+  "h": 900,
+  "dsf": 2
+ },
+ "recorder-ru.png": {
+  "startButton": {
+   "x": 849,
+   "y": 640.3,
+   "w": 398,
+   "h": 48
+  },
+  "micRow": {
+   "x": 849,
+   "y": 210.4,
+   "w": 398,
+   "h": 126.1
+  },
+  "previewStage": {
+   "x": 172,
+   "y": 201.4,
+   "w": 624,
+   "h": 390
+  }
+ },
+ "recorder-countdown-ru.png": {
+  "countdownNumber3": {
+   "x": 606.7,
+   "y": 259.8,
+   "w": 226.5,
+   "h": 311.8
+  }
+ },
+ "editor-ru.png": {
+  "previewCanvas": {
+   "x": 134,
+   "y": 80,
+   "w": 832,
+   "h": 520
+  },
+  "cutMarker": {
+   "x": 710.8,
+   "y": 746,
+   "w": 28,
+   "h": 69,
+   "note": "cut between clip 1 and clip 2: diamond at the top of the video track + the gap between the two clip blocks"
+  },
+  "cutX": 724.8,
+  "splitTool": {
+   "x": 8,
+   "y": 687.5,
+   "w": 97.9,
+   "h": 26
+  },
+  "speedBadge2x": {
+   "x": 739.8,
+   "y": 758,
+   "w": 24.6,
+   "h": 18
+  },
+  "firstClip": {
+   "x": 53,
+   "y": 753,
+   "w": 670.8,
+   "h": 58
+  },
+  "secondClip2x": {
+   "x": 725.8,
+   "y": 753,
+   "w": 604,
+   "h": 58
+  },
+  "textTrackBlock": {
+   "x": 249.9,
+   "y": 853,
+   "w": 371,
+   "h": 24
+  },
+  "zoomTrackBlock": {
+   "x": 106.4,
+   "y": 819,
+   "w": 700.8,
+   "h": 24
+  },
+  "zoomTrackBlocks": [
+   {
+    "x": 106.4,
+    "y": 819,
+    "w": 700.8,
+    "h": 24
+   },
+   {
+    "x": 907.2,
+    "y": 819,
+    "w": 137.1,
+    "h": 24
+   },
+   {
+    "x": 1157.6,
+    "y": 819,
+    "w": 123.7,
+    "h": 24
+   }
+  ],
+  "playheadX": 423,
+  "timelineToolbar": {
+   "x": 0,
+   "y": 681,
+   "w": 1440,
+   "h": 40
+  },
+  "exportTopbarButton": {
+   "x": 1324,
+   "y": 9.5,
+   "w": 104,
+   "h": 32
+  },
+  "_state": "project «Демо Glint» 2560x1600 source; clips: 0.56–6 s @1x, 6–15.8 s @2x (output 10.34 s, cut at output 5.44 s); 3 auto-zooms (1.4x, 2.6x, 1.4x); text overlay «Смотрите сюда» output 1.6–4.6 s; macOS dark chrome; 'glint' background; nothing selected; playhead 3.0 s (camera is inside the first 1.4x auto-zoom, so the preview is zoomed)"
+ },
+ "export-ru.png": {
+  "dialog": {
+   "x": 330,
+   "y": 171.5,
+   "w": 780,
+   "h": 557
+  },
+  "mp4Card": {
+   "x": 355,
+   "y": 272.8,
+   "w": 235.3,
+   "h": 68.6
+  },
+  "webmCard": {
+   "x": 602.3,
+   "y": 272.8,
+   "w": 235.3,
+   "h": 68.6
+  },
+  "gifCard": {
+   "x": 849.7,
+   "y": 272.8,
+   "w": 235.3,
+   "h": 68.6
+  },
+  "segment4k": {
+   "x": 914.9,
+   "y": 390.4,
+   "w": 167.1,
+   "h": 26
+  },
+  "segment1080p": {
+   "x": 539.2,
+   "y": 390.4,
+   "w": 187.6,
+   "h": 26
+  },
+  "exportButton": {
+   "x": 615.2,
+   "y": 667.5,
+   "w": 164,
+   "h": 40
+  },
+  "watermarkRow": {
+   "x": 355,
+   "y": 513.4,
+   "w": 730,
+   "h": 63.1
+  },
+  "_state": "MP4 selected, 1080p selected (4K enabled), 30 fps, quality High, watermark on, codecs H.264"
+ }
+}

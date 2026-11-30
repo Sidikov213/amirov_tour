@@ -17,9 +17,18 @@ $FF -f lavfi -i "aevalsrc=exprs='0.55*exp(-t*230)*sin(2*PI*1750*t)+0.25*exp(-t*3
 # 2) Airy whoosh — band-limited noise whose band sweeps upward then settles, with an asymmetric swell
 #    (slow rise, quick release) so the loudest point sits at ~0.42 s. Stereo width from two decorrelated
 #    noise seeds.
-$FF -f lavfi -i "aevalsrc=exprs='(2*random(0)-1)|(2*random(1)-1)':s=48000:d=0.75" \
-  -af "asendcmd=c='0.0 0.75 [expr] bandpass@bp f \'500+3400*pow(TI\,1.6)\'',bandpass@bp=f=500:width_type=q:w=0.9,highpass=f=180,volume='if(lt(t,0.42),pow(t/0.42,2.2),pow(max(0,1-(t-0.42)/0.33),1.7))':eval=frame,afade=t=out:st=0.70:d=0.05,lowpass=f=7000,dynaudnorm=f=150:g=3,alimiter=limit=0.7:level=false" \
-  -ar 48000 "$OUT/whoosh.wav"
+WF=$(mktemp)
+cat > "$WF" <<'EOF2'
+asendcmd=c='0.0-0.75 [expr] bandpass@bp f 500+3400*TI*sqrt(TI)',
+bandpass@bp=f=500:width_type=q:w=0.9,
+highpass=f=180,
+volume=volume='if(lt(t\,0.42)\,pow(t/0.42\,2.2)\,pow(max(0\,1-(t-0.42)/0.33)\,1.7))':eval=frame,
+afade=t=out:st=0.70:d=0.05,
+lowpass=f=7000,
+alimiter=limit=0.7:level=false
+EOF2
+$FF -f lavfi -i "aevalsrc=exprs='(2*random(0)-1)|(2*random(1)-1)':s=48000:d=0.75" -filter_script:a "$WF" -ar 48000 "$OUT/whoosh.wav"
+rm -f "$WF"
 
 # 3) Sparkle chime — bell-like additive partials (fundamental + inharmonic 2.76× / 5.40× overtones) on a
 #    rising E-major arpeggio with 45 ms staggers, exponential decays, plus a faint airy shimmer; a short

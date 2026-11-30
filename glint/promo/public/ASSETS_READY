@@ -1,0 +1,93 @@
+{
+ "ready": true,
+ "createdBy": "asset capture (SPEC stage 4)",
+ "files": {
+  "footage/glint-autozoom-9x16.mp4": {
+   "bytes": 6219356,
+   "w": 1080,
+   "h": 1920
+  },
+  "footage/autozoom-notes.json": {
+   "bytes": 3367
+  },
+  "stills/before-raw.png": {
+   "bytes": 325445,
+   "w": 1080,
+   "h": 1920
+  },
+  "stills/after-9x16.png": {
+   "bytes": 2580619,
+   "w": 1080,
+   "h": 1920
+  },
+  "stills/build-0-bare.png": {
+   "bytes": 486435,
+   "w": 1080,
+   "h": 1920
+  },
+  "stills/build-1-bg.png": {
+   "bytes": 2520800,
+   "w": 1080,
+   "h": 1920
+  },
+  "stills/build-2-chrome.png": {
+   "bytes": 2470061,
+   "w": 1080,
+   "h": 1920
+  },
+  "stills/build-3-shadow.png": {
+   "bytes": 2533899,
+   "w": 1080,
+   "h": 1920
+  },
+  "stills/build-4-webcam.png": {
+   "bytes": 2574411,
+   "w": 1080,
+   "h": 1920
+  },
+  "stills/frame-16x9.png": {
+   "bytes": 1566644,
+   "w": 1920,
+   "h": 1080
+  },
+  "stills/frame-9x16.png": {
+   "bytes": 2508480,
+   "w": 1080,
+   "h": 1920
+  },
+  "pages/recorder-ru.png": {
+   "bytes": 1286364,
+   "w": 2880,
+   "h": 1800
+  },
+  "pages/recorder-countdown-ru.png": {
+   "bytes": 753016,
+   "w": 2880,
+   "h": 1800
+  },
+  "pages/editor-ru.png": {
+   "bytes": 2059698,
+   "w": 2880,
+   "h": 1800
+  },
+  "pages/export-ru.png": {
+   "bytes": 1069078,
+   "w": 2880,
+   "h": 1800
+  },
+  "pages/layout.json": {
+   "bytes": 2914
+  }
+ },
+ "notes": {
+  "stillsMoment": "before-raw / after-9x16 / build-0..4 = raw-session source t = 6.0 s; before-raw content rect (65,683,950x594) is pixel-aligned with the screen content of after-9x16 and build-1..4 (padding 0.06, chrome bar) for a clean slider reveal",
+  "looks": "after-9x16 & build-1..4: glint preset, padding 0.06, radius 0.026, shadow 0.6, macos-dark, webcam bubble = landing hero presenter avatar (Glint compositor, customPosition 0.79,0.62, size 0.24); watermark only on after-9x16. frame-16x9 / frame-9x16: aurora preset, source t = 9.6 s (Features grid), watermark on. glint-autozoom-9x16.mp4: aurora preset, macos-dark, shadow 0.6, watermark on, no webcam",
+  "pages": "1440x900 viewport @2x (2880x1800). layout.json boxes are CSS px; ×2 for image px",
+  "caveats": [
+   "raw-session.mp4 frames 0–12 (0–0.52 s) are blank white; the Glint export and editor project trim them",
+   "editor preview at playhead 3.0 s is inside the first 1.4x auto-zoom (zoomed-in preview)",
+   "countdown hint reads «Нажмите [Esc] , чтобы отменить» (Glint UI puts a gap before the comma) — crop to the numeral if shown large",
+   "the recorded landing in raw-session is the English UI; all Glint app screenshots are Russian"
+  ]
+ }
+}

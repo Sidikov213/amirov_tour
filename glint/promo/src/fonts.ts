@@ -43,7 +43,7 @@ export const loadFonts = (): Promise<void> => {
         unicodeRange: f.range,
       });
       await face.load();
-      document.fonts.add(face);
+      (document.fonts as unknown as { add: (f: FontFace) => void }).add(face);
     }),
   )
     .then(() => document.fonts.ready)
