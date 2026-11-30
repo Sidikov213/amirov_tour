@@ -72,7 +72,7 @@ const ZOOMS: ZoomSegment[] = [
 ];
 
 /** Frame shown for prefers-reduced-motion (everything visible, camera at rest). */
-export const STATIC_T = 6.6;
+const STATIC_T = 6.6;
 const FADE = 0.9;
 const MAX_DPR = 1.5;
 const FPS = 30;

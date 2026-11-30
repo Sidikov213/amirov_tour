@@ -142,13 +142,13 @@ export const S8Trust: React.FC = () => {
     { text: 'Всё', start: all - 3 },
     { text: '—', start: all + 1 },
     { text: 'прямо', start: L('прямо') - 3 },
-    { text: 'в', start: L('браузере') - 6, grad: true },
-    { text: 'браузере', start: L('браузере') - 3, dur: 28, grad: true },
+    // one gradient span (the gradient starts gold on «в»), animated as a unit; settles 15 f before the cut
+    { text: 'в браузере', start: L('браузере') - 9, dur: 20, grad: true },
   ];
 
   // outline trace: starts just before «всё», closes on «браузере»
   const T0 = all - 6;
-  const T1 = L('браузере') - 2;
+  const T1 = L('браузере') - 5; // closes on «в»; chrome + trace fade settle ≥15 f before the cut
   const p = interpolate(frame, [T0, T1], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.inOut(Easing.cubic) });
   const flash = frame < T1 + 2 ? ramp(frame, T1, 2, EASE.linear) : 1 - ramp(frame, T1 + 2, 6, EASE.out);
   const traceOp = 1 - ramp(frame, T1 + 6, 10, EASE.linear);

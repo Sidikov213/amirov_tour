@@ -12,8 +12,9 @@ import { Pause, Play } from 'lucide-react';
 import { tOr, useLocale, useT } from '../../../i18n';
 import { getPreset } from '../../../core/render/backgrounds';
 import { cx } from '../../kit';
-import { DEMO_PRESETS, DemoEngine, STATIC_T, type DemoCopy, type DemoFrameInfo } from './demo/engine';
+import { DEMO_PRESETS, DemoEngine, type DemoCopy, type DemoFrameInfo } from './demo/engine';
 import type { DemoTexts } from './demo/scene';
+import { timecode, zoomText } from './demo/timecode';
 
 const REDUCED_QUERY = '(prefers-reduced-motion: reduce)';
 /** The demo pauses after this long without any input on the page (resumes on the next one). */
@@ -74,18 +75,10 @@ export function buildDemoCopy(t: (k: string) => string): DemoCopy {
   return { app, chromeTitle: t('home.demo.chrome'), callouts: [t('home.demo.callout1'), t('home.demo.callout2')] };
 }
 
-const pad2 = (n: number): string => (n < 10 ? '0' : '') + n;
-
-/** SMPTE-style timecode HH:MM:SS:FF of a loop time at the engine's frame rate. */
-export function timecode(t: number, fps: number): string {
-  const total = Math.max(0, t);
-  const s = Math.floor(total);
-  const f = Math.min(fps - 1, Math.floor((total - s) * fps));
-  return `${pad2(Math.floor(s / 3600))}:${pad2(Math.floor(s / 60) % 60)}:${pad2(s % 60)}:${pad2(f)}`;
+/** Write a text node only when it changes (the bar updates up to 30 times a second). */
+function setText(el: HTMLElement | null, text: string): void {
+  if (el && el.textContent !== text) el.textContent = text;
 }
-
-/** "1.8×" (one decimal is what a person can read while it moves). */
-const zoomText = (z: number): string => `${(Math.round(z * 10) / 10).toFixed(1)}×`;
 
 export function HeroDemo() {
   const t = useT();
@@ -111,16 +104,12 @@ export function HeroDemo() {
     const canvas = canvasRef.current;
     if (!canvas) return;
     let lastFps = 30;
-    let lastZoomed: boolean | null = null;
     const onFrame = (info: DemoFrameInfo) => {
-      if (tcRef.current) tcRef.current.textContent = timecode(info.t, info.fps);
-      if (zoomRef.current) zoomRef.current.textContent = zoomText(info.zoom);
       const zoomed = info.zoom > 1.005;
-      if (zoomed !== lastZoomed && zoomLabelRef.current) {
-        lastZoomed = zoomed;
-        zoomLabelRef.current.textContent = zoomed ? labels.current.auto : labels.current.zoom;
-        zoomLabelRef.current.parentElement?.classList.toggle('is-active', zoomed);
-      }
+      setText(tcRef.current, timecode(info.t, info.fps));
+      setText(zoomRef.current, zoomText(info.zoom));
+      setText(zoomLabelRef.current, zoomed ? labels.current.auto : labels.current.zoom);
+      zoomLabelRef.current?.parentElement?.classList.toggle('is-active', zoomed);
       if (info.fps !== lastFps) {
         lastFps = info.fps;
         setFps(info.fps);
@@ -187,6 +176,13 @@ export function HeroDemo() {
   }, []);
 
   useEffect(() => engineRef.current?.setCopy(copy), [copy]);
+  // No engine (Canvas2D unavailable): the bar still shows a truthful resting state.
+  useEffect(() => {
+    if (!failed) return;
+    setText(tcRef.current, timecode(0, 30));
+    setText(zoomRef.current, zoomText(1));
+    setText(zoomLabelRef.current, labels.current.zoom);
+  }, [failed, locale]);
   useEffect(() => engineRef.current?.setPaused(paused), [paused]);
   useEffect(() => engineRef.current?.setReducedMotion(reduced), [reduced]);
 
@@ -213,11 +209,10 @@ export function HeroDemo() {
           <span className="home-monitor__dot" aria-hidden="true" />
           {state}
         </span>
-        <span className="home-monitor__tc" ref={tcRef} aria-hidden="true">
-          {timecode(reduced ? STATIC_T : 0, fps)}
-        </span>
+        {/* Written by the engine's frame callback only (React never renders these texts). */}
+        <span className="home-monitor__tc" ref={tcRef} aria-hidden="true" />
         <span className="home-monitor__zoom" aria-hidden="true">
-          <span ref={zoomLabelRef}>{t('home.demo.zoom')}</span> <span ref={zoomRef}>1.0×</span>
+          <span ref={zoomLabelRef} /> <span ref={zoomRef} />
         </span>
         <span className="home-monitor__spec">
           16:9 · {t('home.demo.fps', { fps })} · <span className="home-monitor__preset">{presetName}</span>

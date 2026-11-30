@@ -119,13 +119,13 @@
    ]
   },
   {
-   "start": 11.376,
+   "start": 11.12,
    "end": 15.68,
-   "text": "Авто-зум сам находит, где происходит действие, и плавно приближает камеру.",
+   "text": "Автозум сам находит, где происходит действие, и плавно приближает камеру.",
    "words": [
     {
-     "text": "Авто-зум",
-     "start": 11.376,
+     "text": "Автозум",
+     "start": 11.12,
      "end": 11.76
     },
     {
@@ -462,5 +462,6 @@
     }
    ]
   }
- ]
+ ],
+ "alignmentNotes": "«Автозум» start moved 11.376 → 11.12 s: the voice energy onset is at f333.5 (−71 → −22 dB), the scribe alignment was ~8 f late on this word. Spelling follows Glint's RU UI («Автозум»)."
 }

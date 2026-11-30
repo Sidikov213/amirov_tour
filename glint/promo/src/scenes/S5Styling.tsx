@@ -1,11 +1,14 @@
-// S5 · Styling (480–634) — word-synced build-up of real Glint compositor stills (all 1080×1920, same moment):
-// bare → background (on «фон») → window frame (on «рамка окна») → shadow (on «тень») → webcam bubble (on
-// «кружок с веб-камерой»). Each switch: 7 f cross-dissolve with a 1.02 scale pop that settles. Each feature
-// chip pops into a 2×2 stack at the top on its word (expo-out, overshoot ≤1.04). On «в один клик» the cursor
-// clicks the stack and the four chips converge into a single ✓ pill.
+// S5 · Styling (480–634) — word-synced build-up of real Glint compositor stills (all 1080×1920, same moment,
+// preset «mint» — not S2's «glint» nor S4/S7's «aurora»): on «Красивый» the bare full-width recording morphs
+// (scale, expo-out) into the inset window while Glint's background presets flick behind it (citrus → ocean →
+// berry) and settle on mint on «фон»; then window frame (on «рамка окна», the old frame slides down with the new
+// title bar), shadow (on «тень»), webcam bubble (on «кружок с веб-камерой») — short 4 f dissolves between
+// aligned stills plus a tiny whole-frame pulse. Each feature chip pops into a 2×2 stack at the top on its word
+// (expo-out, overshoot ≤1.04). On «в один клик» the cursor clicks the stack and the four chips converge into a
+// single ✓ pill, which settles ≥14 f before the cut.
 import React from 'react';
 import { AbsoluteFill, Img, staticFile, useCurrentFrame } from 'remotion';
-import { C, FONT, GLINT_GRADIENT } from '../theme';
+import { C, EXPO_OUT, FONT, GLINT_GRADIENT } from '../theme';
 import { EASE, Grain, alpha, bezier, mix, ramp } from '../lib/polish';
 import { Cursor, Ripple, pressAt } from '../components/Cursor';
 import { SHOTS } from '../timeline';
@@ -14,13 +17,22 @@ import { cue } from '../vo';
 const F0 = SHOTS.s5.from;
 const L = (w: string) => cue(w, F0) - F0;
 
-const DISSOLVE = 7;
-const BUILDS = [
-  { src: 'stills/build-0-bare.png', at: -100 },
-  { src: 'stills/build-1-bg.png', at: L('фон') - 3 },
-  { src: 'stills/build-2-chrome.png', at: L('рамка') - 3 },
-  { src: 'stills/build-3-shadow.png', at: L('тень') - 3 },
-  { src: 'stills/build-4-webcam.png', at: L('кружок') - 3 },
+// bare recording → inset window (build-1-bg window: x 65–1015, y 664–1256; bare content: x 0–1080, y 622–1297;
+// both centred on 540,960 → a pure scale)
+const MORPH = L('красивый');
+const MORPH_DUR = 10;
+const BARE = { y: 622, h: 675 };
+const BARE_SCALE = 950 / 1080;
+
+type Layer = { src: string; at: number; fade: number; shiftPrev?: number; pulse?: boolean };
+const LAYERS: Layer[] = [
+  { src: 'stills/build-1-flick-citrus.png', at: MORPH, fade: 6 },
+  { src: 'stills/build-1-flick-ocean.png', at: MORPH + 5, fade: 2 },
+  { src: 'stills/build-1-flick-berry.png', at: MORPH + 9, fade: 2 },
+  { src: 'stills/build-1-bg.png', at: L('фон') - 2, fade: 3, pulse: true },
+  { src: 'stills/build-2-chrome.png', at: L('рамка') - 3, fade: 4, shiftPrev: 18, pulse: true }, // title bar pushes content 18 px down
+  { src: 'stills/build-3-shadow.png', at: L('тень') - 3, fade: 4, pulse: true },
+  { src: 'stills/build-4-webcam.png', at: L('кружок') - 3, fade: 4, pulse: true },
 ];
 
 const CHIPS = [
@@ -37,7 +49,7 @@ const SLOT = [
   { x: 540 + 170, y: 362 },
 ];
 const MERGE_C = { x: 540, y: 306 };
-const CLICK = L('один') + 7; // between «один» and «клик»
+const CLICK = L('один') + 3; // on «один» — the ✓ pill has settled by ~MERGE+11, ≥14 f before the cut
 const MERGE = CLICK + 1;
 const POP = bezier(0.34, 1.26, 0.64, 1); // gentle overshoot (≤ ~1.04 at this travel)
 
@@ -62,24 +74,36 @@ const Chip: React.FC<{ label: string; icon: string; style?: React.CSSProperties 
 export const S5Styling: React.FC = () => {
   const frame = useCurrentFrame();
 
-  // which builds are visible: the current one dissolving in over the previous
-  let cur = 0;
-  BUILDS.forEach((b, i) => {
+  // which still is on top: the current one dissolving in over the previous (aligned stills)
+  let cur = -1;
+  LAYERS.forEach((b, i) => {
     if (frame >= b.at) cur = i;
   });
-  const prev = Math.max(0, cur - 1);
-  const t = ramp(frame, BUILDS[cur].at, DISSOLVE, EASE.out);
-  const popScale = (i: number) => mix(1.02, 1, ramp(frame, BUILDS[i].at, DISSOLVE + 6, EASE.snappy));
+  const t = cur >= 0 ? ramp(frame, LAYERS[cur].at, LAYERS[cur].fade, EASE.out) : 0;
+  // both layers ride together: the old frame slides down as the new title bar arrives, the new content starts
+  // where the old content is — the window content stays registered through the dissolve (no double image)
+  const shiftPrev = cur >= 0 ? (LAYERS[cur].shiftPrev ?? 0) * t : 0;
+  const shiftNew = cur >= 0 ? -(LAYERS[cur].shiftPrev ?? 0) * (1 - t) : 0;
+  let pulse = 0;
+  LAYERS.forEach((b) => {
+    if (b.pulse && frame >= b.at) pulse = Math.max(pulse, 1 - ramp(frame, b.at, 12, EASE.out));
+  });
+  const groupScale = 1 + 0.012 * pulse;
+
+  // bare → window morph
+  const morph = ramp(frame, MORPH, MORPH_DUR, EXPO_OUT);
+  const bareScale = mix(1, BARE_SCALE, morph);
+  const bareOp = 1 - ramp(frame, MORPH + MORPH_DUR, 3, EASE.linear);
 
   // merge on the click
-  const m = ramp(frame, MERGE, 9, bezier(0.55, 0, 0.2, 1));
-  const pill = ramp(frame, MERGE + 6, 12, POP);
+  const m = ramp(frame, MERGE, 6, bezier(0.55, 0, 0.2, 1));
+  const pill = ramp(frame, MERGE + 3, 8, POP);
 
   // cursor travels in from the lower right and clicks the stack
   const u = ramp(frame, CLICK - 18, 16, EASE.swift);
   const cx = mix(930, MERGE_C.x, u) - Math.sin(Math.PI * u) * 60;
   const cy = mix(1060, MERGE_C.y, u);
-  const curOp = ramp(frame, CLICK - 18, 5, EASE.out) * (1 - ramp(frame, CLICK + 10, 8, EASE.out));
+  const curOp = ramp(frame, CLICK - 18, 5, EASE.out) * (1 - ramp(frame, CLICK + 4, 6, EASE.out));
 
   return (
     <AbsoluteFill style={{ background: '#000', overflow: 'hidden' }}>
@@ -92,13 +116,27 @@ export const S5Styling: React.FC = () => {
           </linearGradient>
         </defs>
       </svg>
-      {cur > 0 && (
-        <AbsoluteFill style={{ transform: `scale(${popScale(prev).toFixed(5)})` }}>
-          <Img src={staticFile(BUILDS[prev].src)} style={{ width: 1080, height: 1920 }} />
-        </AbsoluteFill>
-      )}
-      <AbsoluteFill style={{ opacity: cur === 0 ? 1 : t, transform: `scale(${popScale(cur).toFixed(5)})` }}>
-        <Img src={staticFile(BUILDS[cur].src)} style={{ width: 1080, height: 1920 }} />
+      <AbsoluteFill style={{ transform: `scale(${groupScale.toFixed(5)})` }}>
+        {cur > 0 && t < 1 && (
+          <AbsoluteFill style={{ transform: `translateY(${shiftPrev.toFixed(2)}px)` }}>
+            <Img src={staticFile(LAYERS[cur - 1].src)} style={{ width: 1080, height: 1920 }} />
+          </AbsoluteFill>
+        )}
+        {cur >= 0 && (
+          <AbsoluteFill style={{ opacity: t, transform: shiftNew ? `translateY(${shiftNew.toFixed(2)}px)` : undefined }}>
+            <Img src={staticFile(LAYERS[cur].src)} style={{ width: 1080, height: 1920 }} />
+          </AbsoluteFill>
+        )}
+        {bareOp > 0.001 && (
+          <div
+            style={{
+              position: 'absolute', left: 0, top: BARE.y, width: 1080, height: BARE.h, overflow: 'hidden', opacity: bareOp,
+              transform: `scale(${bareScale.toFixed(5)})`, transformOrigin: `540px ${960 - BARE.y}px`,
+            }}
+          >
+            <Img src={staticFile('stills/build-0-bare.png')} style={{ position: 'absolute', left: 0, top: -BARE.y, width: 1080, height: 1920 }} />
+          </div>
+        )}
       </AbsoluteFill>
 
       {/* chip stack */}
@@ -116,7 +154,7 @@ export const S5Styling: React.FC = () => {
             style={{
               left: x, top: y + (1 - into) * 22,
               transform: `translate(-50%, -50%) scale(${(mix(0.82, 1, p) * mix(1, 0.7, m)).toFixed(4)})`,
-              opacity: into * (1 - ramp(frame, MERGE + 3, 6, EASE.linear)),
+              opacity: into * (1 - ramp(frame, MERGE + 2, 4, EASE.linear)),
               filter: into < 0.999 ? `blur(${((1 - into) * 6).toFixed(2)}px)` : undefined,
             }}
           />
@@ -134,13 +172,13 @@ export const S5Styling: React.FC = () => {
         >
           <svg width={50} height={50} viewBox="0 0 24 24" fill="none" stroke="#160B06" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round">
             <circle cx="12" cy="12" r="9.5" />
-            <path d="M7.5 12.3l3 3 6-6.3" pathLength={1} strokeDasharray="1" strokeDashoffset={1 - ramp(frame, MERGE + 10, 10, EASE.out)} />
+            <path d="M7.5 12.3l3 3 6-6.3" pathLength={1} strokeDasharray="1" strokeDashoffset={1 - ramp(frame, MERGE + 5, 6, EASE.out)} />
           </svg>
           В один клик
         </div>
       )}
 
-      <Ripple x={cx + 4} y={cy + 4} progress={(frame - CLICK) / 18} size={120} />
+      <Ripple x={cx + 4} y={cy + 4} progress={(frame - CLICK) / 12} size={120} />
       {curOp > 0.001 && <Cursor x={cx} y={cy} press={pressAt(frame, CLICK)} size={50} opacity={curOp} />}
       <Grain opacity={0.035} />
     </AbsoluteFill>

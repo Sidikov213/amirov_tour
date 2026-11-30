@@ -4,14 +4,14 @@ import React from 'react';
 import { useCurrentFrame } from 'remotion';
 import { C, CAPTION_Y, FONT, gradientText } from '../theme';
 import { EASE, ramp } from '../lib/polish';
-import { CAPTION_WINDOW } from '../timeline';
+import { CAPTION_WINDOW, SHOT_LIST } from '../timeline';
 import { SENTENCES, VoWord } from '../vo';
 
 // Chunk sizes per sentence (sentence index → word counts). Sentences 0, 7, 8 are type-on-screen shots.
 const CHUNKING: Record<number, number[]> = {
   1: [2, 2, 3, 2], // Glint превращает | обычную запись | в видео, которое | хочется досмотреть.
   2: [2, 3], // Нажимаете «Записать» | и просто работаете.
-  3: [3, 3, 2, 2], // Авто-зум сам находит, | где происходит действие, | и плавно | приближает камеру.
+  3: [3, 3, 2, 2], // Автозум сам находит, | где происходит действие, | и плавно | приближает камеру.
   4: [2, 3, 4, 3], // Красивый фон, | рамка окна, тень | и кружок с веб-камерой | в один клик.
   5: [2, 3, 2], // Обрезаете лишнее, | ускоряете скучные моменты, | добавляете подписи.
   6: [3, 4, 2, 4], // Экспорт в MP4 | или GIF до 4K | и вертикально, | для Reels и TikTok.
@@ -39,13 +39,22 @@ const buildChunks = (): Chunk[] => {
     const next = raw[i + 1];
     const lastEnd = words[words.length - 1].fEnd;
     const to = next ? Math.min(next[0].f - LEAD, lastEnd + LINGER) : lastEnd + LINGER;
-    return { words, from: Math.max(CAPTION_WINDOW.from, from), to: Math.min(CAPTION_WINDOW.to, Math.max(to, lastEnd)) };
+    const f0 = Math.max(CAPTION_WINDOW.from, from);
+    // never spill across a cut: a chunk ends with the shot it starts in
+    const shot = shotAt(words[0].f);
+    const shotEnd = shot.from + shot.dur;
+    return { words, from: f0, to: Math.min(CAPTION_WINDOW.to, shotEnd, Math.max(to, lastEnd)) };
   });
 };
 
+const shotAt = (f: number) => SHOT_LIST.find((s) => f >= s.from && f < s.from + s.dur) ?? SHOT_LIST[SHOT_LIST.length - 1];
+// Shots whose picture is dark UI (frozen/zoomed cards, the editor): the pill needs more body to separate.
+const DENSE_PILL = new Set(['s4', 's6']);
+
 export const CHUNKS = buildChunks();
 
-const display = (t: string) => t.replace(/[.,:;!?]+$/u, '');
+// Reels style: no full stop at the end of a chunk, but commas inside a chunk stay («в видео, которое»).
+const display = (t: string, last: boolean) => (last ? t.replace(/[.,:;!?]+$/u, '') : t.replace(/[.:;!?]+$/u, ''));
 
 export const Captions: React.FC = () => {
   const frame = useCurrentFrame();
@@ -78,7 +87,7 @@ export const Captions: React.FC = () => {
         maxWidth: 960,
         padding: '16px 30px 20px',
         borderRadius: 30,
-        background: 'rgba(10,10,15,0.66)',
+        background: DENSE_PILL.has(shotAt(chunk.words[0].f).key) ? 'rgba(10,10,15,0.86)' : 'rgba(10,10,15,0.66)',
         backdropFilter: 'blur(18px) saturate(1.2)',
         WebkitBackdropFilter: 'blur(18px) saturate(1.2)',
         boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.08), 0 18px 40px -16px rgba(0,0,0,0.55)',
@@ -110,7 +119,7 @@ export const Captions: React.FC = () => {
               ...(on ? gradientText() : null),
             }}
           >
-            {display(w.text)}
+            {display(w.text, i === chunk.words.length - 1)}
           </span>
         );
       })}

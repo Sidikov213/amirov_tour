@@ -1,7 +1,7 @@
 // S6 · Editing (634–770) — camera/cursor-flyover over the real editor (PageCam) + ui-entrance/draw-svg-trace.
 // Wide (editor fitted to width) → the camera flies along the timeline to three stations, one per spoken verb:
-// «Обрезаете» → the cut between clip 1 and 2; «ускоряете» → the «2×» badge on clip 2; «подписи» → the text
-// track block «Смотрите сюда». Card rules kept: cursor leads (starts 2 f earlier, arrives ~6 f before the
+// «Обрезаете» → the real «Разрезать» (split) tool in the timeline toolbar; «ускоряете» → the «2×» badge on
+// clip 2 (a real ~700 px camera move away); «подписи» → the text track block «Смотрите сюда». Card rules kept: cursor leads (starts 2 f earlier, arrives ~6 f before the
 // camera settles, light arc), camera uses bezier(.55,0,.18,1) with an ~8 % hop between stations and speed blur
 // (amount .09, ≤8 px). At each station a hand-drawn loop (pen head, in-out, closing flash) is traced around the
 // target in the glint gradient, in page space so it rides with the camera.
@@ -21,7 +21,8 @@ const ED = layout['editor-ru.png'];
 const ANCHOR = { x: 540, y: 990 };
 
 // targets (CSS px)
-const CUT = { x: ED.cutX, y: ED.firstClip.y + ED.firstClip.h / 2 };
+const SPLIT = { x: ED.splitTool.x + ED.splitTool.w / 2, y: ED.splitTool.y + ED.splitTool.h / 2 };
+const EDITOR_EDGE = '#111118'; // the editor's own left-column colour (surface 1): continues the page past x = 0
 const SPEED = { x: ED.speedBadge2x.x + ED.speedBadge2x.w / 2, y: ED.speedBadge2x.y + ED.speedBadge2x.h / 2 };
 const TEXT = { x: ED.textTrackBlock.x + ED.textTrackBlock.w / 2, y: ED.textTrackBlock.y + ED.textTrackBlock.h / 2 };
 
@@ -30,7 +31,7 @@ const FLIGHT = 16;
 // stations: camera arrives ~2 f before the verb is spoken
 const STATIONS = [
   { cam: { cx: 720, cy: 470, zoom: 0.75 }, at: 0 },
-  { cam: { cx: CUT.x, cy: 770, zoom: 2.3 }, at: FLIGHT }, // wide at f0, lands on the cut during «Обрезаете лишнее»
+  { cam: { cx: SPLIT.x + 150, cy: 760, zoom: 2.1 }, at: FLIGHT }, // wide at f0, lands on «Разрезать» during «Обрезаете лишнее»
   { cam: { cx: SPEED.x + 24, cy: 770, zoom: 2.75 }, at: L('ускоряете') - 2 },
   { cam: { cx: TEXT.x + 10, cy: 800, zoom: 2.15 }, at: L('добавляете') + 4 },
 ];
@@ -53,7 +54,7 @@ const camAt = (f: number): Cam => {
 // cursor (page space): leads the camera — leaves 2 f earlier on a 16 f swift arc
 const CUR_TARGETS = [
   { x: 560, y: 520 },
-  { x: CUT.x + 12, y: CUT.y + 34 },
+  { x: SPLIT.x + 30, y: SPLIT.y + 16 },
   { x: SPEED.x + 24, y: SPEED.y + 22 },
   { x: TEXT.x + 120, y: TEXT.y + 6 },
 ];
@@ -91,7 +92,7 @@ const loopPath = (cx: number, cy: number, rx: number, ry: number, seed: number) 
 };
 
 const LOOPS = [
-  { d: loopPath(CUT.x - 2, CUT.y - 12, 19, 44, 1), at: FLIGHT - 4 },
+  { d: loopPath(SPLIT.x + 2, SPLIT.y, 66, 24, 1), at: FLIGHT - 4 },
   { d: loopPath(SPEED.x + 1, SPEED.y, 30, 22, 2), at: L('ускоряете') + 1 },
   { d: loopPath(TEXT.x, TEXT.y, 214, 30, 3), at: L('подписи') - 6 },
 ];
@@ -139,7 +140,10 @@ export const S6Editing: React.FC = () => {
     <AbsoluteFill style={{ background: C.bg, overflow: 'hidden' }}>
       <SpeedBlur vx={a.x - b.x} vy={a.y - b.y} amount={0.09} max={8}>
         <PageLayer src="pages/editor-ru.png" pageW={1440} pageH={900} cam={cam} anchor={ANCHOR}>
-          <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 50, background: `linear-gradient(${C.bg}, ${alpha(C.bg, 0)})` }} />
+          {/* the editor continues past its left edge (the split tool sits at x 8) — hairlines fade into it */}
+          <div style={{ position: 'absolute', left: -600, top: 0, width: 600, height: 900, background: EDITOR_EDGE }} />
+          <div style={{ position: 'absolute', left: 0, top: 0, width: 6, height: 900, background: `linear-gradient(90deg, ${EDITOR_EDGE}, ${alpha(EDITOR_EDGE, 0)})` }} />
+          <div style={{ position: 'absolute', left: -600, right: 0, top: 0, height: 50, background: `linear-gradient(${C.bg}, ${alpha(C.bg, 0)})` }} />
           <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 30, background: `linear-gradient(${alpha(C.bg, 0)}, ${C.bg})` }} />
           {LOOPS.map((l, i) => (
             <Loop key={i} d={l.d} at={l.at} until={LOOPS[i + 1]?.at ?? 1e9} frame={frame} zoom={cam.zoom} id={`s6-${i}`} />

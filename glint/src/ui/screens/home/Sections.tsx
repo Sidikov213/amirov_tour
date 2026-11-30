@@ -1,14 +1,19 @@
 /**
  * Landing sections below the hero: how it works (a real 01/02/03 sequence with real screenshots), what it
  * does (a plain two-column list with small real crops), a draggable before/after of one exported frame,
- * an honest comparison table, FAQ and footer. Images live in public/landing/ and are captured from the
- * real app (see the capture notes in the report that produced them); nothing here is an illustration.
+ * an honest comparison table, FAQ and footer.
+ *
+ * Images live in public/landing/ (`name.webp` English UI, `name.ru.webp` Russian UI). They are crops of
+ * the real app driven by Playwright: the hero demo's fictional app recorded into a real WebM, opened in
+ * the editor (real auto-zoom), the inspector, export dialog and recorder, plus one frame rendered by the
+ * real compositor for the before/after. Nothing here is an illustration.
  */
 import { memo, useState, type CSSProperties } from 'react';
-import { useT } from '../../../i18n';
+import { tOr, useLocale, useT, type Locale } from '../../../i18n';
 
-/** Public asset URL (the build uses a relative base, so this works from any sub-path). */
-const asset = (file: string): string => `${import.meta.env.BASE_URL}landing/${file}`;
+/** Public asset URL in the visitor's UI language (relative base: works from any sub-path). */
+const asset = (file: string, locale: Locale): string =>
+  `${import.meta.env.BASE_URL}landing/${locale === 'ru' ? file.replace(/\.webp$/, '.ru.webp') : file}`;
 
 interface Shot {
   file: string;
@@ -36,13 +41,14 @@ function SectionHead({ id, title, sub }: { id: string; title: string; sub?: stri
 // ---------------------------------------------------------------------------
 
 const STEPS: Array<{ n: string; key: string; shot: Shot }> = [
-  { n: '01', key: 'step1', shot: { file: 'step-record.webp', w: 800, h: 560 } },
-  { n: '02', key: 'step2', shot: { file: 'step-edit.webp', w: 800, h: 560 } },
-  { n: '03', key: 'step3', shot: { file: 'step-export.webp', w: 800, h: 560 } },
+  { n: '01', key: 'step1', shot: { file: 'step-record.webp', w: 800, h: 500 } },
+  { n: '02', key: 'step2', shot: { file: 'step-edit.webp', w: 800, h: 500 } },
+  { n: '03', key: 'step3', shot: { file: 'step-export.webp', w: 800, h: 500 } },
 ];
 
 export const HowItWorks = memo(function HowItWorks() {
   const t = useT();
+  const [locale] = useLocale();
   return (
     <section id="how" className="home-section" aria-labelledby="home-how-title">
       <SectionHead id="home-how-title" title={t('home.how.title')} sub={t('home.how.sub')} />
@@ -53,7 +59,7 @@ export const HowItWorks = memo(function HowItWorks() {
               {s.n}
             </span>
             <figure className="home-step__shot">
-              <img src={asset(s.shot.file)} width={s.shot.w} height={s.shot.h} alt="" loading="lazy" decoding="async" />
+              <img src={asset(s.shot.file, locale)} width={s.shot.w} height={s.shot.h} alt="" loading="lazy" decoding="async" />
               <figcaption className="home-step__meta">{t(`home.how.${s.key}.meta`)}</figcaption>
             </figure>
             <h3 className="home-step__title">{t(`home.how.${s.key}.title`)}</h3>
@@ -70,18 +76,19 @@ export const HowItWorks = memo(function HowItWorks() {
 // ---------------------------------------------------------------------------
 
 const FEATURES: Array<{ key: string; shot?: Shot }> = [
-  { key: 'zoom', shot: { file: 'f-zoom.webp', w: 480, h: 300 } },
-  { key: 'bg', shot: { file: 'f-background.webp', w: 480, h: 300 } },
-  { key: 'cam', shot: { file: 'f-camera.webp', w: 480, h: 300 } },
-  { key: 'trim', shot: { file: 'f-trim.webp', w: 480, h: 300 } },
-  { key: 'text', shot: { file: 'f-text.webp', w: 480, h: 300 } },
-  { key: 'export', shot: { file: 'f-export.webp', w: 480, h: 300 } },
-  { key: 'shot', shot: { file: 'f-screenshot.webp', w: 480, h: 300 } },
+  { key: 'zoom', shot: { file: 'f-zoom.webp', w: 400, h: 250 } },
+  { key: 'bg', shot: { file: 'f-background.webp', w: 400, h: 250 } },
+  { key: 'cam', shot: { file: 'f-camera.webp', w: 400, h: 250 } },
+  { key: 'trim', shot: { file: 'f-trim.webp', w: 400, h: 250 } },
+  { key: 'text', shot: { file: 'f-text.webp', w: 400, h: 250 } },
+  { key: 'export', shot: { file: 'f-export.webp', w: 400, h: 250 } },
+  { key: 'shot', shot: { file: 'f-screenshot.webp', w: 400, h: 250 } },
   { key: 'private' },
 ];
 
 export const Features = memo(function Features() {
   const t = useT();
+  const [locale] = useLocale();
   return (
     <section id="features" className="home-section" aria-labelledby="home-features-title">
       <SectionHead id="home-features-title" title={t('home.features.title')} sub={t('home.features.sub')} />
@@ -90,7 +97,7 @@ export const Features = memo(function Features() {
           <li key={f.key} className="home-fitem">
             <div className="home-fitem__media">
               {f.shot ? (
-                <img src={asset(f.shot.file)} width={f.shot.w} height={f.shot.h} alt="" loading="lazy" decoding="async" />
+                <img src={asset(f.shot.file, locale)} width={f.shot.w} height={f.shot.h} alt="" loading="lazy" decoding="async" />
               ) : (
                 <span className="home-fitem__figure">{t(`home.features.${f.key}.figure`)}</span>
               )}
@@ -110,8 +117,8 @@ export const Features = memo(function Features() {
 // Before / after (a real <input type="range"> drives the split: keyboard, touch and screen readers work)
 // ---------------------------------------------------------------------------
 
-/** The zoom applied in ba-glint.webp (kept in sync with the capture). */
-const BA_ZOOM = '1.5';
+/** Background preset used for ba-glint.webp (kept in sync with the capture; default frame, no zoom). */
+const BA_PRESET = { id: 'slate', name: 'Slate' };
 const BA: { raw: Shot; glint: Shot } = {
   raw: { file: 'ba-raw.webp', w: 1600, h: 1000 },
   glint: { file: 'ba-glint.webp', w: 1600, h: 1000 },
@@ -119,15 +126,17 @@ const BA: { raw: Shot; glint: Shot } = {
 
 export const BeforeAfter = memo(function BeforeAfter() {
   const t = useT();
+  const [locale] = useLocale();
   const [pos, setPos] = useState(50);
+  const bg = tOr(`inspector.bg.preset.${BA_PRESET.id}`, BA_PRESET.name);
   return (
     <section className="home-section" aria-labelledby="home-ba-title">
-      <SectionHead id="home-ba-title" title={t('home.ba.title')} sub={t('home.ba.sub')} />
+      <SectionHead id="home-ba-title" title={t('home.ba.title')} sub={t('home.ba.sub', { bg })} />
       <figure className="home-ba">
         <div className="home-ba__stage" style={{ '--pos': `${pos}%` } as CSSProperties}>
-          <img className="home-ba__img" src={asset(BA.glint.file)} width={BA.glint.w} height={BA.glint.h} alt={t('home.ba.glint')} loading="lazy" decoding="async" draggable={false} />
+          <img className="home-ba__img" src={asset(BA.glint.file, locale)} width={BA.glint.w} height={BA.glint.h} alt={t('home.ba.glint')} loading="lazy" decoding="async" draggable={false} />
           <div className="home-ba__before">
-            <img className="home-ba__img" src={asset(BA.raw.file)} width={BA.raw.w} height={BA.raw.h} alt={t('home.ba.raw')} loading="lazy" decoding="async" draggable={false} />
+            <img className="home-ba__img" src={asset(BA.raw.file, locale)} width={BA.raw.w} height={BA.raw.h} alt={t('home.ba.raw')} loading="lazy" decoding="async" draggable={false} />
           </div>
           <span className="home-ba__tag home-ba__tag--raw" aria-hidden="true">
             {t('home.ba.raw')}
@@ -155,7 +164,7 @@ export const BeforeAfter = memo(function BeforeAfter() {
             <b>{t('home.ba.raw')}</b> {t('home.ba.rawMeta')}
           </span>
           <span>
-            <b>{t('home.ba.glint')}</b> {t('home.ba.glintMeta', { zoom: BA_ZOOM })}
+            <b>{t('home.ba.glint')}</b> {t('home.ba.glintMeta', { bg })}
           </span>
         </figcaption>
       </figure>
@@ -219,7 +228,7 @@ const FAQ_COUNT = 7;
 export const Faq = memo(function Faq() {
   const t = useT();
   return (
-    <section id="faq" className="home-section home-faq" aria-labelledby="home-faq-title">
+    <section id="faq" className="home-faq" aria-labelledby="home-faq-title">
       <SectionHead id="home-faq-title" title={t('home.faq.title')} />
       <ul className="home-faq__list">
         {Array.from({ length: FAQ_COUNT }, (_, k) => k + 1).map((i) => (

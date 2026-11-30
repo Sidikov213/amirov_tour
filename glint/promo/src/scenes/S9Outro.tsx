@@ -25,8 +25,8 @@ const COLLAPSE: [number, number] = [0, 10]; // scale 5.4 → 1
 const BRAKE: [number, number] = [8, 16]; // +6 % sin brake
 const SWAP: [number, number] = [7, 13]; // glow-star → app mark
 const WAVE: [number, number] = [10, 26];
-const SHIFT: [number, number] = [12, 23];
-const LETTER0 = 14;
+const SHIFT: [number, number] = [8, 18];
+const LETTER0 = 17; // letters start as the shift ends (card ratio 0.46 vs 0.34–0.47), so no letter ever sits under the tile
 const LETTER_STAGGER = 2.2;
 const LETTER_DUR = 10;
 const SHEEN: [number, number] = [22, 42];
@@ -162,19 +162,14 @@ export const S9Outro: React.FC = () => {
         {wave > 0 && wave < 1 && (
           <div
             style={{
-              position: 'absolute', left: 540 - mix(100, 330, wave), top: CY - mix(100, 330, wave),
+              position: 'absolute', left: 540 + shift - mix(100, 330, wave), top: CY - mix(100, 330, wave), // rides with the mark
               width: mix(200, 660, wave), height: mix(200, 660, wave), borderRadius: '50%', boxSizing: 'border-box',
               border: `${mix(3, 0.8, wave).toFixed(2)}px solid rgba(255,226,200,${(0.5 * (1 - wave)).toFixed(3)})`,
               boxShadow: `0 0 ${mix(10, 30, wave).toFixed(1)}px rgba(255,122,89,${(0.35 * (1 - wave)).toFixed(3)})`,
             }}
           />
         )}
-        {/* scale ghosts only during the fastest frames (motion-blur stand-in) */}
-        {trail > 0.03 && mark(scaleAt(f - 1.4), spinAt(f - 1.4), 0.14 * trail, 'gh2', true)}
-        {trail > 0.03 && mark(scaleAt(f - 0.7), spinAt(f - 0.7), 0.26 * trail, 'gh1', true)}
-        {mark(s, spin, 1, 'main')}
-
-        {/* wordmark */}
+        {/* wordmark — drawn under the mark, so the opaque tile covers any letter still behind it */}
         <div
           style={{
             position: 'absolute', left: WORD_LEFT, top: CY, transform: 'translateY(-50%)', display: 'flex',
@@ -196,6 +191,11 @@ export const S9Outro: React.FC = () => {
             );
           })}
         </div>
+
+        {/* scale ghosts only during the fastest frames (motion-blur stand-in) */}
+        {trail > 0.03 && mark(scaleAt(f - 1.4), spinAt(f - 1.4), 0.14 * trail, 'gh2', true)}
+        {trail > 0.03 && mark(scaleAt(f - 0.7), spinAt(f - 0.7), 0.26 * trail, 'gh1', true)}
+        {mark(s, spin, 1, 'main')}
 
         {/* tagline */}
         <div

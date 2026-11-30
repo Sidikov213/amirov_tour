@@ -148,7 +148,7 @@ const messages: Messages = {
     'home.features.zoom.title': 'Auto-zoom',
     'home.features.zoom.body': 'Glint finds clicks and typing in the recording and zooms in on them. Each zoom is a segment you can move, resize or delete.',
     'home.features.bg.title': 'Background and frame',
-    'home.features.bg.body': 'Quiet presets, solid colours or your own image, with adjustable padding, corner radius and shadow.',
+    'home.features.bg.body': 'Quiet presets, solid colors or your own image, with adjustable padding, corner radius and shadow.',
     'home.features.cam.title': 'Camera bubble',
     'home.features.cam.body': 'Your webcam in a circle or a rounded square. Drag it anywhere; it gets smaller while the view is zoomed in.',
     'home.features.trim.title': 'Trim, cut and speed',
@@ -165,12 +165,12 @@ const messages: Messages = {
 
     // Before / after
     'home.ba.title': 'Before and after',
-    'home.ba.sub': 'One frame from the same recording. Left: what the browser captured. Right: what Glint exports with the default settings and one auto-zoom. Drag the divider.',
+    'home.ba.sub': 'One frame of the same recording. On the left, what the browser captured. On the right, what Glint exports with the {bg} background and the default frame. Drag the divider.',
     'home.ba.raw': 'Raw recording',
     'home.ba.glint': 'Glint export',
     'home.ba.slider': 'Divider position: raw recording on the left, Glint export on the right',
     'home.ba.rawMeta': '1920 × 1200 · screen capture, no edits',
-    'home.ba.glintMeta': '1920 × 1200 · Studio background · zoom {zoom}×',
+    'home.ba.glintMeta': '1920 × 1200 · {bg} background · default frame',
 
     // Comparison
     'home.compare.title': 'Compared with the usual options',
@@ -182,7 +182,7 @@ const messages: Messages = {
     'home.compare.cloud': 'Cloud recorder',
     'home.compare.price': 'Price',
     'home.compare.price.glint': '$0',
-    'home.compare.price.desktop': 'Licence or subscription',
+    'home.compare.price.desktop': 'License or subscription',
     'home.compare.price.cloud': 'Free tier, then monthly',
     'home.compare.install': 'Install',
     'home.compare.install.glint': 'None, opens in a tab',
@@ -190,7 +190,7 @@ const messages: Messages = {
     'home.compare.install.cloud': 'Extension or app',
     'home.compare.account': 'Account',
     'home.compare.account.glint': 'Not needed',
-    'home.compare.account.desktop': 'Licence key',
+    'home.compare.account.desktop': 'License key',
     'home.compare.account.cloud': 'Required',
     'home.compare.upload': 'Uploaded to a server',
     'home.compare.upload.glint': '0 MB',
@@ -392,12 +392,12 @@ const messages: Messages = {
 
     // Before / after
     'home.ba.title': 'До и после',
-    'home.ba.sub': 'Один кадр одной и той же записи. Слева то, что записал браузер. Справа то, что экспортирует Glint с настройками по умолчанию и одним автозумом. Потяните разделитель.',
+    'home.ba.sub': 'Один кадр одной и той же записи. Слева то, что записал браузер, справа то, что экспортирует Glint с фоном «{bg}» и рамкой по умолчанию. Потяните разделитель.',
     'home.ba.raw': 'Исходная запись',
     'home.ba.glint': 'Экспорт Glint',
     'home.ba.slider': 'Положение разделителя: слева исходная запись, справа экспорт Glint',
     'home.ba.rawMeta': '1920 × 1200 · запись экрана без правок',
-    'home.ba.glintMeta': '1920 × 1200 · фон «Студия» · зум {zoom}×',
+    'home.ba.glintMeta': '1920 × 1200 · фон «{bg}» · рамка по умолчанию',
 
     // Comparison
     'home.compare.title': 'Сравнение с привычными вариантами',

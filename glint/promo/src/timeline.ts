@@ -5,8 +5,8 @@ export const TOTAL = 1275;
 export const SHOTS = {
   s1: { from: 0, dur: 96, name: 'S1 Hook' },
   s2: { from: 96, dur: 136, name: 'S2 Before/After' },
-  s3: { from: 232, dur: 102, name: 'S3 Record' },
-  s4: { from: 334, dur: 146, name: 'S4 Auto-zoom' },
+  s3: { from: 232, dur: 97, name: 'S3 Record' },
+  s4: { from: 329, dur: 151, name: 'S4 Auto-zoom' },
   s5: { from: 480, dur: 154, name: 'S5 Styling' },
   s6: { from: 634, dur: 136, name: 'S6 Editing' },
   s7: { from: 770, dur: 165, name: 'S7 Export' },

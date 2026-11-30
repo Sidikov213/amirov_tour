@@ -121,7 +121,7 @@ export function SetupView({ rec, options, onChange, busy, onStart }: SetupProps)
             <span>
               {[
                 t('recorder.fps', { n: options.frameRate }),
-                options.quality === 'high' ? t('recorder.qualityHigh') : t('recorder.qualityStandard'),
+                t('recorder.meta.quality', { q: (options.quality === 'high' ? t('recorder.qualityHigh') : t('recorder.qualityStandard')).toLowerCase() }),
                 options.mic ? t('recorder.meta.micOn') : t('recorder.meta.micOff'),
                 options.webcam ? t('recorder.meta.camOn') : t('recorder.meta.camOff'),
                 ...(options.systemAudio ? [t('recorder.systemAudio')] : []),
@@ -228,7 +228,7 @@ export function SetupView({ rec, options, onChange, busy, onStart }: SetupProps)
           </div>
 
           <div className="rec-start">
-            <button type="button" className="rec-rec" onClick={onStart} disabled={busy} aria-busy={busy || undefined}>
+            <button type="button" className="rec-rec rec-start__btn" onClick={onStart} disabled={busy} aria-busy={busy || undefined}>
               <span className="rec-rec__disc" aria-hidden="true" />
               <span className="rec-rec__text">
                 <span className="rec-rec__label">{busy ? t('recorder.starting') : t('recorder.start')}</span>

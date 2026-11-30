@@ -27,7 +27,7 @@ export const bgmVolume = (f: number) =>
 export const OUTPUT_OFFSET = 1.28; // measured: 2032–2064 samples on 5 pins (scripts/measure-offset.py)
 
 // Where each synthesized file's audible peak sits, in frames from its start (measured from the wav).
-const PEAK = { click: 0, whoosh: 13, chime: 1 } as const;
+const PEAK = { click: 0, whoosh: 13, chime: 4 } as const; // chime: arpeggio (0/45/90/135 ms) peaks at 4.4 f
 type Sfx = { id: string; src: string; at: number; peak: number; volume: number; dur: number; note: string };
 export type SfxPin = Sfx & { from: number };
 const pin = (id: string, kind: keyof typeof PEAK, at: number, volume: number, dur: number, note: string): Sfx => ({
@@ -38,7 +38,7 @@ export const SFX: SfxPin[] = [
   pin('s1-crash', 'whoosh', SHOTS.s2.from, 0.3, 23, 'S1→S2 crash-zoom hand-off: whoosh peaks on the cut'),
   pin('s3-punch', 'whoosh', S3_EVENTS.hit, 0.28, 23, 'S3 crash-zoom lands on «Начать запись» (on «Записать»)'),
   pin('s3-click', 'click', S3_EVENTS.click, 0.5, 4, 'S3 cursor presses the record button (ripple)'),
-  pin('s4-lock', 'click', S4_EVENTS.lock, 0.3, 4, 'S4 reticle bites onto the activity area'),
+  pin('s4-lock', 'click', S4_EVENTS.lock, 0.5, 4, 'S4 reticle bites onto the activity area'),
   pin('s5-click', 'click', S5_EVENTS.click, 0.5, 4, 'S5 «в один клик» — cursor click merges the chips'),
   pin('s9-swoop', 'whoosh', S9_EVENTS.land - 1, 0.24, 23, 'S9 sparkle mark collapses into the lockup'),
   pin('s9-chime', 'chime', S9_EVENTS.land, 0.6, 58, 'S9 logo lands — sparkle chime'),

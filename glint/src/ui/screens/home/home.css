@@ -244,9 +244,6 @@
 .home-hero__title > span {
   display: block;
 }
-.home-hero__title > span + span {
-  color: var(--ink-2);
-}
 .home-hero__aside {
   grid-column: 8 / span 5;
   grid-row: 1 / span 2;
@@ -292,6 +289,7 @@
   font: 500 12px/1.5 var(--font-mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
+  text-wrap: balance;
 }
 .home-hero__media {
   grid-column: 1 / -1;
@@ -910,16 +908,27 @@
   grid-template-columns: repeat(12, minmax(0, 1fr));
   column-gap: var(--home-col-gap);
   align-items: start;
+  margin-top: 112px;
+  padding-top: 20px;
+  border-top: 1px solid var(--ink);
+  scroll-margin-top: 96px;
 }
 .home-faq .home-section__head {
-  grid-column: 1 / -1;
+  display: block;
+  grid-column: 1 / span 4;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 .home-faq__list {
-  grid-column: 1 / span 8;
+  grid-column: 5 / -1;
   margin: 0;
   padding: 0;
   border-bottom: 1px solid var(--rule);
   list-style: none;
+}
+.home-faq__item:first-child .home-faq__q {
+  padding-top: 10px;
 }
 .home-faq__item {
   border-top: 1px solid var(--rule);
@@ -1064,6 +1073,10 @@
   .home-flist {
     grid-template-columns: 1fr;
   }
+  .home-faq .home-section__head {
+    grid-column: 1 / -1;
+    margin-bottom: 24px;
+  }
   .home-faq__list {
     grid-column: 1 / -1;
   }
@@ -1102,7 +1115,8 @@
     padding-top: 40px;
   }
   .home-hero__title {
-    font-size: 40px;
+    font-size: 36px;
+    line-height: 1.06;
     letter-spacing: -0.03em;
   }
   .home-hero__aside {
@@ -1160,6 +1174,10 @@
   .home-section {
     padding-top: 80px;
   }
+  .home-faq {
+    margin-top: 80px;
+    padding-top: 16px;
+  }
   .home-lib {
     padding-top: 64px;
   }
@@ -1170,9 +1188,29 @@
     width: 100%;
     justify-content: space-between;
   }
+  /* Phones: one compact row per project (thumbnail left, mono metadata right). */
   .home-lib__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 24px 16px;
+    grid-template-columns: 1fr;
+    gap: 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .home-card {
+    padding: 12px 0;
+    border-top: 1px solid var(--rule);
+  }
+  .home-card__link {
+    display: grid;
+    grid-template-columns: 128px minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+    padding-right: 40px;
+  }
+  .home-card__body {
+    padding-top: 2px;
+  }
+  .home-card__menu {
+    top: 12px;
+    right: 0;
   }
   .home-fitem {
     grid-template-columns: 112px minmax(0, 1fr);
@@ -1204,12 +1242,6 @@
   }
   .home-footer {
     margin-top: 96px;
-  }
-}
-
-@media (max-width: 420px) {
-  .home-lib__grid {
-    grid-template-columns: 1fr;
   }
 }
 

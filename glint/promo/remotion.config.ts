@@ -5,5 +5,11 @@ const LOCAL_CHROME = '/opt/pw-browsers/chromium_headless_shell-1243/chrome-headl
 import fs from 'node:fs';
 if (fs.existsSync(LOCAL_CHROME)) Config.setBrowserExecutable(LOCAL_CHROME);
 Config.setVideoImageFormat('jpeg');
-Config.setJpegQuality(92);
+Config.setJpegQuality(95);
 Config.setConcurrency(3);
+// Delivery encode: limited-range yuv420p tagged BT.709 (players and platform re-encoders read it correctly),
+// CRF 16 so the dark glows/halos (S3, S8, S9) don't band; slower x264 preset for the same reason.
+Config.setPixelFormat('yuv420p');
+Config.setColorSpace('bt709');
+Config.setCrf(16);
+Config.setX264Preset('slow');
